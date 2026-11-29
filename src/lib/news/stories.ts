@@ -124,12 +124,38 @@ const GALHT = "/news/2026-11-28-galacticos-f8-half-time";
 const GAL2 = "/news/2026-11-28-galacticos-f8-two-up";
 const GAL3 = "/news/2026-11-28-galacticos-f8-three-up";
 const GALFT = "/news/2026-11-28-galacticos-f8-full-time";
+const DFDERBY = "/news/2026-11-29-downfall-dm-greeners-derby";
 
 export const STORIES: Story[] = [
   {
-    id: "eksu-galacticos-beat-f8-ballers-3-0",
+    id: "downfall-fc-beat-dm-greeners-6-2-derby",
     published: true,
     featured: true,
+    category: "MATCH_REPORT",
+    kind: "report",
+    publishedAt: "2026-11-29T10:30:00+01:00",
+    headline: "Derby day belongs to Downfall: DM Greeners beaten 6–2",
+    summary:
+      "Abdol and Vini Jr scored twice each as Downfall FC won the derby against DM Greeners 6–2 in Sunday morning's friendly.",
+    body: [
+      "Downfall FC took the bragging rights in the derby on Sunday morning, beating DM Greeners 6–2 in the opening friendly of the day.",
+      "Vini Jr, known to his team-mates as Mark, opened the scoring in the 12th minute, and Downfall led 1–0 at the break.",
+      "The second half opened in a rush. Abdol made it 2–0 in the 48th minute and Mr Money added a third two minutes later.",
+      "DM Greeners hit back through goals in the 54th and 80th minutes, but Ankara had already restored the three-goal cushion in the 68th minute.",
+      "Abdol completed his double in the 85th minute, and Vini Jr rounded off the scoring with his second of the morning in the 90th minute.",
+      "See the full match record on EKSU Sports Hub.",
+    ],
+    image: { src: `${DFDERBY}/lead.jpg`, alt: "Downfall FC players in orange celebrate on the red-earth pitch", width: 900, height: 1600 },
+    gallery: [
+      { src: `${GREENKO}/team.jpg`, alt: "DM Greeners players in mint-green shirts, pictured at an earlier match", width: 1152, height: 1536 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "5116b86b-8434-420f-a684-0d778e5aa957",
+  },
+  {
+    id: "eksu-galacticos-beat-f8-ballers-3-0",
+    published: true,
+    featured: false,
     category: "MATCH_REPORT",
     kind: "report",
     publishedAt: "2026-11-28T13:20:00+01:00",
