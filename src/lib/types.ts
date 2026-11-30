@@ -58,6 +58,10 @@ export interface Team {
   category: CompetitionCategory;
   /** Crest colours. Hex strings. `primary` is the crest fill. */
   colors: { primary: string; secondary: string };
+  /** URL-friendly name, e.g. "internationalist-fc" (public team page address). */
+  slug?: string;
+  /** False for retired/test teams: kept for history, hidden from search engines. */
+  active?: boolean;
 }
 
 /**

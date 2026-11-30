@@ -7,10 +7,18 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getCompetition, getMatches, getNow, getStandings, getTopScorers } from "@/lib/data";
 import { promotionFor } from "@/lib/competition";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbLd } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
-  return { title: c?.name ?? "Competition" };
+  if (!c) return { title: "Competition", robots: { index: false } };
+  const kind = c.format === "league" ? "league table, fixtures, results and top scorers" : "fixtures, results and draw";
+  return {
+    title: c.name,
+    description: (c.description ? `${c.description} ` : "") + `${c.name}: ${kind} on EKSU Sports Hub.`,
+    alternates: { canonical: `/competitions/${c.id}` },
+  };
 }
 
 export default async function CompetitionOverview({ params }: PageProps<"/competitions/[id]">) {
@@ -37,6 +45,13 @@ export default async function CompetitionOverview({ params }: PageProps<"/compet
 
   return (
     <>
+    <JsonLd
+      data={breadcrumbLd([
+        { name: "Home", path: "/" },
+        { name: "Leagues", path: "/competitions" },
+        { name: competition.name, path: base },
+      ])}
+    />
     <div className="grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-5">
         <section aria-label="About" className="rounded-card border border-line bg-surface p-3 sm:p-4">

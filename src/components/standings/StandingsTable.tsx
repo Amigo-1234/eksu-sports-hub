@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { teamPath } from "@/lib/seo";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { matchHref } from "@/lib/match";
 import type { NextFixture } from "@/lib/standings-views";
@@ -114,7 +115,7 @@ export function StandingsTable({
                 </td>
                 <th scope="row" className="py-1.5 pl-1 text-left font-normal">
                   <Link
-                    href={`/teams/${r.teamId}`}
+                    href={teamPath(r.team)}
                     className="flex min-w-0 items-center gap-2 rounded py-1 hover:text-brand-fg"
                   >
                     <TeamCrest team={r.team} size="sm" />

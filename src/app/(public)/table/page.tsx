@@ -11,7 +11,11 @@ import { getCompetitions, getMatches, getStandings, getTopScorers } from "@/lib/
 import { param } from "@/lib/filters";
 import { promotionFor } from "@/lib/competition";
 
-export const metadata: Metadata = { title: "Tables" };
+export const metadata: Metadata = {
+  title: "Tables",
+  description: "EKSU football league tables: points, goal difference and form for every Ekiti State University league.",
+  alternates: { canonical: "/table" },
+};
 
 export default async function TablePage({ searchParams }: PageProps<"/table">) {
   const competitionParam = param((await searchParams).competition);

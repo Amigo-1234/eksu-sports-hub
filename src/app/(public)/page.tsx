@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { organizationLd, websiteLd } from "@/lib/seo";
 import { MatchesByCompetition, MatchesByDate } from "@/components/match/MatchList";
 import { LiveDot } from "@/components/match/MatchStatusLabel";
 import { StandingsTable } from "@/components/standings/StandingsTable";
@@ -24,6 +27,13 @@ import { matchHref } from "@/lib/match";
 import { isLive } from "@/lib/status";
 
 const PREVIEW_LIMIT = 5;
+
+export const metadata: Metadata = {
+  title: { absolute: "EKSU Sports Hub — Live scores, fixtures, results & tables" },
+  description:
+    "Official home of Ekiti State University (EKSU) football: live scores, fixtures, results, league tables, team profiles, squads and sports news.",
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const now = await getNow();
@@ -82,6 +92,7 @@ export default async function HomePage() {
   return (
     <LiveScoresProvider enabled={DATA_SOURCE_KIND === "live"} renderedLiveIds={live.map((m) => m.id)}>
     <div className="pt-3 sm:pt-4">
+      <JsonLd data={[organizationLd(), websiteLd()]} />
       <h1 className="sr-only">EKSU Sports — live scores, fixtures and results</h1>
       <p className="mb-2.5 flex items-center gap-2 px-1 text-[11px] font-bold tracking-[0.1em] text-ink-faint uppercase">
         <time dateTime={today}>{formatLongDate(new Date(now).toISOString())}</time>

@@ -5,7 +5,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { TrophyIcon } from "@/components/ui/icons";
 import { getCompetitions, getSports } from "@/lib/data";
 
-export const metadata: Metadata = { title: "Leagues" };
+export const metadata: Metadata = {
+  title: "Leagues",
+  description: "All EKSU football leagues, cups and friendlies on EKSU Sports Hub: fixtures, results, tables and top scorers.",
+  alternates: { canonical: "/competitions" },
+};
 
 export default async function CompetitionsPage() {
   const [sports, competitions] = await Promise.all([getSports(), getCompetitions()]);

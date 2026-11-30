@@ -10,7 +10,12 @@ import { promotionFor } from "@/lib/competition";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/table">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
-  return { title: c ? `${c.shortName} table` : "Table" };
+  if (!c) return { title: "Table", robots: { index: false } };
+  return {
+    title: `${c.name} table`,
+    description: `League table, points and form for ${c.name} — EKSU football on EKSU Sports Hub.`,
+    alternates: { canonical: `/competitions/${c.id}/table` },
+  };
 }
 
 export default async function CompetitionTable({ params }: PageProps<"/competitions/[id]/table">) {

@@ -8,7 +8,11 @@ import { ResultsIcon } from "@/components/ui/icons";
 import { getCompetitions, getMatches, getNow } from "@/lib/data";
 import { competitionChips, param } from "@/lib/filters";
 
-export const metadata: Metadata = { title: "Results" };
+export const metadata: Metadata = {
+  title: "Results",
+  description: "Latest EKSU football results and scores from every Ekiti State University league, cup and friendly.",
+  alternates: { canonical: "/results" },
+};
 
 export default async function ResultsPage({ searchParams }: PageProps<"/results">) {
   const competitionParam = param((await searchParams).competition);

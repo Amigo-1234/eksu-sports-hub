@@ -7,7 +7,7 @@ import { headers } from "next/headers";
  */
 export const isProductionDeploy = () => process.env.VERCEL_ENV === "production" || process.env.DEPLOY_ENV === "production";
 
-export const CANONICAL_ORIGIN = "https://eksusportshub.com.ng";
+export const CANONICAL_ORIGIN = "https://www.eksusportshub.com.ng";
 
 /** Absolute origin of this site (NEXT_PUBLIC_SITE_URL, else the request host), for shareable links. */
 export async function siteOrigin(): Promise<string> {

@@ -7,7 +7,12 @@ import { getCompetition, getTopScorers } from "@/lib/data";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/scorers">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
-  return { title: c ? `${c.shortName} top scorers` : "Top scorers" };
+  if (!c) return { title: "Top scorers", robots: { index: false } };
+  return {
+    title: `${c.name} top scorers`,
+    description: `Top scorers and Golden Boot race for ${c.name} — EKSU football on EKSU Sports Hub.`,
+    alternates: { canonical: `/competitions/${c.id}/scorers` },
+  };
 }
 
 /** Goals + penalties by named players across the competition's live and finished matches. */

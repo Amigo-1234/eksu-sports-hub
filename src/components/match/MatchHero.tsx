@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { teamPath } from "@/lib/seo";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { BallIcon, CalendarIcon, MapPinIcon } from "@/components/ui/icons";
 import { scorersFor } from "@/lib/events";
@@ -12,7 +13,7 @@ import { HalftimeCountdown } from "./RulesClock";
 function HeroTeam({ team, dim }: { team: Team; dim: boolean }) {
   return (
     <Link
-      href={`/teams/${team.id}`}
+      href={teamPath(team)}
       className="group flex min-w-0 flex-col items-center gap-2 rounded-lg p-1 text-center"
     >
       <TeamCrest team={team} size="lg" />

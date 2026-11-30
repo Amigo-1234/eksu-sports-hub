@@ -11,6 +11,7 @@ import { serviceClient } from "@/lib/registration/server";
 export const metadata: Metadata = {
   title: "Prediction league",
   description: "Predict EKSU match scores, earn points and climb the leaderboard.",
+  alternates: { canonical: "/predictions" },
 };
 
 const PERIODS = [

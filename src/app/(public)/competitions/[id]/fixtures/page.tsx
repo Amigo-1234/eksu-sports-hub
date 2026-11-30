@@ -7,7 +7,12 @@ import { getCompetition, getMatches, getNow } from "@/lib/data";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/fixtures">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
-  return { title: c ? `${c.shortName} fixtures` : "Fixtures" };
+  if (!c) return { title: "Fixtures", robots: { index: false } };
+  return {
+    title: `${c.name} fixtures`,
+    description: `Upcoming fixtures, kick-off times and venues for ${c.name} — EKSU football on EKSU Sports Hub.`,
+    alternates: { canonical: `/competitions/${c.id}/fixtures` },
+  };
 }
 
 export default async function CompetitionFixtures({ params }: PageProps<"/competitions/[id]/fixtures">) {

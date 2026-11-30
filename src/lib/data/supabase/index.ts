@@ -58,6 +58,8 @@ function toTeam(t: any): Team {
     kind: t.kind === "DEPARTMENT" ? "department" : "faculty",
     category: (t.category ?? "MEN").toLowerCase(),
     colors: { primary: t.color_primary, secondary: t.color_secondary },
+    slug: t.slug ?? undefined,
+    active: t.active !== false,
   };
 }
 
@@ -131,7 +133,7 @@ function toSummary(m: any, refs: Refs): MatchSummary | null {
 async function loadRefs(): Promise<Refs> {
   const db = client(REFERENCE_TTL);
   const [teams, competitions, venues] = await Promise.all([
-    db.from("teams").select("id, name, short_name, code, kind, category, color_primary, color_secondary").order("name"),
+    db.from("teams").select("id, name, short_name, code, kind, category, color_primary, color_secondary, slug, active").order("name"),
     db
       .from("competitions")
       .select("id, sport_id, name, short_name, format, category, description, created_at, half_seconds, special_rules, season:seasons(name), competition_entries(team_id)")
@@ -218,8 +220,12 @@ export const supabaseDataSource: SportsDataSource = {
     return [...(await loadRefs()).teams.values()];
   },
 
-  async getTeam(id) {
-    return (await loadRefs()).teams.get(id) ?? null;
+  async getTeam(idOrSlug) {
+    const teams = (await loadRefs()).teams;
+    if (UUID.test(idOrSlug)) return teams.get(idOrSlug) ?? null;
+    const slug = idOrSlug.toLowerCase();
+    for (const t of teams.values()) if (t.slug === slug) return t;
+    return null;
   },
 
   getMatches: (query = {}) => queryMatches(query),
@@ -335,6 +341,20 @@ export async function registeredTeamIds(): Promise<string[]> {
   const res = await client(LIST_TTL).rpc("public_registered_teams");
   if (res.error) return []; // older database without the function: no extra teams
   return ((res.data ?? []) as unknown[]).map((r) => (typeof r === "string" ? r : String((r as Record<string, unknown>).public_registered_teams)));
+}
+
+/**
+ * Public matches for the sitemap: id and last change only. Demo matches live
+ * in draft competitions, which the database already hides from the public.
+ */
+export async function sitemapMatches(): Promise<{ id: string; updatedAt: string }[]> {
+  const res = await client(LIST_TTL)
+    .from("matches")
+    .select("id, updated_at")
+    .order("scheduled_at", { ascending: false })
+    .limit(5000);
+  if (res.error) return [];
+  return ((res.data ?? []) as { id: string; updated_at: string }[]).map((m) => ({ id: m.id, updatedAt: m.updated_at }));
 }
 
 export interface PlayerHit {

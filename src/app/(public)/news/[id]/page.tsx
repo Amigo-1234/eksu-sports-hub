@@ -14,6 +14,8 @@ import { matchHref } from "@/lib/match";
 import { allStories, findStory } from "@/lib/news/dashboard";
 import { storyItem } from "@/lib/news/source";
 import { siteOrigin } from "@/lib/site-url";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
   const s = await findStory((await params).id);
@@ -22,8 +24,10 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">): Pro
   return {
     title: s.headline,
     description: s.summary,
+    alternates: { canonical: `/news/${s.id}` },
     openGraph: {
       type: "article",
+      url: `/news/${s.id}`,
       title: s.headline,
       description: s.summary,
       publishedTime: s.publishedAt,
@@ -86,6 +90,28 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
 
   return (
     <div className="sm:pt-4">
+      <JsonLd
+        data={[
+          {
+            "@type": "NewsArticle",
+            headline: s.headline.slice(0, 110),
+            description: s.summary,
+            datePublished: s.publishedAt,
+            mainEntityOfPage: absoluteUrl(`/news/${s.id}`),
+            image: [s.image, ...s.gallery].filter((i) => i !== null).map((i) => absoluteUrl(i.src)),
+            author: s.author
+              ? { "@type": "Person", name: s.author }
+              : { "@type": "Organization", name: `${SITE_NAME} desk`, url: SITE_URL },
+            publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: { "@type": "ImageObject", url: absoluteUrl("/brand/eksu-crest-192.png") } },
+            articleSection: s.category,
+          },
+          breadcrumbLd([
+            { name: "Home", path: "/" },
+            { name: "Sports News", path: "/news" },
+            { name: s.headline, path: `/news/${s.id}` },
+          ]),
+        ]}
+      />
       <article aria-labelledby="story-title">
         {img ? (
           <>

@@ -12,7 +12,7 @@ const barlow = Barlow_Condensed({
 
 export const metadata: Metadata = {
   // Shared links and previews always point at the real domain.
-  metadataBase: new URL("https://eksusportshub.com.ng"),
+  metadataBase: new URL("https://www.eksusportshub.com.ng"),
   title: {
     default: "EKSU Sports Hub — Live scores, fixtures & tables",
     template: "%s · EKSU Sports Hub",
@@ -21,6 +21,8 @@ export const metadata: Metadata = {
     "Live scores, fixtures, results and tables for Ekiti State University sport.",
   applicationName: "EKSU Sports Hub",
   appleWebApp: { capable: true, title: "EKSU Sports", statusBarStyle: "default" },
+  // Google Search Console "HTML tag" verification (optional; DNS verification needs nothing here).
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {

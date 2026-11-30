@@ -10,7 +10,11 @@ import { LiveScoresProvider } from "@/components/realtime/LiveScores";
 import { DATA_SOURCE_KIND, getMatches, getNow } from "@/lib/data";
 import { groupByCompetition } from "@/lib/grouping";
 
-export const metadata: Metadata = { title: "Live" };
+export const metadata: Metadata = {
+  title: "Live",
+  description: "EKSU football matches live now: real-time scores, goals and cards.",
+  alternates: { canonical: "/live" },
+};
 
 export default async function LivePage() {
   const now = await getNow();

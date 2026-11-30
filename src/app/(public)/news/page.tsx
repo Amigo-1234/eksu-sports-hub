@@ -9,6 +9,7 @@ import { getNews } from "@/lib/news/source";
 export const metadata: Metadata = {
   title: "Sports News",
   description: "EKSU sports news — match reports, player spotlights, team updates and competition news.",
+  alternates: { canonical: "/news" },
 };
 
 /** Filter chips shown on the feed (the feed's own categories). */

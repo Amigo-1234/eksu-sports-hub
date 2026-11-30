@@ -8,7 +8,11 @@ import { CalendarIcon } from "@/components/ui/icons";
 import { getCompetitions, getMatches, getNow } from "@/lib/data";
 import { competitionChips, param } from "@/lib/filters";
 
-export const metadata: Metadata = { title: "Fixtures" };
+export const metadata: Metadata = {
+  title: "Fixtures",
+  description: "Upcoming EKSU football fixtures: dates, kick-off times and venues for every Ekiti State University league, cup and friendly.",
+  alternates: { canonical: "/fixtures" },
+};
 
 export default async function FixturesPage({ searchParams }: PageProps<"/fixtures">) {
   const competitionParam = param((await searchParams).competition);

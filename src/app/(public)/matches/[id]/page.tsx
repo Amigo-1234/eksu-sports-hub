@@ -15,20 +15,84 @@ import { DemoNotice } from "@/components/ui/DemoNotice";
 import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getStandings } from "@/lib/data";
 import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
-import type { FormResult, StandingRow, Team } from "@/lib/types";
+import type { FormResult, MatchDetail, StandingRow, Team } from "@/lib/types";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { absoluteUrl, breadcrumbLd, teamPath } from "@/lib/seo";
+
+const WAT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
+const WAT_TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lagos" });
+
+/** The venue's name, unless it is still a placeholder. */
+const venueName = (m: MatchDetail) => (m.venue?.name && !/to be confirmed|\btbc\b|\btba\b/i.test(m.venue.name) ? m.venue.name : null);
+
+/** One factual sentence for search results: the result, or a preview with kick-off and venue. */
+function matchSummary(m: MatchDetail, now: number): string {
+  const day = WAT_DAY.format(new Date(m.kickoffAt));
+  const at = venueName(m) ? ` at ${venueName(m)}` : "";
+  if (m.status === "FULL_TIME" && m.score) {
+    return `Full-time: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name} (${m.round}) on ${day}${at}. Goals, line-ups and match stats.`;
+  }
+  if (isLive(m.status) && m.score) {
+    return `Live: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name}${at}. Follow the live score, goals and line-ups.`;
+  }
+  if (m.status === "SCHEDULED" && Date.parse(m.kickoffAt) < now - 3 * 3_600_000) {
+    return `${m.homeTeam.name} v ${m.awayTeam.name}, ${m.competition.name} (${m.round}), was scheduled for ${day}${at}. No result has been recorded yet.`;
+  }
+  if (m.status === "SCHEDULED") {
+    return `Match preview: ${m.homeTeam.name} v ${m.awayTeam.name}, ${m.competition.name} (${m.round}). Kick-off ${day}, ${WAT_TIME.format(new Date(m.kickoffAt))} WAT${at}. Form, head-to-head and live score.`;
+  }
+  return `${m.homeTeam.name} v ${m.awayTeam.name}, ${m.competition.name} on ${day}${at}${m.statusNote ? `: ${m.statusNote}` : ""}.`;
+}
 
 export async function generateMetadata({ params }: PageProps<"/matches/[id]">): Promise<Metadata> {
   const m = await getMatch((await params).id);
-  if (!m) return { title: "Match not found" };
+  if (!m) return { title: "Match not found", robots: { index: false } };
+  const now = await getNow();
   const mid = showsScore(m.status) && m.score ? `${m.score.home}–${m.score.away}` : "v";
-  const title = `${m.homeTeam.shortName} ${mid} ${m.awayTeam.shortName}`;
+  const title = `${m.homeTeam.name} ${mid} ${m.awayTeam.name} — ${m.competition.name}`;
+  const description = matchSummary(m, now);
   const image = { url: `/matches/${m.id}/card?format=wide`, width: 1200, height: 630, alt: title };
   return {
     title,
-    description: `${m.competition.name}: ${m.homeTeam.name} v ${m.awayTeam.name}. Live score, line-ups and fan banter on EKSU Sports Hub.`,
-    openGraph: { title, images: [image] },
-    twitter: { card: "summary_large_image", title, images: [image.url] },
+    description,
+    alternates: { canonical: `/matches/${m.id}` },
+    // Demo/test matches stay out of search results.
+    robots: m.isDemo ? { index: false, follow: false } : undefined,
+    openGraph: { title, description, url: `/matches/${m.id}`, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
+}
+
+function matchLd(m: MatchDetail, now: number) {
+  const status = m.status === "POSTPONED" ? "EventPostponed" : m.status === "CANCELLED" ? "EventCancelled" : "EventScheduled";
+  const team = (t: Team) => ({ "@type": "SportsTeam", name: t.name, url: absoluteUrl(teamPath(t)) });
+  return [
+    {
+      "@type": "SportsEvent",
+      name: `${m.homeTeam.name} v ${m.awayTeam.name}`,
+      description: matchSummary(m, now),
+      sport: "Football",
+      startDate: m.kickoffAt,
+      eventStatus: `https://schema.org/${status}`,
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      url: absoluteUrl(`/matches/${m.id}`),
+      image: absoluteUrl(`/matches/${m.id}/card?format=wide`),
+      location: {
+        "@type": "Place",
+        name: venueName(m) ?? "Ekiti State University",
+        address: { "@type": "PostalAddress", addressLocality: "Ado-Ekiti", addressRegion: "Ekiti State", addressCountry: "NG" },
+      },
+      homeTeam: team(m.homeTeam),
+      awayTeam: team(m.awayTeam),
+      organizer: { "@type": "Organization", name: "Ekiti State University Sports Directorate" },
+      superEvent: { "@type": "SportsEvent", name: m.competition.name, url: absoluteUrl(`/competitions/${m.competition.id}`) },
+    },
+    breadcrumbLd([
+      { name: "Home", path: "/" },
+      { name: m.competition.name, path: `/competitions/${m.competition.id}` },
+      { name: `${m.homeTeam.name} v ${m.awayTeam.name}`, path: `/matches/${m.id}` },
+    ]),
+  ];
 }
 
 async function recentForm(teamId: string): Promise<FormResult[]> {
@@ -64,6 +128,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   return (
     <LiveMatchProvider initial={match} enabled={DATA_SOURCE_KIND === "live"}>
     <div className="pt-2 sm:pt-4">
+      {!match.isDemo && <JsonLd data={matchLd(match, now)} />}
       <BackLink fallbackHref="/fixtures" />
       <LiveMatchHero serverNow={now} />
       <LiveMatchAlerts />

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { MatchCardList } from "@/components/match/MatchList";
 import { TeamFollowButton } from "@/components/notifications/TeamFollowButton";
 import { MyTeamStar } from "@/components/myteams/MyTeamStar";
@@ -8,22 +8,50 @@ import { StandingsTable } from "@/components/standings/StandingsTable";
 import { FormGuide } from "@/components/team/FormGuide";
 import { SquadList } from "@/components/team/SquadList";
 import { TeamScorers } from "@/components/team/TeamScorers";
+import { TeamRecordCard } from "@/components/team/TeamRecordCard";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getCompetitions, getMatches, getNow, getSquad, getStandings, getTeam, getTopScorers } from "@/lib/data";
+import { crestFor } from "@/lib/crests";
 import { outcomeFor } from "@/lib/match";
+import { absoluteUrl, breadcrumbLd, isIndexableTeam, SITE_NAME, teamPath } from "@/lib/seo";
+import { recordSentences, teamRecord } from "@/lib/team-profile";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Promise<Metadata> {
-  const t = await getTeam((await params).id);
-  return { title: t?.name ?? "Team" };
+  const team = await getTeam((await params).id);
+  if (!team) return { title: "Team not found", robots: { index: false } };
+  const results = await getMatches({ scope: "results", teamId: team.id }).catch(() => []);
+  const record = teamRecord(team.id, results);
+  const r = record;
+  const lead =
+    r.played > 0
+      ? `${team.name}: ${r.won}W ${r.drawn}D ${r.lost}L in ${r.played} recorded ${r.played === 1 ? "match" : "matches"}.${recordSentences(team.name, r)[1] ? ` ${recordSentences(team.name, r)[1]}` : ""}`
+      : `${team.name} — EKSU football team profile.`;
+  const description = `${lead} Fixtures, results, squad and stats on EKSU Sports Hub.`;
+  const title = `${team.name} — EKSU football team: fixtures, results & squad`;
+  const crest = crestFor(team.id);
+  return {
+    title: { absolute: `${title} | ${SITE_NAME}` },
+    description,
+    alternates: { canonical: teamPath(team) },
+    robots: isIndexableTeam(team) ? undefined : { index: false, follow: true },
+    openGraph: { type: "profile", title, description, url: teamPath(team), siteName: SITE_NAME, ...(crest ? { images: [{ url: crest, alt: `${team.name} crest` }] } : {}) },
+    twitter: { card: "summary", title, description },
+  };
 }
 
 export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
-  const { id } = await params;
-  const team = await getTeam(id);
+  const param = (await params).id;
+  const team = await getTeam(param);
   if (!team) notFound();
+  // One address per team: old id links move permanently to the readable one.
+  if (UUID.test(param) && team.slug) permanentRedirect(teamPath(team));
+  const id = team.id;
 
   const now = await getNow();
   const [competitions, live, upcoming, results, squad] = await Promise.all([
@@ -45,6 +73,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
     .filter((g) => g.rows.length > 0);
   const row = standings.find((s) => s.teamId === id);
 
+  const record = teamRecord(id, results);
   const next = upcoming.find((m) => m.status === "SCHEDULED");
   const completed = results.filter((m) => m.status === "FULL_TIME");
   const form = completed
@@ -59,6 +88,28 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
 
   return (
     <div className="pt-2 sm:pt-4">
+      <JsonLd
+        data={[
+          {
+            "@type": "SportsTeam",
+            "@id": `${absoluteUrl(teamPath(team))}#team`,
+            name: team.name,
+            alternateName: team.shortName !== team.name ? team.shortName : undefined,
+            sport: "Football",
+            url: absoluteUrl(teamPath(team)),
+            logo: crestFor(team.id) ? absoluteUrl(crestFor(team.id)!) : undefined,
+            description: recordSentences(team.name, record)[0] ?? `${team.name} is an EKSU football team.`,
+            location: { "@type": "Place", name: "Ekiti State University, Ado-Ekiti, Nigeria" },
+            memberOf: teamCompetitions.map((c) => ({ "@type": "SportsOrganization", name: c.name, url: absoluteUrl(`/competitions/${c.id}`) })),
+            athlete: squad.map((p) => ({ "@type": "Person", name: p.name })),
+          },
+          breadcrumbLd([
+            { name: "Home", path: "/" },
+            { name: "Leagues", path: "/competitions" },
+            { name: team.name, path: teamPath(team) },
+          ]),
+        ]}
+      />
       <BackLink fallbackHref="/competitions" />
       <section className="relative flex items-center gap-4 overflow-hidden rounded-card border border-line bg-surface p-4">
         <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: team.colors.primary }} aria-hidden="true" />
@@ -107,6 +158,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
 
       <div className="mt-5 grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-5">
+          <TeamRecordCard team={team} record={record} sentences={recordSentences(team.name, record)} competitions={teamCompetitions} />
           {live.length > 0 && (
             <section aria-labelledby="t-live">
               <SectionHeader id="t-live" title="Playing now" />

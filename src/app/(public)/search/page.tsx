@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { teamPath } from "@/lib/seo";
 import Link from "next/link";
 import { CompetitionBadge, competitionMeta } from "@/components/competition/CompetitionLinkList";
 import { MyTeamStar } from "@/components/myteams/MyTeamStar";
@@ -10,7 +11,12 @@ import { getCompetitions, getMatches, getRegisteredTeamIds, getTeams, searchPlay
 import { param } from "@/lib/filters";
 import type { Team } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Search", description: "Find EKSU teams, players and leagues." };
+export const metadata: Metadata = {
+  title: "Search",
+  description: "Find EKSU teams, players and leagues.",
+  // Result pages are endless variations of the same content: keep them out of search engines.
+  robots: { index: false, follow: true },
+};
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -69,7 +75,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             <ul className="flex flex-wrap gap-2">
               {teams.slice(0, 16).map((t) => (
                 <li key={t.id}>
-                  <Link href={`/teams/${t.id}`} className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface pr-3.5 pl-1.5 text-sm font-semibold shadow-card hover:bg-subtle">
+                  <Link href={teamPath(t)} className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface pr-3.5 pl-1.5 text-sm font-semibold shadow-card hover:bg-subtle">
                     <TeamCrest team={t} size="sm" />
                     {t.shortName}
                   </Link>
@@ -85,7 +91,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             <ul className={list}>
               {teamHits.map((t) => (
                 <li key={t.id} className="flex items-center pr-1.5">
-                  <Link href={`/teams/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 hover:bg-subtle">
+                  <Link href={teamPath(t)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 hover:bg-subtle">
                     <TeamCrest team={t} size="md" />
                     <span className="min-w-0">
                       <span className="block truncate font-bold">{t.name}</span>
@@ -107,7 +113,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 const t = teamById.get(p.teamId)!;
                 return (
                   <li key={`${p.teamId}-${p.shirt}-${p.name}`}>
-                    <Link href={`/teams/${t.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-subtle">
+                    <Link href={teamPath(t)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-subtle">
                       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-sm font-extrabold tabular-nums">{p.shirt}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-bold">{p.name}</span>

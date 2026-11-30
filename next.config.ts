@@ -1,11 +1,27 @@
 import type { NextConfig } from "next";
 
-/** The public site's real address. */
-const CANONICAL = "https://eksusportshub.com.ng";
-/** Vercel's own production addresses for this app: pages there redirect to the real domain. */
-const VERCEL_HOSTS = ["eksu-sports-hub-cn82.vercel.app", "eksu-sports-hub-foy2.vercel.app", "eksu-sports-hub.vercel.app"];
+/** The public site's real address (www is the primary domain; the bare domain redirects to it). */
+const CANONICAL = "https://www.eksusportshub.com.ng";
+/**
+ * The hosts' own addresses for this app (Render today; Vercel/Netlify before).
+ * Pages there redirect to the real domain so search engines index one copy.
+ */
+const HOST_ALIASES = [
+  "eksu-sports-hub.onrender.com",
+  "eksu-sports-hub.netlify.app",
+  "eksu-sports-hub-cn82.vercel.app",
+  "eksu-sports-hub-foy2.vercel.app",
+  "eksu-sports-hub.vercel.app",
+];
+/** Private areas: never indexed, even if linked from elsewhere. */
+const NOINDEX = ["/admin/:path*", "/op/:path*", "/auth/:path*", "/practice/:path*", "/api/:path*", "/notifications"];
 
 const nextConfig: NextConfig = {
+  // Search engines, AI crawlers and link previews get titles/descriptions in
+  // <head> (blocking metadata); people keep the faster streamed version.
+  // Replaces Next's default list, so the common preview bots are listed too.
+  htmlLimitedBots:
+    /Googlebot|Google-InspectionTool|Google-PageRenderer|Mediapartners-Google|AdsBot-Google|Storebot-Google|GoogleOther|bingbot|BingPreview|msnbot|DuckDuckBot|YandexBot|Baiduspider|Applebot|Amazonbot|GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|TelegramBot|Pinterest|redditbot|Embedly|Iframely|SkypeUriPreview|vkShare|Yeti/i,
   // Free (Hobby) hosting allows ~5,000 image transformations a month: keep each
   // optimised photo for a month (default is 4 hours) and generate fewer widths.
   images: {
@@ -20,9 +36,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Pages only: /api/* stays reachable on these hosts (the push-notification dispatcher
-    // posts to it), and Next's own assets are never redirected. Preview deployments
-    // (other *.vercel.app hosts) are unaffected.
-    return VERCEL_HOSTS.map((host) => ({
+    // posts to the Render address), and Next's own assets are never redirected.
+    return HOST_ALIASES.map((host) => ({
       source: "/:path((?!api/|_next/).*)",
       has: [{ type: "host" as const, value: host }],
       destination: `${CANONICAL}/:path`,
@@ -31,6 +46,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...NOINDEX.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
       {
         // The push service worker must never be served stale, and may only load same-origin code.
         source: "/sw.js",

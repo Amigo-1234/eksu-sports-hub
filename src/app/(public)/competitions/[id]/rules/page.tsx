@@ -6,7 +6,12 @@ import { ruleFacts } from "@/lib/rules/special";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/rules">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
-  return { title: c ? `${c.shortName} rules & regulations` : "Rules & regulations" };
+  if (!c) return { title: "Rules & regulations", robots: { index: false } };
+  return {
+    title: `${c.name} rules & regulations`,
+    description: `Official rules and regulations for ${c.name} — EKSU football on EKSU Sports Hub.`,
+    alternates: { canonical: `/competitions/${c.id}/rules` },
+  };
 }
 
 /** Official Rules & Regulations of a competition with special rules (players and spectators). */

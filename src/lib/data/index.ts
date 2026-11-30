@@ -4,7 +4,7 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { registeredTeamIds, searchPlayers as searchPlayersLive, supabaseDataSource, type PlayerHit } from "./supabase";
+import { registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, type PlayerHit } from "./supabase";
 
 export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
 
@@ -112,4 +112,10 @@ export async function searchPlayers(q: string): Promise<PlayerHit[]> {
   const term = q.trim();
   if (term.length < 2 || config.kind !== "supabase") return [];
   return searchPlayersLive(term.slice(0, 60));
+}
+
+/** Public, non-demo matches for the sitemap (real data only). */
+export async function getSitemapMatches() {
+  await connection();
+  return config.kind === "supabase" ? sitemapMatches() : [];
 }
