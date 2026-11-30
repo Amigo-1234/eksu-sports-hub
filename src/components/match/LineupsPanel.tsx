@@ -1,8 +1,7 @@
-import { Pitch } from "@/components/lineup/Pitch";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { BallIcon, CardIcon, ShirtIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { currentPitch, startingPitch } from "@/lib/lineup";
+import { MatchLineups } from "./MatchLineups";
 import type { MatchDetail, PublicClock, PublicLineup, PublicLineupPlayer, Team } from "@/lib/types";
 import { SuspensionBadge } from "./RulesClock";
 import { DemoDataNote } from "./MatchPanels";
@@ -86,19 +85,12 @@ function TeamSheet({ team, lineup, match }: { team: Team; lineup: PublicLineup |
       </section>
     );
   }
-  const started = match.score !== null;
-  const events = [...match.events].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-  const onPitch = started ? currentPitch(lineup, team.id, events, !!match.clock?.rules?.redCardSuspensionSeconds) : startingPitch(lineup);
   const starters = lineup.players.filter((p) => p.role === "STARTER");
   const subs = lineup.players.filter((p) => p.role === "SUBSTITUTE");
   const startLabel = starters.length === 11 ? "Starting XI" : starters.length === 6 ? "Starting six" : "Starting line-up";
   return (
     <section aria-label={heading} className="min-w-0 space-y-3">
       <TeamHeader team={team} formation={lineup.formation} />
-      <div>
-        <p className="mb-1.5 text-center text-xs font-bold tracking-wide text-ink-muted uppercase">{!started ? startLabel : match.status === "FULL_TIME" ? "On the pitch at full-time" : "On the pitch"}</p>
-        <Pitch players={onPitch} colors={team.colors} label={`${team.name} ${started ? "players on the pitch" : "starting positions"}`} />
-      </div>
       <div className="rounded-card border border-line bg-surface">
         <h3 className="border-b border-line px-3 py-2 text-xs font-bold tracking-wide text-ink-muted uppercase">{startLabel}</h3>
         <ol className="divide-y divide-line">
@@ -148,10 +140,17 @@ export function LineupsPanel({ match }: { match: MatchDetail }) {
     {lineups.some((l) => l.demo) && (
       <DemoDataNote>Demo / test team sheets for this match — not official line-ups.</DemoDataNote>
     )}
-    <div className="grid gap-6 lg:grid-cols-2">
-      <TeamSheet team={match.homeTeam} match={match} lineup={lineups.find((l) => l.teamId === match.homeTeamId)} />
-      <TeamSheet team={match.awayTeam} match={match} lineup={lineups.find((l) => l.teamId === match.awayTeamId)} />
-    </div>
+    <MatchLineups match={match} />
+    <details className="group rounded-card border border-line bg-surface">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-bold">
+        Full team sheets
+        <span aria-hidden="true" className="text-ink-muted transition-transform group-open:rotate-180">⌄</span>
+      </summary>
+      <div className="grid gap-6 border-t border-line p-3 lg:grid-cols-2">
+        <TeamSheet team={match.homeTeam} match={match} lineup={lineups.find((l) => l.teamId === match.homeTeamId)} />
+        <TeamSheet team={match.awayTeam} match={match} lineup={lineups.find((l) => l.teamId === match.awayTeamId)} />
+      </div>
+    </details>
     </div>
   );
 }
