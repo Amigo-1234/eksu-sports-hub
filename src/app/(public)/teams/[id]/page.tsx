@@ -84,7 +84,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   const teamMatchIds = new Set([...results, ...upcoming, ...live].map((m) => m.id));
   const named = (s: { headline: string; summary: string }) => [team.name, team.shortName].some((n) => n.length > 3 && `${s.headline} ${s.summary}`.toLowerCase().includes(n.toLowerCase()));
   const news = (await allStories().catch(() => []))
-    .filter((s) => (s.matchId && teamMatchIds.has(s.matchId)) || named(s))
+    .filter((s) => s.teamIds?.includes(team.id) || (s.matchId && teamMatchIds.has(s.matchId)) || named(s))
     .slice(0, 4)
     .map(storyItem);
   const completed = results.filter((m) => m.status === "FULL_TIME");

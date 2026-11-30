@@ -1,5 +1,10 @@
 "use server";
 
+import { parseNewsImages } from "@/lib/news/media";
+import { matchDraft } from "@/lib/news/templates";
+import { getHeadToHead, getMatch, getMatches } from "@/lib/data";
+import { halfTimeScore } from "@/lib/events";
+import { outcomeFor } from "@/lib/match";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
@@ -64,7 +69,23 @@ function fields(fd: FormData, existingPublishedAt: string | null) {
     category: oneOf(fd, "category", CATEGORIES, "category"),
     kind: oneOf(fd, "kind", ["report", "opinion"] as const, "type"),
     match_id: optionalId(fd, "match_id"),
+    images: photos(fd),
+    team_ids: teamIds(fd),
+    competition_id: optionalId(fd, "competition_id"),
   };
+}
+
+function photos(fd: FormData) {
+  const list = parseNewsImages(fd.get("images"));
+  if (list === null) throw new Invalid("Each photo needs a short description (alt text). Remove broken photos and try again.");
+  return list;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function teamIds(fd: FormData) {
+  const ids = [...new Set(fd.getAll("team_ids").map(String).filter((v) => UUID.test(v)))];
+  if (ids.length > 10) throw new Invalid("Link at most 10 teams to one story.");
+  return ids;
 }
 
 const slugTaken = (e: unknown) => typeof e === "object" && e !== null && "code" in e && (e as { code?: string }).code === "23505";
@@ -107,5 +128,77 @@ export async function deleteNews(_: ActionState, fd: FormData): Promise<ActionSt
     return done("Story deleted.");
   });
   if (res?.ok) redirect("/admin/news");
+  return res;
+}
+
+/**
+ * "Create match report / preview": a DRAFT story built only from the match
+ * record (teams, score, scorers, cards, form, earlier meetings), linked to the
+ * match, both teams and the competition. The admin edits it before publishing.
+ */
+export async function createMatchDraft(_: ActionState, fd: FormData): Promise<ActionState> {
+  let newId: string | null = null;
+  const res = await adminAction(async ({ db }) => {
+    const matchId = id(fd, "match_id", "Match");
+    const kind = oneOf(fd, "kind", ["report", "preview"] as const, "draft type");
+    const m = await getMatch(matchId);
+    if (!m) throw new Invalid("That match is not public yet, so a draft cannot be built from it.");
+    if (kind === "report" && m.status !== "FULL_TIME") throw new Invalid("A match report needs the full-time result.");
+    const formOf = async (teamId: string) =>
+      (await getMatches({ scope: "results", teamId }))
+        .filter((x) => x.status === "FULL_TIME" && x.id !== m.id)
+        .slice(0, 5)
+        .map((x) => outcomeFor(x, teamId)!)
+        .filter(Boolean);
+    const [homeForm, awayForm, meetings] =
+      kind === "preview"
+        ? await Promise.all([formOf(m.homeTeamId), formOf(m.awayTeamId), getHeadToHead(m.homeTeamId, m.awayTeamId, { excludeMatchId: m.id, limit: 5 })])
+        : [undefined, undefined, undefined];
+    const side = (teamId: string): "home" | "away" => (teamId === m.homeTeamId ? "home" : "away");
+    const draft = matchDraft(kind, {
+      home: m.homeTeam.name,
+      away: m.awayTeam.name,
+      competition: m.competition.name,
+      round: m.round,
+      kickoffAt: m.kickoffAt,
+      venue: m.venue?.name && !/to be confirmed/i.test(m.venue.name) ? m.venue.name : null,
+      status: m.status,
+      score: m.score,
+      halfTime: m.status === "FULL_TIME" ? halfTimeScore(m) : null,
+      events: m.events.map((e) => ({ type: e.type, side: side(e.teamId), minute: e.minute, addedTime: e.addedTime, player: e.player.name ?? null })),
+      homeForm,
+      awayForm,
+      meetings: meetings?.map((x) => ({ home: x.homeTeam.name, away: x.awayTeam.name, score: x.score ?? { home: 0, away: 0 }, date: x.kickoffAt })),
+    });
+    const base = newsSlug(draft.title) || "match-story";
+    for (let n = 1; n <= 20; n++) {
+      const slug = n === 1 ? base : `${base.slice(0, 85)}-${n}`;
+      const { data, error } = await db
+        .from("news_posts")
+        .insert({
+          title: draft.title.slice(0, 140),
+          slug,
+          summary: draft.summary,
+          body: draft.body,
+          status: "DRAFT",
+          published_at: null,
+          pinned: false,
+          category: kind === "report" ? "MATCH_REPORT" : "COMPETITION",
+          kind: "report",
+          match_id: m.id,
+          team_ids: [m.homeTeamId, m.awayTeamId],
+          competition_id: m.competitionId,
+        })
+        .select("id")
+        .single();
+      if (!error) {
+        newId = (data as { id: string }).id;
+        return done("Draft created from the match record. Check it, add photos, then publish.");
+      }
+      if (!slugTaken(error)) check({ data: null, error });
+    }
+    throw new Invalid("Could not create the draft. Try again.");
+  });
+  if (res?.ok && newId) redirect(`/admin/news/${newId}?saved=1`);
   return res;
 }

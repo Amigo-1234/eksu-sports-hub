@@ -6,7 +6,7 @@ import { ConfirmAction } from "@/components/admin/ConfirmAction";
 import { NewsFields } from "@/components/admin/NewsFields";
 import { Badge, btn, Card, PageTitle } from "@/components/admin/ui";
 import { deleteNews, updateNews } from "@/lib/admin/actions/news";
-import { getNewsPost, newsMatchOptions } from "@/lib/admin/data/news";
+import { getNewsPost, newsMatchOptions, newsRefOptions } from "@/lib/admin/data/news";
 import { serverNow } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "Edit story" };
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Edit story" };
 export default async function EditNewsPage({ params, searchParams }: PageProps<"/admin/news/[id]">) {
   const { id } = await params;
   const saved = (await searchParams).saved === "1";
-  const [post, matches] = await Promise.all([getNewsPost(id), newsMatchOptions()]);
+  const [post, matches, refs] = await Promise.all([getNewsPost(id), newsMatchOptions(), newsRefOptions()]);
   if (!post) notFound();
   const live = post.status === "PUBLISHED" && post.published_at && new Date(post.published_at).getTime() <= serverNow();
   return (
@@ -25,6 +25,9 @@ export default async function EditNewsPage({ params, searchParams }: PageProps<"
         description={
           <span className="flex flex-wrap items-center gap-2">
             {post.status === "DRAFT" ? <Badge tone="muted">Draft</Badge> : live ? <Badge tone="ok">Published</Badge> : <Badge tone="warn">Scheduled</Badge>}
+            <Link href={`/admin/news/${post.id}/preview`} className="font-semibold text-brand-700 underline">
+              Preview
+            </Link>
             {live && (
               <Link href={`/news/${post.slug}`} target="_blank" className="font-semibold text-brand-700 underline">
                 View on site
@@ -36,7 +39,7 @@ export default async function EditNewsPage({ params, searchParams }: PageProps<"
       {saved && <p className="mb-4 rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold text-win">Saved.</p>}
       <Card>
         <ActionForm action={updateNews}>
-          <NewsFields post={post} matches={matches} />
+          <NewsFields post={post} matches={matches} refs={refs} />
           <div className="mt-5 flex flex-wrap gap-2">
             <Submit className={btn.primary} name="intent" value="publish" pendingLabel="Saving…">
               {post.status === "PUBLISHED" ? "Save" : "Publish"}

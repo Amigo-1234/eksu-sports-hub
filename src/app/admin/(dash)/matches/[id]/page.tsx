@@ -1,3 +1,4 @@
+import { createMatchDraft } from "@/lib/admin/actions/news";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -212,6 +213,18 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
               </div>
             )}
           </Card>
+
+          {(status === "FT" || status === "SCHEDULED") && (
+            <Card title="News" description="Start a story from this match's official record. It is saved as a draft for you to check, add photos and publish.">
+              <ActionForm action={createMatchDraft}>
+                <input type="hidden" name="match_id" value={id} />
+                <input type="hidden" name="kind" value={status === "FT" ? "report" : "preview"} />
+                <Submit className={btn.secondary} pendingLabel="Building draft…">
+                  {status === "FT" ? "Create match report draft" : "Create match preview draft"}
+                </Submit>
+              </ActionForm>
+            </Card>
+          )}
 
           <Card title="Events" id="events" description="Corrections never edit an event: voiding keeps it on record, and the score is recomputed.">
             {events.length === 0 ? (

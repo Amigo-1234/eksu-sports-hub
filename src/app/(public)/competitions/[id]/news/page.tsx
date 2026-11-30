@@ -25,7 +25,7 @@ export default async function CompetitionNews({ params }: PageProps<"/competitio
   const ids = new Set(matches.map((m) => m.id));
   const names = [competition.name, competition.shortName].filter((n) => n.length > 5).map((n) => n.toLowerCase());
   const items = stories
-    .filter((s) => (s.matchId && ids.has(s.matchId)) || names.some((n) => `${s.headline} ${s.summary}`.toLowerCase().includes(n)))
+    .filter((s) => s.competitionId === id || (s.matchId && ids.has(s.matchId)) || names.some((n) => `${s.headline} ${s.summary}`.toLowerCase().includes(n)))
     .map(storyItem);
   if (items.length === 0) return <EmptyState title="No news yet" description="Match reports for this competition will appear here." />;
   return (
