@@ -4,6 +4,8 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import {
   assign,
   autoFill,
+  draftFromLast,
+  type LastLineup,
   changeFormation,
   counts,
   draftFromState,
@@ -177,7 +179,8 @@ export function LineupBuilder({ initial, actions }: { initial: LineupEditorState
         const free = state.squad.filter((m) => m.eligibility === "CLEARED" && !draft.picks[m.player_id]).length;
         const emptySlots = Math.max(0, Math.min(formation?.slots.length ?? 0, state.rules.max_starters) - [...occupants.keys()].length);
         const needProvisional = actions.provisional && registered < state.rules.min_starters;
-        if (!needProvisional && !(free > 0 && emptySlots > 0)) return null;
+        const canUseLast = Object.keys(draft.picks).length === 0;
+        if (!needProvisional && !(free > 0 && emptySlots > 0) && !canUseLast) return null;
         return (
           <div className="mt-3 rounded-xl border-2 border-dashed border-line-strong bg-subtle/60 p-3">
             {needProvisional && (
@@ -195,6 +198,28 @@ export function LineupBuilder({ initial, actions }: { initial: LineupEditorState
                   className="h-11 rounded-lg bg-ink px-4 text-sm font-extrabold text-white disabled:opacity-50"
                 >
                   {busy === "provisional" ? "Adding…" : "Add provisional players"}
+                </button>
+              )}
+              {canUseLast && (
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() =>
+                    run("last", async () => {
+                      const r = await fetch(`/api/last-lineup?team=${state.team.id}&before=${state.match.id}`);
+                      const last = (await r.json()) as LastLineup & { from: string | null };
+                      if (!last.from || last.players.length === 0) {
+                        setFeedback({ tone: "error", text: "No earlier confirmed line-up for this team." });
+                        return false;
+                      }
+                      setDraft(draftFromLast(last, state));
+                      setFeedback({ tone: "ok", text: "Suggested from the last confirmed line-up. Check it, then save or confirm." });
+                      return true;
+                    })
+                  }
+                  className="h-11 rounded-lg border-2 border-ink px-4 text-sm font-extrabold disabled:opacity-50"
+                >
+                  {busy === "last" ? "Loading…" : "Use last line-up"}
                 </button>
               )}
               {free > 0 && emptySlots > 0 && (

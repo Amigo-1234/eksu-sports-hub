@@ -267,6 +267,9 @@ export interface PublicLineup {
   formation: string | null;
   /** DEMO SHOWCASE team sheet (demonstration only, not an official line-up). */
   demo?: boolean;
+  /** Not official: copied from the team's last confirmed line-up (match date in `predictedFrom`). */
+  predicted?: boolean;
+  predictedFrom?: string;
   players: PublicLineupPlayer[];
 }
 

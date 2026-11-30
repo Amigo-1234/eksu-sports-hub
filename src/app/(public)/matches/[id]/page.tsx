@@ -15,7 +15,8 @@ import { DemoNotice } from "@/components/ui/DemoNotice";
 import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getStandings } from "@/lib/data";
 import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
-import type { FormResult, MatchDetail, StandingRow, Team } from "@/lib/types";
+import type { FormResult, MatchDetail, PublicLineup, StandingRow, Team } from "@/lib/types";
+import { predictFrom } from "@/lib/predicted-lineup";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { NewsTile } from "@/components/news/NewsTiles";
 import { allStories } from "@/lib/news/dashboard";
@@ -98,6 +99,17 @@ function matchLd(m: MatchDetail, now: number) {
   ];
 }
 
+/** The team's most recent confirmed line-up (from its last few finished matches), as a predicted sheet. */
+async function predictedLineup(teamId: string, beforeId: string): Promise<PublicLineup | null> {
+  const recent = (await getMatches({ scope: "results", teamId })).filter((m) => m.status === "FULL_TIME" && m.id !== beforeId).slice(0, 3);
+  for (const m of recent) {
+    const detail = await getMatch(m.id).catch(() => null);
+    const sheet = detail?.lineups?.find((l) => l.teamId === teamId && !l.demo);
+    if (sheet && sheet.players.some((p) => p.role === "STARTER")) return predictFrom(sheet, m.kickoffAt);
+  }
+  return null;
+}
+
 async function recentForm(teamId: string): Promise<FormResult[]> {
   const results = await getMatches({ scope: "results", teamId });
   return results
@@ -117,12 +129,17 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const now = await getNow();
   // Stories written about this match (reports, previews), newest first.
   const related = (await allStories().catch(() => [])).filter((s) => s.matchId === match.id).map(storyItem);
-  const [meetings, homeForm, awayForm, standings] = await Promise.all([
+  const confirmed = new Set((match.lineups ?? []).map((l) => l.teamId));
+  const wantPredicted = match.status === "SCHEDULED" && !match.isDemo;
+  const [meetings, homeForm, awayForm, standings, predHome, predAway] = await Promise.all([
     getHeadToHead(match.homeTeamId, match.awayTeamId, { excludeMatchId: match.id, limit: 10 }),
     recentForm(match.homeTeamId),
     recentForm(match.awayTeamId),
     getStandings(match.competitionId),
+    wantPredicted && !confirmed.has(match.homeTeamId) ? predictedLineup(match.homeTeamId, match.id).catch(() => null) : null,
+    wantPredicted && !confirmed.has(match.awayTeamId) ? predictedLineup(match.awayTeamId, match.id).catch(() => null) : null,
   ]);
+  const predicted = [predHome, predAway].filter((l): l is PublicLineup => l !== null);
 
   const pre = (team: Team, form: FormResult[]): PreMatchTeam => ({
     team,
@@ -187,7 +204,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                 </>
               ),
             },
-            { id: "lineups", label: "Lineups", content: <LiveLineupsPanel /> },
+            { id: "lineups", label: "Lineups", content: <LiveLineupsPanel predicted={predicted} /> },
             { id: "stats", label: "Stats", content: <LiveStatsPanel /> },
             { id: "h2h", label: "H2H", content: <HeadToHeadPanel match={match} meetings={meetings} serverNow={now} /> },
             ...(related.length > 0

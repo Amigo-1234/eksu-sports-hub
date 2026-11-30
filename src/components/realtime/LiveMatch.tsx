@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { MatchHero } from "@/components/match/MatchHero";
 import { LineupsPanel } from "@/components/match/LineupsPanel";
+import type { PublicLineup } from "@/lib/types";
 import { NotAvailablePanel, StatsPanel, SummaryPanel, type PreMatchTeam } from "@/components/match/MatchPanels";
 import { onResume, publicClient, subscribeHints } from "@/lib/realtime/client";
 import { applyFeed, knownSeq, shouldFetch } from "@/lib/realtime/matchSync";
@@ -125,10 +126,14 @@ export function LiveSummaryPanel({ preMatch }: { preMatch: { home: PreMatchTeam;
 }
 
 /** Line-ups tab: updates with the same realtime resync as the score (substitutions, dismissals, publication). */
-export function LiveLineupsPanel() {
+export function LiveLineupsPanel({ predicted = [] }: { predicted?: PublicLineup[] }) {
   const match = useLiveMatch();
   // Undefined: the data source has no line-ups (demo data).
-  return match.lineups === undefined ? <NotAvailablePanel kind="lineups" /> : <LineupsPanel match={match} />;
+  if (match.lineups === undefined) return <NotAvailablePanel kind="lineups" />;
+  // Predicted sheets only before kick-off, and only for teams without a confirmed one.
+  const confirmed = new Set(match.lineups.map((l) => l.teamId));
+  const extra = match.status === "SCHEDULED" ? predicted.filter((p) => !confirmed.has(p.teamId)) : [];
+  return <LineupsPanel match={match} predicted={extra} />;
 }
 
 /** Stats tab (DEMO SHOWCASE matches carry demonstration stats; others show the empty state). */

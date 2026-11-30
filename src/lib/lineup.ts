@@ -398,3 +398,43 @@ export function autoFill(draft: LineupDraft, state: Pick<LineupEditorState, "for
   for (const p of free.slice(0, Math.max(0, benchRoom))) next = assign(next, p.player_id, { role: "SUBSTITUTE", slot: null });
   return next;
 }
+
+export interface LastLineup {
+  formation: string | null;
+  players: { shirt: number; role: LineupRole; x: number | null; y: number | null; captain: boolean }[];
+}
+
+/**
+ * Suggest a draft from the team's last confirmed line-up: same formation,
+ * each starter placed in the nearest slot, same bench — matched by shirt
+ * number to current, eligible squad members. Players no longer available
+ * are simply left out (the operator fills the gaps).
+ */
+export function draftFromLast(last: LastLineup, state: Pick<LineupEditorState, "formations" | "rules" | "squad">): LineupDraft {
+  const formation = formationOf(state.formations, last.formation) ?? state.formations[0] ?? null;
+  let draft: LineupDraft = { formation: formation?.code ?? null, picks: {}, captain: null };
+  const byShirt = new Map(state.squad.filter((m) => m.eligibility === "CLEARED").map((m) => [m.shirt_number, m]));
+  const slots = (formation?.slots ?? []).slice(0, state.rules.max_starters);
+  const free = new Set(slots.map((_, i) => i));
+  for (const p of last.players.filter((x) => x.role === "STARTER")) {
+    const m = byShirt.get(p.shirt);
+    if (!m || free.size === 0) continue;
+    let best = -1;
+    let bestD = Infinity;
+    for (const i of free) {
+      const d = p.x == null || p.y == null ? i : (slots[i].x - p.x) ** 2 + (slots[i].y - p.y) ** 2;
+      if (d < bestD) [best, bestD] = [i, d];
+    }
+    free.delete(best);
+    draft = assign(draft, m.player_id, { role: "STARTER", slot: best });
+    if (p.captain) draft = { ...draft, captain: m.player_id };
+  }
+  let bench = 0;
+  for (const p of last.players.filter((x) => x.role === "SUBSTITUTE")) {
+    const m = byShirt.get(p.shirt);
+    if (!m || draft.picks[m.player_id] || bench >= state.rules.max_substitutes) continue;
+    draft = assign(draft, m.player_id, { role: "SUBSTITUTE", slot: null });
+    bench++;
+  }
+  return draft;
+}

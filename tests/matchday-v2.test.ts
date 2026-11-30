@@ -81,3 +81,27 @@ test("auto-fill: goalkeeper first, formation filled by shirt, rest on the bench"
   assert.equal(Object.values(d.picks).filter((p) => p.role === "SUBSTITUTE").length, 5, "bench limited by the rules");
   assert.ok(isProvisionalName("F8 Player 12") && !isProvisionalName("Abdul Player"));
 });
+
+import { draftFromLast } from "../src/lib/lineup.ts";
+
+test("use last line-up: same formation, nearest slots, bench; missing players left out", () => {
+  const slots = [{ position: "GK", x: 50, y: 95 }, { position: "DF", x: 20, y: 75 }, { position: "FW", x: 50, y: 15 }];
+  const squad = [1, 4, 9, 12].map((n) => ({ player_id: `p${n}`, name: `P${n}`, shirt_number: n, position: null, captain: false, eligibility: "CLEARED" as const }));
+  const d = draftFromLast(
+    {
+      formation: "T",
+      players: [
+        { shirt: 9, role: "STARTER", x: 48, y: 12, captain: true },
+        { shirt: 1, role: "STARTER", x: 50, y: 96, captain: false },
+        { shirt: 7, role: "STARTER", x: 20, y: 76, captain: false }, // left the squad
+        { shirt: 12, role: "SUBSTITUTE", x: null, y: null, captain: false },
+      ],
+    },
+    { formations: [{ code: "T", name: "T", slots }], rules: { min_starters: 1, max_starters: 3, max_substitutes: 5 }, squad },
+  );
+  assert.deepEqual(d.picks.p9, { role: "STARTER", slot: 2 });
+  assert.deepEqual(d.picks.p1, { role: "STARTER", slot: 0 });
+  assert.equal(d.picks.p4, undefined, "not in last line-up: not picked");
+  assert.deepEqual(d.picks.p12, { role: "SUBSTITUTE", slot: null });
+  assert.equal(d.captain, "p9");
+});

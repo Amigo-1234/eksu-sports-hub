@@ -71,13 +71,14 @@ function shortName(name: string | null, shirt: number) {
   return `${parts[0][0]}. ${parts.slice(1).join(" ")}`;
 }
 
-function TeamBar({ team, formation, confirmed }: { team: Team; formation: string | null; confirmed: boolean }) {
+function TeamBar({ team, formation, confirmed, predicted = false }: { team: Team; formation: string | null; confirmed: boolean; predicted?: boolean }) {
   return (
     <div className="flex items-center gap-2 px-1 py-2">
       <Link href={teamPath(team)} className="flex min-w-0 flex-1 items-center gap-2 hover:text-brand-fg">
         <TeamCrest team={team} size="sm" />
         <span className="truncate font-display text-[17px] font-extrabold uppercase">{team.name}</span>
       </Link>
+      {predicted && <span className="shrink-0 rounded-md bg-warn-soft px-2 py-0.5 text-xs font-extrabold text-warn uppercase">Predicted</span>}
       {confirmed ? (
         formation && <span className="shrink-0 rounded-md bg-subtle px-2 py-0.5 text-sm font-extrabold tabular-nums">{formation}</span>
       ) : (
@@ -289,13 +290,13 @@ export function MatchLineups({ match }: { match: MatchDetail }) {
         </div>
       )}
       <div className="mx-auto max-w-[28rem]">
-        <TeamBar team={match.awayTeam} formation={away?.formation ?? null} confirmed={!!away} />
+        <TeamBar team={match.awayTeam} formation={away?.formation ?? null} confirmed={!!away} predicted={!!away?.predicted} />
         <Pitch
           home={{ team: match.homeTeam, players: players(home, match.homeTeam) }}
           away={{ team: match.awayTeam, players: players(away, match.awayTeam) }}
           onOpen={(side, shirt) => setOpen({ side, shirt })}
         />
-        <TeamBar team={match.homeTeam} formation={home?.formation ?? null} confirmed={!!home} />
+        <TeamBar team={match.homeTeam} formation={home?.formation ?? null} confirmed={!!home} predicted={!!home?.predicted} />
       </div>
       <section aria-labelledby="bench-h" className="mx-auto max-w-[28rem]">
         <h3 id="bench-h" className="mb-2 text-xs font-bold tracking-wide text-ink-muted uppercase">Substitutes</h3>

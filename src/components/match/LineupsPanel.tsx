@@ -124,8 +124,9 @@ function TeamHeader({ team, formation }: { team: Team; formation: string | null 
 }
 
 /** Published team sheets for both sides, with a responsive pitch. */
-export function LineupsPanel({ match }: { match: MatchDetail }) {
-  const lineups = match.lineups ?? [];
+export function LineupsPanel({ match, predicted = [] }: { match: MatchDetail; predicted?: PublicLineup[] }) {
+  const official = match.lineups ?? [];
+  const lineups = [...official, ...predicted];
   if (lineups.length === 0) {
     return (
       <EmptyState
@@ -137,18 +138,27 @@ export function LineupsPanel({ match }: { match: MatchDetail }) {
   }
   return (
     <div className="space-y-4">
+    {predicted.length > 0 && (
+      <p role="note" className="rounded-card border-2 border-dashed border-warn/60 bg-warn-soft px-3 py-2 text-sm text-ink">
+        <strong>Predicted, not official.</strong>{" "}
+        {predicted
+          .map((p) => `${p.teamId === match.homeTeamId ? match.homeTeam.name : match.awayTeam.name}: last confirmed line-up (${new Date(p.predictedFrom ?? "").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" })})`)
+          .join(" · ")}
+        . The official team sheets appear here once confirmed before kick-off.
+      </p>
+    )}
     {lineups.some((l) => l.demo) && (
       <DemoDataNote>Demo / test team sheets for this match — not official line-ups.</DemoDataNote>
     )}
-    <MatchLineups match={match} />
+    <MatchLineups match={{ ...match, lineups }} />
     <details className="group rounded-card border border-line bg-surface">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-bold">
         Full team sheets
         <span aria-hidden="true" className="text-ink-muted transition-transform group-open:rotate-180">⌄</span>
       </summary>
       <div className="grid gap-6 border-t border-line p-3 lg:grid-cols-2">
-        <TeamSheet team={match.homeTeam} match={match} lineup={lineups.find((l) => l.teamId === match.homeTeamId)} />
-        <TeamSheet team={match.awayTeam} match={match} lineup={lineups.find((l) => l.teamId === match.awayTeamId)} />
+        <TeamSheet team={match.homeTeam} match={match} lineup={official.find((l) => l.teamId === match.homeTeamId)} />
+        <TeamSheet team={match.awayTeam} match={match} lineup={official.find((l) => l.teamId === match.awayTeamId)} />
       </div>
     </details>
     </div>
