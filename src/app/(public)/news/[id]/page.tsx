@@ -153,7 +153,7 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
           </div>
         </header>
         <p className="mx-auto mt-2 max-w-3xl text-xs leading-snug text-ink-faint">
-          {img.alt}
+          {img.caption ?? img.alt}
           {s.imageCredit && <span className="text-ink-muted"> · Photo: {s.imageCredit}</span>}
         </p>
           </>
@@ -223,7 +223,7 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
                       <Image src={g.src} alt={g.alt} fill sizes="(min-width: 640px) 16rem, 50vw" className="object-cover" />
                       <DownloadPhoto src={g.src} slug={s.id} compact className="absolute right-1.5 bottom-1.5" />
                     </div>
-                    <figcaption className="mt-1 line-clamp-2 text-[11px] leading-snug text-ink-faint">{g.alt}</figcaption>
+                    <figcaption className="mt-1 line-clamp-2 text-[11px] leading-snug text-ink-faint">{g.caption ?? g.alt}</figcaption>
                   </figure>
                 ))}
               </div>

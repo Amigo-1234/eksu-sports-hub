@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
     deviceSizes: [640, 828, 1200, 1920],
     imageSizes: [64, 128, 256],
     formats: ["image/webp"],
+    // News photos uploaded from the admin dashboard (Supabase Storage, public bucket).
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/news-media/**" }],
   },
   // Share cards read fonts and crests from disk at request time.
   outputFileTracingIncludes: {

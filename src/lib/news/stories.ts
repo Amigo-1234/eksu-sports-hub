@@ -18,12 +18,15 @@ export interface Story {
   summary: string;
   body: string[];
   /** Lead photo. Dashboard-published stories may have none (a branded header is shown). */
-  image: { src: string; alt: string; width: number; height: number } | null;
-  gallery: { src: string; alt: string; width: number; height: number }[];
+  image: { src: string; alt: string; width: number; height: number; caption?: string } | null;
+  gallery: { src: string; alt: string; width: number; height: number; caption?: string }[];
   imageCredit: string | null;
   matchId: string | null;
   /** Byline. Defaults to the EKSU Sports Hub desk; never an invented person. */
   author?: string;
+  /** Dashboard stories: teams and competition the story is about (shown on their pages). */
+  teamIds?: string[];
+  competitionId?: string | null;
 }
 
 const DIR = "/news/2026-11-15-downfall-school-gate";

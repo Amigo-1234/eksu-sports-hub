@@ -1,10 +1,11 @@
 import { toWatInput } from "@/lib/admin/time";
 import { NEWS_CATEGORIES } from "@/lib/news/feed";
-import type { AdminNewsPost, NewsMatchOption } from "@/lib/admin/data/news";
+import type { AdminNewsPost, NewsMatchOption, NewsRefOption } from "@/lib/admin/data/news";
+import { NewsPhotos } from "./NewsPhotos";
 import { Check, Field, inputCls, selectCls } from "./ui";
 
 /** Fields shared by "New story" and "Edit story". */
-export function NewsFields({ post, matches }: { post?: AdminNewsPost; matches: NewsMatchOption[] }) {
+export function NewsFields({ post, matches, refs }: { post?: AdminNewsPost; matches: NewsMatchOption[]; refs: { teams: NewsRefOption[]; competitions: NewsRefOption[] } }) {
   const sc = post?.id ?? "new";
   const linkedMissing = post?.match_id && !matches.some((m) => m.id === post.match_id);
   return (
@@ -38,6 +39,24 @@ export function NewsFields({ post, matches }: { post?: AdminNewsPost; matches: N
       >
         <textarea name="body" rows={12} maxLength={20000} defaultValue={post?.body} className={`${inputCls} h-auto py-2 leading-relaxed`} />
       </Field>
+      <NewsPhotos initial={post?.images ?? []} slugHint={post?.slug ?? "draft"} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field scope={sc} label="Teams in this story" hint="Optional — the story also appears on these team pages. Hold Ctrl/⌘ to pick several (max 10).">
+          <select name="team_ids" multiple size={6} defaultValue={post?.team_ids ?? []} className={`${inputCls} h-auto py-1`}>
+            {refs.teams.map((t) => (
+              <option key={t.id} value={t.id}>{t.label}</option>
+            ))}
+          </select>
+        </Field>
+        <Field scope={sc} label="Competition" hint="Optional — the story also appears on the competition's News tab.">
+          <select name="competition_id" defaultValue={post?.competition_id ?? ""} className={selectCls}>
+            <option value="">No competition</option>
+            {refs.competitions.map((c) => (
+              <option key={c.id} value={c.id}>{c.label}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field scope={sc} label="Linked match" hint="Optional — adds a link to the match centre on the story.">
           <select name="match_id" defaultValue={post?.match_id ?? ""} className={selectCls}>

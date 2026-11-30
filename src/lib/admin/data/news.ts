@@ -16,6 +16,9 @@ export interface AdminNewsPost {
   kind: "report" | "opinion";
   match_id: string | null;
   updated_at: string;
+  images: { path: string; alt: string; caption?: string; width: number; height: number }[];
+  team_ids: string[];
+  competition_id: string | null;
 }
 
 export interface NewsMatchOption {
@@ -23,7 +26,7 @@ export interface NewsMatchOption {
   label: string;
 }
 
-const COLS = "id, slug, title, summary, body, status, published_at, pinned, category, kind, match_id, updated_at";
+const COLS = "id, slug, title, summary, body, status, published_at, pinned, category, kind, match_id, updated_at, images, team_ids, competition_id";
 
 export async function listNewsPosts(): Promise<AdminNewsPost[]> {
   const { db } = await adminDb();
@@ -59,4 +62,22 @@ export async function newsMatchOptions(): Promise<NewsMatchOption[]> {
   return rows
     .filter((r) => r.competition?.status !== "DRAFT")
     .map((r) => ({ id: r.id, label: `${fmt.format(new Date(r.scheduled_at))} · ${r.home?.short_name} v ${r.away?.short_name} (${r.competition?.short_name})` }));
+}
+
+export interface NewsRefOption {
+  id: string;
+  label: string;
+}
+
+/** Active teams and non-draft competitions a story can be linked to. */
+export async function newsRefOptions(): Promise<{ teams: NewsRefOption[]; competitions: NewsRefOption[] }> {
+  const { db } = await adminDb();
+  const [teams, comps] = await Promise.all([
+    db.from("teams").select("id, name").eq("active", true).order("name"),
+    db.from("competitions").select("id, name").neq("status", "DRAFT").order("created_at", { ascending: false }),
+  ]);
+  return {
+    teams: ((must(teams, "teams") as any[]) ?? []).map((t) => ({ id: t.id, label: t.name })),
+    competitions: ((must(comps, "competitions") as any[]) ?? []).map((c) => ({ id: c.id, label: c.name })),
+  };
 }

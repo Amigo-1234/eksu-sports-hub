@@ -4,6 +4,7 @@ import { DATA_SOURCE_KIND } from "@/lib/data";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
 import { supabaseEnv } from "@/lib/supabase/env";
 import type { NewsCategory } from "./feed";
+import { newsImageUrl, parseNewsImages } from "./media";
 import { publishedStories, type Story } from "./stories";
 
 /*
@@ -16,10 +17,13 @@ import { publishedStories, type Story } from "./stories";
 
 export const NEWS_TAG = "sports-news";
 const TTL = 60;
-const COLUMNS = "slug, title, summary, body, category, kind, published_at, pinned, match_id";
+const COLUMNS = "slug, title, summary, body, category, kind, published_at, pinned, match_id, images, team_ids, competition_id";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
 function toStory(r: any): Story {
+  const photos = (parseNewsImages(r.images) ?? []).map((i) => ({
+    src: newsImageUrl(i.path), alt: i.alt, width: i.width, height: i.height, ...(i.caption ? { caption: i.caption } : {}),
+  }));
   return {
     id: r.slug,
     published: true,
@@ -35,10 +39,12 @@ function toStory(r: any): Story {
       .split(/\n\s*\n/)
       .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
       .filter(Boolean),
-    image: null,
-    gallery: [],
+    image: photos[0] ?? null,
+    gallery: photos.slice(1),
     imageCredit: null,
     matchId: r.match_id ?? null,
+    teamIds: Array.isArray(r.team_ids) ? r.team_ids : [],
+    competitionId: r.competition_id ?? null,
   };
 }
 
