@@ -1,6 +1,8 @@
 -- Search, registered teams, live Fan Zone hints and emoji bursts.
 begin;
 \ir helpers.inc
+-- These checks cover screening as required (the setting can be switched back on).
+update private.app_settings set value = 'true' where key = 'screening_required';
 select no_plan();
 
 -- Give two seeded players names (the dev seed leaves them blank).
