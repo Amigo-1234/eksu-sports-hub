@@ -7,14 +7,31 @@ const DM = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", 
  * Horizontal matchday picker (Africa/Lagos dates that have matches). The
  * selected day is a ?date= link, so it works without JavaScript and can be shared.
  */
-export function DateStrip({ base, days, selected, today }: { base: string; days: string[]; selected: string | null; today: string }) {
+export function DateStrip({
+  base,
+  days,
+  selected,
+  today,
+  extra = "",
+}: {
+  base: string;
+  days: string[];
+  selected: string | null;
+  today: string;
+  /** Other query parameters to keep, e.g. "competition=…". */
+  extra?: string;
+}) {
+  const href = (d: string | null) => {
+    const q = [extra, d ? `date=${d}` : ""].filter(Boolean).join("&");
+    return q ? `${base}?${q}` : base;
+  };
   if (days.length < 2) return null;
   return (
     <nav aria-label="Matchdays" className="max-w-full overflow-x-auto [scrollbar-width:none]">
       <ul className="flex gap-1.5 pb-1">
         <li>
           <Link
-            href={base}
+            href={href(null)}
             aria-current={selected === null ? "page" : undefined}
             className={`flex h-14 min-w-14 flex-col items-center justify-center rounded-xl border px-2 text-xs font-extrabold ${selected === null ? "border-ink bg-ink text-white" : "border-line bg-surface"}`}
           >
@@ -27,7 +44,7 @@ export function DateStrip({ base, days, selected, today }: { base: string; days:
           return (
             <li key={d}>
               <Link
-                href={`${base}?date=${d}`}
+                href={href(d)}
                 aria-current={on ? "page" : undefined}
                 className={`flex h-14 min-w-14 flex-col items-center justify-center rounded-xl border px-2 ${on ? "border-ink bg-ink text-white" : "border-line bg-surface"}`}
               >

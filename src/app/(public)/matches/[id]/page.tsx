@@ -187,7 +187,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                 </>
               ),
             },
-            { id: "lineups", label: "Line-ups", content: <LiveLineupsPanel /> },
+            { id: "lineups", label: "Lineups", content: <LiveLineupsPanel /> },
             { id: "stats", label: "Stats", content: <LiveStatsPanel /> },
             { id: "h2h", label: "H2H", content: <HeadToHeadPanel match={match} meetings={meetings} serverNow={now} /> },
             ...(related.length > 0

@@ -1,3 +1,5 @@
+import { DateStrip } from "@/components/competition/DateStrip";
+import { dateKey } from "@/lib/format";
 import type { Metadata } from "next";
 import { MatchesByDate } from "@/components/match/MatchList";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -15,11 +17,17 @@ export const metadata: Metadata = {
 };
 
 export default async function ResultsPage({ searchParams }: PageProps<"/results">) {
-  const competitionParam = param((await searchParams).competition);
+  const sp = await searchParams;
+  const competitionParam = param(sp.competition);
+  const dateParam = param(sp.date);
   const now = await getNow();
   const competitions = await getCompetitions();
   const selected = competitions.find((c) => c.id === competitionParam);
-  const results = await getMatches({ scope: "results", competitionId: selected?.id });
+  const allResults = await getMatches({ scope: "results", competitionId: selected?.id });
+  // Matchday picker: Africa/Lagos dates with matches; ?date= narrows the list to that day.
+  const days = [...new Set(allResults.map((m) => dateKey(m.kickoffAt)))].sort((a, b) => b.localeCompare(a));
+  const day = dateParam && days.includes(dateParam) ? dateParam : null;
+  const results = day ? allResults.filter((m) => dateKey(m.kickoffAt) === day) : allResults;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -28,6 +36,9 @@ export default async function ResultsPage({ searchParams }: PageProps<"/results"
         <LinkTabs label="Matches" tabs={[{ href: "/fixtures", label: "Fixtures" }, { href: "/results", label: "Results" }]} />
       </div>
       <FilterChips label="Filter by competition" options={competitionChips("/results", competitions, selected?.id)} />
+      <div className="mt-3">
+        <DateStrip base="/results" days={days.slice(0, 30)} selected={day} today={dateKey(now)} extra={selected ? `competition=${selected.id}` : ""} />
+      </div>
       <div className="mt-3">
         {results.length > 0 ? (
           <MatchesByDate matches={results} serverNow={now} />

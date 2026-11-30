@@ -8,6 +8,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getCompetition, getMatches, getNow, getStandings, getTopScorers } from "@/lib/data";
 import { promotionFor } from "@/lib/competition";
 import { DateStrip } from "@/components/competition/DateStrip";
+import { hasBracket, KnockoutBracket } from "@/components/competition/KnockoutBracket";
 import { dateKey, formatDayLabel } from "@/lib/format";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd } from "@/lib/seo";
@@ -93,6 +94,12 @@ export default async function CompetitionOverview({ params, searchParams }: Page
           </section>
         )}
 
+        {competition.format === "knockout" && hasBracket(all) && (
+          <section aria-labelledby="c-bracket">
+            <SectionHeader id="c-bracket" title="Bracket" />
+            <KnockoutBracket matches={all} />
+          </section>
+        )}
         {competition.format === "knockout" ? (
           rounds.map((round) => (
             <section key={round} aria-labelledby={`r-${round}`}>

@@ -1,3 +1,4 @@
+import { MatchFlow } from "./MatchFlow";
 import type { ReactNode } from "react";
 import { FormGuide } from "@/components/team/FormGuide";
 import { TeamCrest } from "@/components/team/TeamCrest";
@@ -103,7 +104,10 @@ export function SummaryPanel({
         <DisruptionNotice match={match} />
         {started ? (
           match.events.length > 0 ? (
-            <EventTimeline match={match} />
+            <>
+              <MatchFlow match={match} />
+              <EventTimeline match={match} />
+            </>
           ) : (
             <EmptyState compact icon={<WhistleIcon size={22} />} title="No key events yet" description="Goals, cards and substitutions will be listed here." />
           )

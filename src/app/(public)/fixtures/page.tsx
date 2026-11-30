@@ -1,3 +1,5 @@
+import { DateStrip } from "@/components/competition/DateStrip";
+import { dateKey } from "@/lib/format";
 import type { Metadata } from "next";
 import { MatchesByDate } from "@/components/match/MatchList";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -15,11 +17,17 @@ export const metadata: Metadata = {
 };
 
 export default async function FixturesPage({ searchParams }: PageProps<"/fixtures">) {
-  const competitionParam = param((await searchParams).competition);
+  const sp = await searchParams;
+  const competitionParam = param(sp.competition);
+  const dateParam = param(sp.date);
   const now = await getNow();
   const competitions = await getCompetitions();
   const selected = competitions.find((c) => c.id === competitionParam);
-  const fixtures = await getMatches({ scope: "upcoming", competitionId: selected?.id });
+  const allFixtures = await getMatches({ scope: "upcoming", competitionId: selected?.id });
+  // Matchday picker: Africa/Lagos dates with matches; ?date= narrows the list to that day.
+  const days = [...new Set(allFixtures.map((m) => dateKey(m.kickoffAt)))].sort(undefined);
+  const day = dateParam && days.includes(dateParam) ? dateParam : null;
+  const fixtures = day ? allFixtures.filter((m) => dateKey(m.kickoffAt) === day) : allFixtures;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -28,6 +36,9 @@ export default async function FixturesPage({ searchParams }: PageProps<"/fixture
         <LinkTabs label="Matches" tabs={[{ href: "/fixtures", label: "Fixtures" }, { href: "/results", label: "Results" }]} />
       </div>
       <FilterChips label="Filter by competition" options={competitionChips("/fixtures", competitions, selected?.id)} />
+      <div className="mt-3">
+        <DateStrip base="/fixtures" days={days.slice(0, 30)} selected={day} today={dateKey(now)} extra={selected ? `competition=${selected.id}` : ""} />
+      </div>
       <div className="mt-3">
         {fixtures.length > 0 ? (
           <MatchesByDate matches={fixtures} serverNow={now} />
