@@ -249,7 +249,7 @@ export const supabaseDataSource: SportsDataSource = {
       events: sortEvents((f.events as any[]).filter((e) => !e.voided).map((e) => toEvent(e, id))),
       lineups: toLineups(f.lineups),
       isDemo: Boolean(f.match?.is_demo),
-      stats: toStats(f.stats),
+      stats: toStats(f.stats, summary.homeTeamId, summary.awayTeamId),
     };
     return detail;
   },

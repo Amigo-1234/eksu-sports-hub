@@ -13,7 +13,7 @@ import { operatorStore } from "./store.ts";
 import { now } from "./time.ts";
 import { getOperatorBackend } from "./backends/index.ts";
 import { flushQueue } from "./transport.ts";
-import type { PauseReason, PrepChecks } from "./types.ts";
+import type { PauseReason, PrepChecks, Side, StatKey } from "./types.ts";
 
 export type ActionResult = { ok: true; eventId?: string } | { ok: false; reason: string };
 
@@ -27,6 +27,9 @@ export interface OperatorActions {
   pauseMatch(matchId: string, reason: PauseReason): ActionResult;
   resumeMatch(matchId: string): ActionResult;
   finaliseMatch(matchId: string, confirmedScore: Score): ActionResult;
+  /** Name, change or clear (null) the player of a goal/penalty/injury already recorded. */
+  assignPlayer(matchId: string, eventId: string, shirt: number | null): ActionResult;
+  recordStat(matchId: string, side: Side, stat: StatKey, delta: 1 | -1): ActionResult;
 }
 
 function newId(): string {
@@ -84,6 +87,8 @@ const queuedOperatorActions: OperatorActions = {
   pauseMatch: (id, reason) => dispatch(id, { command: "PAUSE", reason }),
   resumeMatch: (id) => dispatch(id, { command: "RESUME" }),
   finaliseMatch: (id, confirmedScore) => dispatch(id, { command: "FINALISE_MATCH", confirmedScore }),
+  assignPlayer: (id, eventId, shirt) => dispatch(id, { command: "ASSIGN_PLAYER", eventId, shirt }),
+  recordStat: (id, side, stat, delta) => dispatch(id, { command: "RECORD_STAT", side, stat, delta }),
 };
 
 /**

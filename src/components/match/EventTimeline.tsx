@@ -107,11 +107,11 @@ function describe(entry: TimelineEntry, match: MatchDetail, team: Team): { main:
     case "INJURY":
       return { main: who ?? team.shortName, sub: "Injury · play stopped", sr: `Injury, ${who ? `${who}, ` : ""}${team.name}, play stopped` };
     case "OWN_GOAL":
-      return { main: who ?? "Player not recorded", sub: "Own goal", sr: `Own goal, ${who ?? ""} ${team.name}` };
+      return { main: who ?? team.shortName, sub: who ? "Own goal" : "Own goal · player not yet confirmed", sr: `Own goal, ${who ?? "player not yet confirmed"}, ${team.name}` };
     case "GOAL":
-      return { main: who ?? team.shortName, sub: null, sr: `${title}, ${who ? `${who}, ` : ""}${team.name}` };
+      return { main: who ?? team.shortName, sub: who ? null : "Scorer not yet confirmed", sr: `${title}, ${who ? `${who}, ` : "scorer not yet confirmed, "}${team.name}` };
     case "PENALTY_GOAL":
-      return { main: who ?? team.shortName, sub: "Penalty", sr: `${title}, ${who ? `${who}, ` : ""}${team.name}` };
+      return { main: who ?? team.shortName, sub: who ? "Penalty" : "Penalty · scorer not yet confirmed", sr: `${title}, ${who ? `${who}, ` : "scorer not yet confirmed, "}${team.name}` };
     default:
       return { main: who ?? team.shortName, sub: title, sr: `${title}, ${who ? `${who}, ` : ""}${team.name}` };
   }

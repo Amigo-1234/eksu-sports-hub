@@ -117,14 +117,38 @@ export function toLineups(raw: any): PublicLineup[] {
 }
 
 /** Feed stats (DEMO SHOWCASE matches only) → UI stats; null when absent or incomplete. */
-export function toStats(raw: any): MatchStats | null {
+const statNum = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/**
+ * Feed statistics → public stats. Official (operator-recorded) stats arrive
+ * keyed by team id; anything not recorded stays null. Demo showcase stats keep
+ * their old shape. Cards are filled in from events by the panel.
+ */
+export function toStats(raw: any, homeTeamId?: string, awayTeamId?: string): MatchStats | null {
+  if (raw?.official && raw.teams && homeTeamId && awayTeamId) {
+    const team = (s: any): TeamMatchStats => {
+      const on = statNum(s?.shots_on), off = statNum(s?.shots_off), blocked = statNum(s?.shots_blocked);
+      return {
+        possession: null,
+        shots: on === null && off === null && blocked === null ? null : (on ?? 0) + (off ?? 0) + (blocked ?? 0),
+        shotsOnTarget: on, shotsOffTarget: off, shotsBlocked: blocked,
+        corners: statNum(s?.corners), fouls: statNum(s?.fouls), offsides: statNum(s?.offsides), saves: statNum(s?.saves),
+        yellowCards: null, redCards: null,
+      };
+    };
+    return { demo: false, note: "", home: team(raw.teams[homeTeamId]), away: team(raw.teams[awayTeamId]) };
+  }
   if (!raw || !raw.home || !raw.away) return null;
   const side = (s: any, cards: any): TeamMatchStats => ({
     possession: Number(s.possession ?? 0),
     shots: Number(s.shots ?? 0),
     shotsOnTarget: Number(s.shots_on_target ?? 0),
+    shotsOffTarget: null,
+    shotsBlocked: null,
     corners: Number(s.corners ?? 0),
     fouls: Number(s.fouls ?? 0),
+    offsides: null,
+    saves: null,
     yellowCards: Number(cards?.yellow ?? 0),
     redCards: Number(cards?.red ?? 0),
   });

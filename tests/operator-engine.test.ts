@@ -98,7 +98,8 @@ test("full operator journey keeps score equal to non-voided scoring events", () 
   reject(s, { command: "FINALISE_MATCH", confirmedScore: { home: 1, away: 0 } }, T0 + 113 * MIN);
   s = run(s, { command: "FINALISE_MATCH", confirmedScore: { home: 2, away: 0 } }, T0 + 113 * MIN);
   assert.equal(s.phase, "FULL_TIME");
-  assert.equal(availableCommands(s).size, 0);
+  // After full-time the only thing left is naming a scorer that was recorded as unknown.
+  assert.deepEqual([...availableCommands(s)], ["ASSIGN_PLAYER"]);
   reject(s, { command: "RECORD_EVENT", event: { type: "GOAL", side: "home", shirt: 9 } }, T0 + 114 * MIN);
   reject(s, { command: "VOID_EVENT", eventId: s.events[0].id, reason: "x" }, T0 + 114 * MIN);
   assert.equal(displayClock(s.clock, T0 + 200 * MIN).mmss, displayClock(s.clock, T0 + 113 * MIN).mmss);

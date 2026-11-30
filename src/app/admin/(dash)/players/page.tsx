@@ -31,20 +31,14 @@ export default async function PlayersPage({ searchParams }: PageProps<"/admin/pl
     <>
       <PageTitle
         title="Players"
-        description="Registered players. Registration opens a pending screening; only CLEARED players can join a squad and be selected for matches."
-        actions={
-          <Link href="/admin/screening" className={btn.secondary}>
-            Screening queue
-          </Link>
-        }
+        description="Registered players. Once registered, a player can join their team's squad and be picked for matches straight away (screening is currently switched off)."
       />
 
-      <div className="mb-4 grid gap-2 text-sm sm:grid-cols-4" aria-label="From registration to the pitch">
+      <div className="mb-4 grid gap-2 text-sm sm:grid-cols-3" aria-label="From registration to the pitch">
         {[
           ["1 · Registered", "Name + private student number"],
-          ["2 · Screened", "CLEARED for a team and season"],
-          ["3 · Squad", "Shirt number in the season squad"],
-          ["4 · Line-up", "Picked for a specific match"],
+          ["2 · Squad", "Shirt number in the season squad"],
+          ["3 · Line-up", "Picked for a specific match"],
         ].map(([t, d]) => (
           <div key={t} className="rounded-lg border border-line bg-surface px-3 py-2">
             <p className="font-extrabold uppercase">{t}</p>

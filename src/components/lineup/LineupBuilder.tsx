@@ -3,12 +3,14 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   assign,
+  autoFill,
   changeFormation,
   counts,
   draftFromState,
   draftProblems,
   ELIGIBILITY_LABEL,
   formationOf,
+  isProvisionalName,
   sameDraft,
   slotOccupants,
   startingLabel,
@@ -168,6 +170,46 @@ export function LineupBuilder({ initial, actions }: { initial: LineupEditorState
         )}
         {dirty && <Chip className="border-warn/40 bg-warn-soft text-warn">Unsaved changes</Chip>}
       </div>
+
+      {editing && !correcting && (() => {
+        const registered = state.squad.filter((m) => m.eligibility === "CLEARED" && !isProvisionalName(m.name)).length;
+        const provisional = state.squad.filter((m) => isProvisionalName(m.name)).length;
+        const free = state.squad.filter((m) => m.eligibility === "CLEARED" && !draft.picks[m.player_id]).length;
+        const emptySlots = Math.max(0, Math.min(formation?.slots.length ?? 0, state.rules.max_starters) - [...occupants.keys()].length);
+        const needProvisional = actions.provisional && registered < state.rules.min_starters;
+        if (!needProvisional && !(free > 0 && emptySlots > 0)) return null;
+        return (
+          <div className="mt-3 rounded-xl border-2 border-dashed border-line-strong bg-subtle/60 p-3">
+            {needProvisional && (
+              <p className="text-sm">
+                <strong>{registered === 0 ? "No registered players yet." : `Only ${registered} registered player${registered === 1 ? "" : "s"}.`}</strong>{" "}
+                Use provisional players (e.g. “{state.team.short_name.split(" ")[0]} Player 7”) to cover the match now. An admin can swap in real names later; provisional players never get career stats.
+              </p>
+            )}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {needProvisional && provisional < state.rules.max_starters + 7 && (
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => run("provisional", async () => apply(await actions.provisional!(Math.min(30, state.rules.max_starters + 7)), "Provisional players added. Tap “Fill automatically”, then confirm."))}
+                  className="h-11 rounded-lg bg-ink px-4 text-sm font-extrabold text-white disabled:opacity-50"
+                >
+                  {busy === "provisional" ? "Adding…" : "Add provisional players"}
+                </button>
+              )}
+              {free > 0 && emptySlots > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setDraft((d) => autoFill(d, state))}
+                  className="h-11 rounded-lg border-2 border-ink px-4 text-sm font-extrabold"
+                >
+                  Fill automatically
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         {/* Pitch */}

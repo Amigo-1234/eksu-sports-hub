@@ -49,6 +49,12 @@ export function OpLineupEditor({ initial, backHref }: { initial: LineupEditorSta
           save: (formation, players) => rpc("save_lineup", { p_formation: formation, p_players: players }),
           confirm: () => rpc("confirm_lineup", {}),
           reopen: (reason) => rpc("reopen_lineup", { p_reason: reason }),
+          provisional: async (count) => {
+            const db = supabaseBrowser();
+            const made = await db.rpc("prepare_placeholders", { p_match_id: matchId, p_team_id: teamId, p_count: count });
+            if (made.error) return { ok: false, error: message(made.error) };
+            return rpc("lineup_editor_state", {});
+          },
         }}
       />
       <Link href={backHref} className="mt-4 flex h-12 items-center justify-center rounded-xl border-2 border-ink font-extrabold uppercase">

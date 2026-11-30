@@ -103,9 +103,19 @@ test("demo showcase: named demo events, demo flag and demo stats map through; of
   assert.equal(m.isDemo, true);
   assert.equal(m.events[0].player.name, "Amigo");
   assert.equal(m.lineups?.[0].demo, true);
-  assert.deepEqual(m.stats?.home, { possession: 54, shots: 12, shotsOnTarget: 7, corners: 5, fouls: 10, yellowCards: 1, redCards: 0 });
+  assert.deepEqual(m.stats?.home, {
+    possession: 54, shots: 12, shotsOnTarget: 7, shotsOffTarget: null, shotsBlocked: null,
+    corners: 5, fouls: 10, offsides: null, saves: null, yellowCards: 1, redCards: 0,
+  });
   assert.equal(m.stats?.demo, true);
-  // Official feed: stats null, no demo flag on line-ups.
+  // Official feed with nothing recorded: stats null, no demo flag on line-ups.
   assert.equal(toStats(null), null);
+  // Official (operator-recorded) stats: by team id; never-recorded values stay null (not 0).
+  const official = toStats({ official: true, teams: { [HOME]: { corners: 3, shots_on: 2, shots_off: null } } }, HOME, "away-team");
+  assert.equal(official?.demo, false);
+  assert.equal(official?.home.corners, 3);
+  assert.equal(official?.home.shots, 2, "total shots from the recorded parts");
+  assert.equal(official?.home.fouls, null);
+  assert.equal(official?.away.corners, null, "a team with nothing recorded shows unavailable");
   assert.equal(toLineups([{ team_id: HOME, formation: "4-4-2", players: [] }])[0].demo, undefined);
 });

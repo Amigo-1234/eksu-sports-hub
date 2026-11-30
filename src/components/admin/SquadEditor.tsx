@@ -98,14 +98,14 @@ export function SquadEditor({
       )}
 
       <div className="mt-4 rounded-lg border border-line bg-canvas p-3">
-        <h3 className="mb-2 text-sm font-extrabold uppercase">Add a cleared player</h3>
+        <h3 className="mb-2 text-sm font-extrabold uppercase">Add a registered player</h3>
         {candidates.length === 0 ? (
           <p className="text-sm text-ink-muted">
-            No CLEARED players are waiting for this squad. Players must be registered and cleared for {scopeLabel} first —{" "}
-            <Link href="/admin/screening" className="font-semibold text-brand-700 underline">
-              screening queue
-            </Link>
-            .
+            No registered players are waiting for this squad. Register players for {scopeLabel} first on the{" "}
+            <Link href="/admin/players" className="font-semibold text-brand-700 underline">
+              Players
+            </Link>{" "}
+            page. Teams without players can still play using provisional players from the line-up editor.
           </p>
         ) : (
           <ActionForm action={addSquadPlayer} resetOnSuccess>
@@ -114,7 +114,7 @@ export function SquadEditor({
               <Field label="Player" scope={squadId}>
                 <select name="player_id" required defaultValue="" className={selectCls}>
                   <option value="" disabled>
-                    Choose a cleared player
+                    Choose a registered player
                   </option>
                   {candidates.map((c) => (
                     <option key={c.player_id} value={c.player_id} disabled={!!c.conflict}>

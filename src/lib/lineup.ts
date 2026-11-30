@@ -115,6 +115,8 @@ export interface LineupActions {
   reopen: (reason: string) => Promise<LineupResult>;
   /** After kick-off, ADMIN only. */
   correct?: (formation: string | null, players: LineupPayloadEntry[], reason: string) => Promise<LineupResult>;
+  /** Add provisional players ("F8 Player 1"…) to a team without enough registered players. */
+  provisional?: (count: number) => Promise<LineupResult>;
 }
 
 /** What the editor submits per selected player. */
@@ -359,4 +361,40 @@ export function startingPitch(lineup: LineupLike): PitchPlayer[] {
       captain: p.captain, goalkeeper: p.goalkeeper, booked: p.booked, goals: p.goals,
     }))
     .sort((a, b) => b.y - a.y || a.x - b.x);
+}
+
+/** Provisional (placeholder) squad slot, e.g. "F8 Player 7": shown as provisional, never a real person. */
+export const isProvisionalName = (name: string | null | undefined) => !!name && /\sPlayer \d{1,2}$/.test(name);
+
+/**
+ * Fill the empty positions of the current formation (goalkeeper first, then
+ * by shirt number) and the bench, from eligible players not yet picked.
+ * Existing picks are kept. For quick team sheets, e.g. provisional players.
+ */
+export function autoFill(draft: LineupDraft, state: Pick<LineupEditorState, "formations" | "rules" | "squad">): LineupDraft {
+  const formation = formationOf(state.formations, draft.formation) ?? state.formations[0] ?? null;
+  if (!formation) return draft;
+  let next: LineupDraft = { ...draft, formation: formation.code };
+  const slots = formation.slots.slice(0, state.rules.max_starters);
+  const taken = slotOccupants(next);
+  const free = state.squad
+    .filter((m) => m.eligibility === "CLEARED" && !next.picks[m.player_id])
+    .sort((a, b) => a.shirt_number - b.shirt_number);
+  const take = (pred: (m: EditorSquadMember) => boolean) => {
+    const i = free.findIndex(pred);
+    return i >= 0 ? free.splice(i, 1)[0] : null;
+  };
+  const gk = slots.findIndex((s) => s.position === "GK");
+  if (gk >= 0 && !taken.has(gk)) {
+    const keeper = take((m) => m.position === "GK") ?? take((m) => m.shirt_number === 1) ?? take(() => true);
+    if (keeper) next = assign(next, keeper.player_id, { role: "STARTER", slot: gk });
+  }
+  slots.forEach((_, i) => {
+    if (i === gk || slotOccupants(next).has(i)) return;
+    const p = take((m) => m.position !== "GK") ?? take(() => true);
+    if (p) next = assign(next, p.player_id, { role: "STARTER", slot: i });
+  });
+  const benchRoom = state.rules.max_substitutes - Object.values(next.picks).filter((p) => p.role === "SUBSTITUTE").length;
+  for (const p of free.slice(0, Math.max(0, benchRoom))) next = assign(next, p.player_id, { role: "SUBSTITUTE", slot: null });
+  return next;
 }

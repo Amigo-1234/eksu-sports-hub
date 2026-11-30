@@ -3,7 +3,7 @@
  * server data layer and the client reconciler.
  */
 import { ET_HALF_SECONDS, HALF_SECONDS, initialClock, type ClockState, type MatchDurations } from "./clock.ts";
-import type { OpEvent, OpEventType, OpLogEntry, OpMatchState, OpPhase } from "./types.ts";
+import { STAT_KEYS, type OpEvent, type OpEventType, type OpLogEntry, type OpMatchState, type OpPhase, type StatKey } from "./types.ts";
 import { parseSpecialRules } from "../rules/special.ts";
 
 /** Shape returned by the match RPCs (see supabase/migrations/*_match_rpc.sql). */
@@ -92,6 +92,8 @@ export interface CanonicalState {
   lineups?: { home: CanonicalLineup | null; away: CanonicalLineup | null };
   lineup_override?: string | null;
   lineup_control?: boolean;
+  /** Operator-recorded statistics by team id (null: none recorded). */
+  stats?: Record<string, Partial<Record<StatKey, number | null>>> | null;
 }
 
 const PHASE: Record<CanonicalMatch["status"], OpPhase> = {
@@ -162,5 +164,15 @@ export function fromCanonical(c: CanonicalState): OpMatchState {
       ...(typeof l.detail === "string" ? { detail: l.detail } : {}),
     }));
   const rules = parseSpecialRules(m.special_rules);
-  return { matchId: m.id, phase: PHASE[m.status], clock: clockFromCanonical(m), events, log, version: m.seq, ...(rules ? { rules } : {}) };
+  const statsFor = (teamId: string) => {
+    const raw = c.stats?.[teamId] ?? {};
+    const out: Partial<Record<StatKey, number>> = {};
+    for (const k of STAT_KEYS) if (typeof raw[k] === "number") out[k] = raw[k] as number;
+    return out;
+  };
+  const stats = c.stats ? { home: statsFor(m.home_team_id), away: statsFor(m.away_team_id) } : undefined;
+  return {
+    matchId: m.id, phase: PHASE[m.status], clock: clockFromCanonical(m), events, log, version: m.seq,
+    ...(rules ? { rules } : {}), ...(stats ? { stats } : {}),
+  };
 }

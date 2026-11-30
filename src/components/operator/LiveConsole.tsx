@@ -27,6 +27,8 @@ import { TakeOverBanner } from "./TakeOverBanner";
 import { QueueBanner } from "./QueueBanner";
 import { Scoreboard } from "./Scoreboard";
 import { Sheet } from "./Sheet";
+import { ScorerQueue } from "./ScorerQueue";
+import { StatsPad } from "./StatsPad";
 import { SuspensionsPanel } from "./SuspensionsPanel";
 
 const TITLES: Record<SheetKind, string> = {
@@ -131,6 +133,9 @@ export function LiveConsole({ seed }: { seed: AssignmentSeed }) {
           onStartSecondHalf={() => report(operatorActions.startPeriod(matchId), `2nd half started from ${formatDuration(periodOffset(2, state.clock))}`)}
         />
       )}
+
+      {inControl && !practice && <ScorerQueue seed={seed} state={state} onNamed={(m) => notify({ tone: "success", message: m })} />}
+      {inControl && !completed && !practice && <StatsPad seed={seed} state={state} onError={(m) => notify({ tone: "error", message: m })} />}
 
       <section aria-labelledby="tl" className="mt-6">
         <h2 id="tl" className="mb-2 font-display text-xl font-extrabold tracking-tight uppercase">

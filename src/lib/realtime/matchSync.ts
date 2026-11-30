@@ -68,7 +68,7 @@ export function applyFeed(current: MatchDetail, feed: any): FeedResult {
     events: sortEvents([...byId.values()]),
     // Line-ups are always sent complete: replace (a reopened line-up disappears).
     ...(Array.isArray(feed.lineups) ? { lineups: toLineups(feed.lineups) } : {}),
-    ...("stats" in feed ? { stats: toStats(feed.stats) } : {}),
+    ...("stats" in feed ? { stats: toStats(feed.stats, current.homeTeamId, current.awayTeamId) } : {}),
     ...(m.is_demo !== undefined ? { isDemo: Boolean(m.is_demo) } : {}),
   };
   if (next.score) {

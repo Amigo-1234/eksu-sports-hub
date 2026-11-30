@@ -51,6 +51,13 @@ function toRpc(intent: Intent): { fn: string; args: Record<string, unknown> } {
         fn: "finalise_match",
         args: { ...base, p_confirmed_home: a.confirmedScore.home, p_confirmed_away: a.confirmedScore.away },
       };
+    case "ASSIGN_PLAYER": {
+      const ev = operatorStore.get().matches[intent.matchId]?.events.find((x) => x.id === a.eventId);
+      if (!ev) throw new Error("That event is no longer on this device");
+      return { fn: "assign_event_player", args: { ...base, p_event_id: a.eventId, p_player_id: playerId(intent.matchId, ev.side, a.shirt) } };
+    }
+    case "RECORD_STAT":
+      return { fn: "record_stat", args: { ...base, p_team_id: teamId(intent.matchId, a.side), p_stat: a.stat, p_delta: a.delta } };
     case "RECORD_EVENT": {
       const e = a.event;
       return {

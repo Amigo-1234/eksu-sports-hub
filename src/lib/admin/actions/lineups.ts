@@ -74,3 +74,19 @@ export async function setLineupOverride(_: ActionState, fd: FormData): Promise<A
     return ok(clear ? "Override removed: confirmed line-ups are required again." : "Override recorded. The operator can start without confirmed line-ups.");
   });
 }
+
+/** Add provisional players ("F8 Player 1"…) for a team without registered players, then return the editor state. */
+export async function addProvisionalPlayers(matchId: string, teamId: string, count: number): Promise<LineupResult> {
+  const auth = await assertAdmin();
+  if (!auth.ok) return { ok: false, error: auth.error };
+  if (!UUID.test(matchId) || !UUID.test(teamId)) return { ok: false, error: "Invalid match or team." };
+  const n = Math.max(1, Math.min(30, Math.round(Number(count) || 18)));
+  try {
+    const db = await createSupabaseServerClient();
+    const made = await db.rpc("prepare_placeholders", { p_match_id: matchId, p_team_id: teamId, p_count: n });
+    if (made.error) return { ok: false, error: describeDbError(made.error) };
+  } catch {
+    return { ok: false, error: "Something went wrong. Try again." };
+  }
+  return call("lineup_editor_state", { p_match_id: matchId, p_team_id: teamId }, matchId);
+}

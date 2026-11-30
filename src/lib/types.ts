@@ -238,14 +238,19 @@ export interface MatchDetail extends MatchSummary {
   stats?: MatchStats | null;
 }
 
+/** One team's statistics. null = not recorded for this match (shown as unavailable, never 0). */
 export interface TeamMatchStats {
-  possession: number;
-  shots: number;
-  shotsOnTarget: number;
-  corners: number;
-  fouls: number;
-  yellowCards: number;
-  redCards: number;
+  possession: number | null;
+  shots: number | null;
+  shotsOnTarget: number | null;
+  shotsOffTarget: number | null;
+  shotsBlocked: number | null;
+  corners: number | null;
+  fouls: number | null;
+  offsides: number | null;
+  saves: number | null;
+  yellowCards: number | null;
+  redCards: number | null;
 }
 
 export interface MatchStats {

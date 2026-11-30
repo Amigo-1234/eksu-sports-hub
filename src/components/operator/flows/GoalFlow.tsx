@@ -62,7 +62,7 @@ export function GoalFlow({
       </fieldset>
       <ShirtGrid
         side={playerSide}
-        legend={kind === "OWN_GOAL" ? `Scorer (own goal by ${playerTeam.shortName}) — optional` : "Scorer — optional"}
+        legend={kind === "OWN_GOAL" ? `Scorer (own goal by ${playerTeam.shortName}) — optional, name later` : "Scorer — optional, you can name them later"}
         value={shirt}
         onChange={setShirt}
         statuses={playerStatuses(state, playerSide)}

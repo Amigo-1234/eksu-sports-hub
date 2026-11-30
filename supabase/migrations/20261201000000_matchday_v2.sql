@@ -188,6 +188,37 @@ language sql stable security definer set search_path = '' as $$
   order by g.goals desc, p.display_name, t.short_name;
 $$;
 
+-- Admin squad editor: with screening off, registered (pending / unscreened)
+-- players are offered and shown as eligible; rejected/suspended never are.
+create or replace function public.admin_squad(p_team_id uuid, p_season_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare s public.squads; v_required boolean := private.screening_required();
+begin
+  perform private.require_admin();
+  select * into s from public.squads where team_id = p_team_id and season_id = p_season_id;
+  return jsonb_build_object(
+    'squad', case when s.id is null then null else jsonb_build_object('id', s.id) end,
+    'screening_required', v_required,
+    'members', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', sp.id, 'player_id', sp.player_id, 'name', p.display_name, 'shirt_number', sp.shirt_number,
+        'position', sp.position, 'captain', sp.is_captain, 'active', sp.active, 'joined_at', sp.joined_at,
+        'left_at', sp.left_at, 'left_reason', sp.left_reason, 'provisional', p.is_placeholder,
+        'eligibility', case
+          when p.is_placeholder then 'CLEARED'
+          when not v_required and private.screening_status(sp.player_id, s.team_id, s.season_id, null) in ('PENDING', 'NOT_SCREENED') then 'CLEARED'
+          else private.screening_status(sp.player_id, s.team_id, s.season_id, null) end)
+        order by sp.active desc, sp.shirt_number)
+      from public.squad_players sp join public.players p on p.id = sp.player_id where sp.squad_id = s.id), '[]'::jsonb),
+    -- Registered for this team + season (cleared, or pending while screening is off) and not yet in the squad.
+    'candidates', coalesce((select jsonb_agg(jsonb_build_object('player_id', p.id, 'name', p.display_name,
+        'conflict', private.team_conflict(p.id, p_team_id, p_season_id, null)) order by p.display_name)
+      from public.player_screenings ps join public.players p on p.id = ps.player_id
+      where ps.team_id = p_team_id and ps.season_id = p_season_id and ps.competition_id is null
+        and (ps.status = 'CLEARED' or (not v_required and ps.status = 'PENDING'))
+        and not exists (select 1 from public.squad_players sp where sp.squad_id = s.id and sp.player_id = p.id)), '[]'::jsonb)
+  );
+end $$;
+
 -- ── 2. Provisional players ─────────────────────────────────────────────────
 /*
  * Prefix for a team's provisional names: the first word of its short name

@@ -138,3 +138,33 @@ export async function addEvent(_: ActionState, fd: FormData): Promise<ActionStat
     return done("Event added. Score re-derived.");
   });
 }
+
+/** Name, change or clear (empty) the player of a goal/penalty/injury. Same event: no second goal or alert. */
+export async function assignEventPlayer(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    check(
+      await db.rpc("admin_assign_event_player", {
+        p_match_id: id(fd, "match_id", "Match"),
+        p_event_id: id(fd, "event_id", "Event"),
+        p_player_id: optionalId(fd, "player_id"),
+        p_reason: text(fd, "reason", { label: "Reason", required: true, max: 300 }),
+      }),
+    );
+    return done("Player updated on the event. The live page, scorers and stats follow.");
+  });
+}
+
+/** In one match, swap a provisional player ("F8 Player 7") for a real squad member. */
+export async function replacePlaceholder(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    check(
+      await db.rpc("admin_replace_placeholder", {
+        p_match_id: id(fd, "match_id", "Match"),
+        p_placeholder_id: id(fd, "placeholder_id", "Provisional player"),
+        p_player_id: id(fd, "player_id", "Real player"),
+        p_reason: text(fd, "reason", { label: "Reason", max: 300 }),
+      }),
+    );
+    return done("Provisional player replaced in this match (line-up and events).");
+  });
+}

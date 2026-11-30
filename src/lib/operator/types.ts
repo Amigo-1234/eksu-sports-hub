@@ -100,7 +100,13 @@ export interface OpMatchState {
   version: number;
   /** Special competition rules this match is played under (absent: normal football). */
   rules?: SpecialRules | null;
+  /** Operator-recorded statistics; a stat missing for a side was never recorded (unavailable). */
+  stats?: OpStats;
 }
+
+export const STAT_KEYS = ["shots_on", "shots_off", "shots_blocked", "corners", "fouls", "offsides", "saves"] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+export type OpStats = Record<Side, Partial<Record<StatKey, number>>>;
 
 export type AssignmentRole = "PRIMARY" | "BACKUP";
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Sheet } from "@/components/operator/Sheet";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { BallIcon, CardIcon } from "@/components/ui/icons";
-import { currentPitch, startingPitch, type PitchPlayer } from "@/lib/lineup";
+import { currentPitch, isProvisionalName, startingPitch, type PitchPlayer } from "@/lib/lineup";
 import { teamPath } from "@/lib/seo";
 import type { MatchDetail, MatchEvent, PublicLineup, PublicLineupPlayer, Team } from "@/lib/types";
 
@@ -228,6 +228,11 @@ function PlayerSheet({ open, onClose, team, player, events }: { open: boolean; o
           </dd>
         </div>
       </dl>
+      {isProvisionalName(player.name) && (
+        <p className="mt-3 rounded-lg border border-dashed border-line-strong px-3 py-2 text-sm text-ink-muted">
+          Provisional player: the team had not registered its players, so the real name is not confirmed yet.
+        </p>
+      )}
       <h3 className="mt-4 mb-1.5 text-xs font-bold tracking-wide text-ink-muted uppercase">In this match</h3>
       {lines.length === 0 ? (
         <p className="text-sm text-ink-muted">No goals, cards or substitutions recorded.</p>

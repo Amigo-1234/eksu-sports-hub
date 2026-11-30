@@ -15,7 +15,7 @@ import {
   stopClock,
 } from "./clock.ts";
 import { canRun, type OpCommand } from "./machine.ts";
-import type { OpEvent, OpEventType, OpLogEntry, OpMatchState, PauseReason, Side } from "./types.ts";
+import type { OpEvent, OpEventType, OpLogEntry, OpMatchState, OpStats, PauseReason, Side, StatKey } from "./types.ts";
 import { formatCountdown, hasPlayerRules, suspensionSeconds } from "../rules/special.ts";
 
 export interface NewEvent {
@@ -41,7 +41,9 @@ export type CommandInput =
   | { command: "SET_STOPPAGE"; minutes: number }
   | { command: "PAUSE"; reason: PauseReason }
   | { command: "RESUME" }
-  | { command: "FINALISE_MATCH"; confirmedScore: Score };
+  | { command: "FINALISE_MATCH"; confirmedScore: Score }
+  | { command: "ASSIGN_PLAYER"; eventId: string; shirt: number | null }
+  | { command: "RECORD_STAT"; side: Side; stat: StatKey; delta: 1 | -1 };
 
 export interface ApplyContext {
   now: number;
@@ -61,7 +63,7 @@ export const DUPLICATE_WINDOW_MS = 4000;
 export const SCORING_TYPES: readonly OpEventType[] = ["GOAL", "PENALTY_GOAL", "OWN_GOAL"];
 
 /** Events that may be recorded without a player (team only). */
-const SHIRT_OPTIONAL: readonly OpEventType[] = ["GOAL", "PENALTY_GOAL", "OWN_GOAL", "PENALTY_AWARDED", "PENALTY_MISS", "PENALTY_SAVED", "INJURY"];
+export const SHIRT_OPTIONAL: readonly OpEventType[] = ["GOAL", "PENALTY_GOAL", "OWN_GOAL", "PENALTY_AWARDED", "PENALTY_MISS", "PENALTY_SAVED", "INJURY"];
 
 export const isScoring = (e: Pick<OpEvent, "type">) => SCORING_TYPES.includes(e.type);
 
@@ -376,6 +378,22 @@ export function applyCommand(state: OpMatchState, input: CommandInput, ctx: Appl
         ...(input.event.reason ? { reason: input.event.reason.trim() } : {}),
       };
       return { ok: true, state: next({ events: [...state.events, event] }), eventId: event.id };
+    }
+
+    case "ASSIGN_PLAYER": {
+      const target = state.events.find((e) => e.id === input.eventId);
+      if (!target) return { ok: false, reason: "Event not found" };
+      if (target.voided) return { ok: false, reason: "That event has been undone" };
+      if (!SHIRT_OPTIONAL.includes(target.type)) return { ok: false, reason: "Undo this event and record it again to change the player" };
+      if (target.shirt === input.shirt) return { ok: true, state };
+      return { ok: true, state: next({ events: state.events.map((e) => (e.id === target.id ? { ...e, shirt: input.shirt } : e)) }) };
+    }
+
+    case "RECORD_STAT": {
+      const stats: OpStats = { home: { ...state.stats?.home }, away: { ...state.stats?.away } };
+      const value = Math.max(0, (stats[input.side][input.stat] ?? 0) + input.delta);
+      stats[input.side] = { ...stats[input.side], [input.stat]: value };
+      return { ok: true, state: next({ stats }) };
     }
 
     case "VOID_EVENT": {

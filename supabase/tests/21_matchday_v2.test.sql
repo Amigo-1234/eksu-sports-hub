@@ -44,6 +44,17 @@ select is(private.match_eligibility(tests.m1(), tests.home(), (select p8 from sp
 update private.app_settings set value = 'true' where key = 'screening_required';
 select is(private.match_eligibility(tests.m1(), tests.home(), (select p9 from sp)), 'NOT_SCREENED', 'switch back on: screening required again');
 update private.app_settings set value = 'false' where key = 'screening_required';
+-- Admin squad editor offers a pending registration, never a rejected one.
+create temp table p5 as select gen_random_uuid() as id;
+grant select on p5 to anon, authenticated;
+insert into public.players (id, display_name) values ((select id from p5), 'Pending Five');
+insert into public.player_screenings (player_id, team_id, season_id, status) values ((select id from p5), tests.home(), tests.season(), 'PENDING');
+select tests.login((select admin from u));
+select ok(public.admin_squad(tests.home(), tests.season()) -> 'candidates' @> jsonb_build_array(jsonb_build_object('player_id', (select id from p5))),
+  'pending registration can be added to the squad');
+select ok(not (public.admin_squad(tests.home(), tests.season()) -> 'candidates' @> jsonb_build_array(jsonb_build_object('player_id', (select id from p6)))),
+  'rejected registration is not offered');
+reset role;
 
 -- ── 2. Provisional players ─────────────────────────────────────────────────
 -- A fresh match between the away team and a team with no squad at all.

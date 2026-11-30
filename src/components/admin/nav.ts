@@ -27,7 +27,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
       { href: "/admin/teams", label: "Teams", icon: "shield" },
       { href: "/admin/registrations", label: "Registrations", icon: "inbox" },
       { href: "/admin/players", label: "Players", icon: "shirt" },
-      { href: "/admin/screening", label: "Screening", icon: "check" },
+      // Screening is switched off (setting `screening_required`); /admin/screening still opens for history.
       { href: "/admin/squads", label: "Squads", icon: "squad" },
       { href: "/admin/seasons", label: "Seasons", icon: "season" },
       { href: "/admin/faculties", label: "Faculties & Departments", icon: "building" },

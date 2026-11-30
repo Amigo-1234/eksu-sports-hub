@@ -18,6 +18,8 @@ export type OpCommand =
   | "PAUSE"
   | "RESUME"
   | "FINALISE_MATCH"
+  | "ASSIGN_PLAYER"
+  | "RECORD_STAT"
   | "POSTPONE"
   | "CANCEL"
   | "ABANDON";
@@ -67,6 +69,9 @@ export const COMMANDS: Record<OpCommand, CommandSpec> = {
     guard: (s) => (s.clock.pausedAt === null ? "Clock is not paused" : null),
   },
   FINALISE_MATCH: { rpc: "finalise_match", role: "operator", consequence: "critical", allowedIn: ["SECOND_HALF"], to: "FULL_TIME" },
+  // Name (or change) the player of an already-recorded goal/penalty/injury: also after full-time.
+  ASSIGN_PLAYER: { rpc: "assign_event_player", role: "operator", consequence: "routine", allowedIn: [...STARTED, "FULL_TIME"] },
+  RECORD_STAT: { rpc: "record_stat", role: "operator", consequence: "routine", allowedIn: STARTED },
   // Administrative outcomes: represented now, not offered to operators.
   POSTPONE: { rpc: "postpone_match", role: "admin", consequence: "critical", allowedIn: ["SCHEDULED"], to: "POSTPONED" },
   CANCEL: { rpc: "cancel_match", role: "admin", consequence: "critical", allowedIn: ["SCHEDULED", "POSTPONED"], to: "CANCELLED" },

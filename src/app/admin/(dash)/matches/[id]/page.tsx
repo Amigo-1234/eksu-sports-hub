@@ -20,11 +20,15 @@ import { AudiencePanel } from "@/components/admin/AudiencePanel";
 import { listVenues } from "@/lib/admin/data/reference";
 import { listAssignableOperators } from "@/lib/admin/data/staff";
 import { listTeamRefs, squadsForMatch } from "@/lib/admin/data/teams";
+import { EventPlayerForm, ReplacePlaceholderForm } from "@/components/admin/EventPlayerForms";
 import { formatWatDateTime, serverNow, toWatInput } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "Match" };
 
 const LIVE = new Set(["1H", "HT", "2H"]);
+
+/** Events whose player can be named or changed later (no re-recording). */
+const ATTRIBUTABLE = new Set(["GOAL", "PENALTY_GOAL", "OWN_GOAL", "PENALTY_MISS", "PENALTY_SAVED", "PENALTY_AWARDED", "INJURY"]);
 
 export default async function MatchPage({ params, searchParams }: PageProps<"/admin/matches/[id]">) {
   const { id } = await params;
@@ -235,6 +239,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
                           <Badge tone="bad">Voided</Badge> {e.void_reason}
                         </p>
                       )}
+                      {!e.voided_at && canCorrect && ATTRIBUTABLE.has(e.type) && (
+                        <EventPlayerForm
+                          matchId={id}
+                          eventId={e.id}
+                          currentPlayerId={e.player_id}
+                          squad={e.team_id === m.home_team_id ? squads.home : squads.away}
+                        />
+                      )}
                     </div>
                     {!e.voided_at && (
                       <ConfirmAction
@@ -251,6 +263,23 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
                   </li>
                 ))}
               </ol>
+            )}
+            {canCorrect && (
+              <details className="mt-4 rounded-lg border border-line bg-canvas p-3">
+                <summary className="cursor-pointer font-bold text-brand-700">Replace a provisional player</summary>
+                <p className="mt-2 text-sm text-ink-muted">
+                  When a team played with provisional players (e.g. “F8 Player 7”), swap in the real squad member for this match. Their goals and cards move with them; other matches are not changed.
+                </p>
+                <div className="mt-3">
+                  <ReplacePlaceholderForm
+                    matchId={id}
+                    teams={[
+                      { id: m.home_team_id, name: row.home.short_name, squad: squads.home },
+                      { id: m.away_team_id, name: row.away.short_name, squad: squads.away },
+                    ]}
+                  />
+                </div>
+              </details>
             )}
             {canCorrect ? (
               <details className="mt-4 rounded-lg border border-line bg-canvas p-3">

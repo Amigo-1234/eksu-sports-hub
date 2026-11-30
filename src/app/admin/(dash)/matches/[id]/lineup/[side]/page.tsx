@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LineupBuilder } from "@/components/lineup/LineupBuilder";
 import { btn, Card, PageTitle, StatusBadge } from "@/components/admin/ui";
-import { confirmLineup, correctLineup, reopenLineup, saveLineup } from "@/lib/admin/actions/lineups";
+import { confirmLineup, correctLineup, reopenLineup, saveLineup , addProvisionalPlayers } from "@/lib/admin/actions/lineups";
 import { getMatchRow } from "@/lib/admin/data/matches";
 import { getLineupEditorState } from "@/lib/admin/data/players";
 import { formatWatDateTime } from "@/lib/admin/time";
@@ -51,6 +51,7 @@ export default async function AdminLineupPage({ params }: PageProps<"/admin/matc
             save: saveLineup.bind(null, id, teamId),
             confirm: confirmLineup.bind(null, id, teamId),
             reopen: reopenLineup.bind(null, id, teamId),
+            provisional: addProvisionalPlayers.bind(null, id, teamId),
             ...(started ? { correct: correctLineup.bind(null, id, teamId) } : {}),
           }}
         />

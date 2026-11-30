@@ -207,21 +207,52 @@ export function DemoDataNote({ children }: { children: ReactNode }) {
 
 const STAT_ROWS: [label: string, key: keyof TeamMatchStats, suffix: string][] = [
   ["Possession", "possession", "%"],
-  ["Shots", "shots", ""],
+  ["Total shots", "shots", ""],
   ["Shots on target", "shotsOnTarget", ""],
-  ["Corners", "corners", ""],
+  ["Shots off target", "shotsOffTarget", ""],
+  ["Blocked shots", "shotsBlocked", ""],
+  ["Corner kicks", "corners", ""],
   ["Fouls", "fouls", ""],
+  ["Offsides", "offsides", ""],
+  ["Saves", "saves", ""],
   ["Yellow cards", "yellowCards", ""],
   ["Red cards", "redCards", ""],
+  ["Penalties scored", "penaltiesScored" as keyof TeamMatchStats, ""],
+  ["Penalties missed", "penaltiesMissed" as keyof TeamMatchStats, ""],
 ];
 
-/** Side-by-side match statistics with proportional bars. */
+type Row = Record<string, number | null>;
+
+/** Cards and penalties come straight from the recorded events (exact, never estimated). */
+function fromEvents(match: MatchDetail, teamId: string): Row {
+  const ev = match.events.filter((e) => e.teamId === teamId);
+  const count = (...types: string[]) => ev.filter((e) => types.includes(e.type)).length;
+  return {
+    yellowCards: count("YELLOW_CARD", "SECOND_YELLOW"),
+    redCards: count("RED_CARD", "SECOND_YELLOW"),
+    penaltiesScored: count("PENALTY_GOAL"),
+    penaltiesMissed: count("PENALTY_MISS", "PENALTY_SAVED"),
+  };
+}
+
+/**
+ * Side-by-side match statistics with proportional bars. Values nobody
+ * recorded are listed as "not recorded", never shown as 0. Cards and
+ * penalties are counted from the match events.
+ */
 export function StatsPanel({ match }: { match: MatchDetail }) {
   const stats = match.stats;
-  if (!stats) return <NotAvailablePanel kind="stats" />;
+  const started = match.score !== null;
+  if (!stats && !started) return <NotAvailablePanel kind="stats" />;
+  const official = !stats?.demo;
+  const home: Row = { ...(stats?.home ?? {}), ...(official && started ? fromEvents(match, match.homeTeamId) : {}) };
+  const away: Row = { ...(stats?.away ?? {}), ...(official && started ? fromEvents(match, match.awayTeamId) : {}) };
+  const rows = STAT_ROWS.map(([label, key, suffix]) => ({ label, key, suffix, h: home[key] ?? null, a: away[key] ?? null }));
+  const shown = rows.filter((r) => r.h !== null || r.a !== null);
+  const missing = rows.filter((r) => r.h === null && r.a === null).map((r) => r.label.toLowerCase());
   return (
     <div className="mx-auto max-w-2xl space-y-3">
-      {stats.demo && <DemoDataNote>{stats.note || "Demonstration statistics — not officially collected."}</DemoDataNote>}
+      {stats?.demo && <DemoDataNote>{stats.note || "Demonstration statistics — not officially collected."}</DemoDataNote>}
       <section aria-label="Match statistics" className="rounded-card border border-line bg-surface">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line px-4 py-3">
           <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
@@ -235,35 +266,35 @@ export function StatsPanel({ match }: { match: MatchDetail }) {
           </span>
         </div>
         <dl className="divide-y divide-line px-4">
-          {STAT_ROWS.map(([label, key, suffix]) => {
-            const h = stats.home[key];
-            const a = stats.away[key];
-            const max = Math.max(h, a, 1);
+          {shown.map(({ label, key, suffix, h, a }) => {
+            const hv = h ?? 0;
+            const av = a ?? 0;
+            const max = Math.max(hv, av, 1);
+            const show = (v: number | null) => (v === null ? "–" : `${v}${suffix}`);
             return (
               <div key={key} className="py-3">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className={`w-12 font-display text-lg font-bold tabular-nums ${h > a ? "text-ink" : "text-ink-muted"}`}>
-                    {h}
-                    {suffix}
-                  </span>
+                  <span className={`w-12 font-display text-lg font-bold tabular-nums ${hv > av ? "text-ink" : "text-ink-muted"}`}>{show(h)}</span>
                   <dt className="min-w-0 text-center text-xs font-semibold text-ink-muted">{label}</dt>
-                  <span className={`w-12 text-right font-display text-lg font-bold tabular-nums ${a > h ? "text-ink" : "text-ink-muted"}`}>
-                    {a}
-                    {suffix}
-                  </span>
+                  <span className={`w-12 text-right font-display text-lg font-bold tabular-nums ${av > hv ? "text-ink" : "text-ink-muted"}`}>{show(a)}</span>
                 </div>
-                <dd className="mt-1.5 flex h-1.5 gap-1" aria-label={`${match.homeTeam.name} ${h}${suffix}, ${match.awayTeam.name} ${a}${suffix}`}>
+                <dd className="mt-1.5 flex h-1.5 gap-1" aria-label={`${match.homeTeam.name} ${show(h)}, ${match.awayTeam.name} ${show(a)}`}>
                   <span className="flex flex-1 justify-end overflow-hidden rounded-full bg-subtle">
-                    <span className="h-full rounded-full bg-brand-700" style={{ width: `${(h / max) * 100}%` }} />
+                    <span className="h-full rounded-full bg-brand-700" style={{ width: `${(hv / max) * 100}%` }} />
                   </span>
                   <span className="flex flex-1 overflow-hidden rounded-full bg-subtle">
-                    <span className="h-full rounded-full bg-accent-400" style={{ width: `${(a / max) * 100}%` }} />
+                    <span className="h-full rounded-full bg-accent-400" style={{ width: `${(av / max) * 100}%` }} />
                   </span>
                 </dd>
               </div>
             );
           })}
         </dl>
+        {missing.length > 0 && (
+          <p className="border-t border-line px-4 py-3 text-xs text-ink-muted">
+            <span className="font-bold">Not recorded for this match:</span> {missing.join(", ")}.
+          </p>
+        )}
       </section>
     </div>
   );
