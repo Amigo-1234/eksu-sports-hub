@@ -182,6 +182,8 @@ export interface MatchEvent {
   player: PlayerRef;
   /** SUBSTITUTION: player coming on. `player` is the one going off. */
   playerIn?: PlayerRef;
+  /** GOAL: the assisting player, when named. */
+  assist?: PlayerRef;
   /** Server order (real data only). */
   seq?: number;
   /** 1–2 when known (real data): which half the event belongs to. */
@@ -236,6 +238,13 @@ export interface MatchDetail extends MatchSummary {
   isDemo?: boolean;
   /** Match statistics. Only DEMO SHOWCASE matches carry (demonstration) stats. */
   stats?: MatchStats | null;
+  /** Match officials entered by the organisers (referee, assistants…). */
+  officials?: MatchOfficial[];
+}
+
+export interface MatchOfficial {
+  role: "REFEREE" | "ASSISTANT_1" | "ASSISTANT_2" | "FOURTH" | "COMMISSIONER";
+  name: string;
 }
 
 /** One team's statistics. null = not recorded for this match (shown as unavailable, never 0). */

@@ -12,7 +12,7 @@ import { LiveClock } from "@/components/admin/LiveClock";
 import { clockLabel } from "@/lib/admin/clock";
 import { eventLabel } from "@/components/admin/LiveMatchCard";
 import { Badge, btn, Card, Empty, Field, inputCls, PageTitle, StatusBadge } from "@/components/admin/ui";
-import { clearAssignments, rescheduleMatch, setMatchOutcome, updateFixture, voidEvent } from "@/lib/admin/actions/matches";
+import { clearAssignments, rescheduleMatch, setMatchOutcome, setOfficials, updateFixture, voidEvent } from "@/lib/admin/actions/matches";
 import { setLineupOverride } from "@/lib/admin/actions/lineups";
 import { recomputeStandings } from "@/lib/admin/actions/competitions";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
@@ -21,7 +21,7 @@ import { AudiencePanel } from "@/components/admin/AudiencePanel";
 import { listVenues } from "@/lib/admin/data/reference";
 import { listAssignableOperators } from "@/lib/admin/data/staff";
 import { listTeamRefs, squadsForMatch } from "@/lib/admin/data/teams";
-import { EventPlayerForm, ReplacePlaceholderForm } from "@/components/admin/EventPlayerForms";
+import { EventAssistForm, EventPlayerForm, ReplacePlaceholderForm } from "@/components/admin/EventPlayerForms";
 import { formatWatDateTime, serverNow, toWatInput } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "Match" };
@@ -214,6 +214,34 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
             )}
           </Card>
 
+          <Card title="Match officials" description="Shown on the public match page. Leave a field empty to remove it.">
+            <ActionForm action={setOfficials} className="grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="match_id" value={id} />
+              {(
+                [
+                  ["REFEREE", "Referee"],
+                  ["ASSISTANT_1", "Assistant referee 1"],
+                  ["ASSISTANT_2", "Assistant referee 2"],
+                  ["FOURTH", "Fourth official"],
+                  ["COMMISSIONER", "Match commissioner"],
+                ] as const
+              ).map(([role, label]) => (
+                <label key={role} className="block text-sm">
+                  <span className="mb-1 block font-bold">{label}</span>
+                  <input
+                    name={`official_${role}`}
+                    maxLength={60}
+                    defaultValue={((m as { officials?: { role: string; name: string }[] }).officials ?? []).find((o) => o.role === role)?.name ?? ""}
+                    className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-[16px]"
+                  />
+                </label>
+              ))}
+              <div className="sm:col-span-2">
+                <Submit className={btn.primary}>Save officials</Submit>
+              </div>
+            </ActionForm>
+          </Card>
+
           {(status === "FT" || status === "SCHEDULED") && (
             <Card title="News" description="Start a story from this match's official record. It is saved as a draft for you to check, add photos and publish.">
               <ActionForm action={createMatchDraft}>
@@ -257,6 +285,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
                           matchId={id}
                           eventId={e.id}
                           currentPlayerId={e.player_id}
+                          squad={e.team_id === m.home_team_id ? squads.home : squads.away}
+                        />
+                      )}
+                      {!e.voided_at && canCorrect && e.type === "GOAL" && (
+                        <EventAssistForm
+                          matchId={id}
+                          eventId={e.id}
+                          currentPlayerId={e.related_player_id}
                           squad={e.team_id === m.home_team_id ? squads.home : squads.away}
                         />
                       )}

@@ -37,7 +37,9 @@ export function ScorerQueue({ seed, state, onNamed }: { seed: AssignmentSeed; st
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-extrabold uppercase">{EVENT_LABEL[e.type]} · {teamOf(e).shortName}</span>
               <span className={`block text-sm leading-tight ${e.shirt === null ? "font-bold text-live" : "truncate text-ink-muted"}`}>
-                {e.shirt === null ? "Scorer not yet confirmed" : `No. ${e.shirt}${e.type === "OWN_GOAL" ? " (own goal)" : ""}`}
+                {e.shirt === null
+                  ? "Scorer not yet confirmed"
+                  : `No. ${e.shirt}${e.type === "OWN_GOAL" ? " (own goal)" : ""}${e.assist != null ? ` · assist No. ${e.assist}` : ""}`}
               </span>
             </span>
             <button
@@ -59,7 +61,25 @@ export function ScorerQueue({ seed, state, onNamed }: { seed: AssignmentSeed; st
 
 function AssignScorer({ state, event, onDone }: { state: OpMatchState; event: OpEvent; onDone: (shirt: number | null) => void }) {
   const [shirt, setShirt] = useState<number | null>(event.shirt);
+  const [assist, setAssist] = useState<number | null>(event.assist ?? null);
   const { submit, error } = useSubmit(() => onDone(shirt));
+  const canAssist = event.type === "GOAL";
+  const changed = shirt !== event.shirt || (canAssist && assist !== (event.assist ?? null));
+  const save = () =>
+    submit(() => {
+      // Scorer first (so a swapped scorer/assist pair never clashes), then the assist.
+      const clearAssist = canAssist && assist !== (event.assist ?? null) && event.assist === shirt;
+      if (clearAssist) {
+        const r0 = operatorActions.assignAssist(state.matchId, event.id, null);
+        if (!r0.ok) return r0;
+      }
+      if (shirt !== event.shirt) {
+        const r = operatorActions.assignPlayer(state.matchId, event.id, shirt);
+        if (!r.ok) return r;
+      }
+      if (canAssist && assist !== (clearAssist ? null : (event.assist ?? null))) return operatorActions.assignAssist(state.matchId, event.id, assist);
+      return { ok: true };
+    });
   return (
     <div>
       <ErrorNote message={error} />
@@ -67,18 +87,30 @@ function AssignScorer({ state, event, onDone }: { state: OpMatchState; event: Op
         side={event.side}
         legend={event.type === "OWN_GOAL" ? "Who put it into their own net?" : "Who scored?"}
         value={shirt}
-        onChange={setShirt}
+        onChange={(n) => {
+          setShirt(n);
+          if (n !== null && n === assist) setAssist(null);
+        }}
         statuses={playerStatuses(state, event.side)}
         allowUnknown
         scope="all"
       />
+      {canAssist && (
+        <div className="mt-5">
+          <ShirtGrid
+            side={event.side}
+            legend="Assisted by (optional)"
+            value={assist}
+            onChange={setAssist}
+            statuses={playerStatuses(state, event.side)}
+            unavailable={(n) => (n === shirt ? "Scorer" : null)}
+            allowUnknown
+            scope="all"
+          />
+        </div>
+      )}
       <div className="sticky -bottom-4 -mx-4 mt-4 -mb-4 border-t border-line bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <ConfirmButton
-          tone="go"
-          disabled={shirt === event.shirt}
-          label={shirt === null ? "Mark scorer unknown" : `Confirm No. ${shirt}`}
-          onClick={() => submit(() => operatorActions.assignPlayer(state.matchId, event.id, shirt))}
-        />
+        <ConfirmButton tone="go" disabled={!changed} label={shirt === null ? "Mark scorer unknown" : `Confirm No. ${shirt}${canAssist && assist !== null ? ` · assist No. ${assist}` : ""}`} onClick={save} />
       </div>
     </div>
   );

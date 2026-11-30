@@ -192,6 +192,16 @@ export function MatchHero({ match, serverNow }: { match: MatchDetail; serverNow:
           </dt>
           <dd className="truncate">{match.venue.name}</dd>
         </div>
+        {"officials" in match && (match as { officials?: { role: string; name: string }[] }).officials?.length ? (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <dt className="text-xs font-bold">Officials</dt>
+            <dd className="truncate">
+              {(match as { officials: { role: string; name: string }[] }).officials
+                .map((o) => `${o.name} (${o.role === "REFEREE" ? "referee" : o.role === "FOURTH" ? "4th official" : o.role === "COMMISSIONER" ? "match commissioner" : "assistant"})`)
+                .join(" · ")}
+            </dd>
+          </div>
+        ) : null}
       </dl>
     </section>
   );

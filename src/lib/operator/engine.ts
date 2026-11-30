@@ -43,6 +43,7 @@ export type CommandInput =
   | { command: "RESUME" }
   | { command: "FINALISE_MATCH"; confirmedScore: Score }
   | { command: "ASSIGN_PLAYER"; eventId: string; shirt: number | null }
+  | { command: "ASSIGN_ASSIST"; eventId: string; shirt: number | null }
   | { command: "RECORD_STAT"; side: Side; stat: StatKey; delta: 1 | -1 };
 
 export interface ApplyContext {
@@ -386,7 +387,18 @@ export function applyCommand(state: OpMatchState, input: CommandInput, ctx: Appl
       if (target.voided) return { ok: false, reason: "That event has been undone" };
       if (!SHIRT_OPTIONAL.includes(target.type)) return { ok: false, reason: "Undo this event and record it again to change the player" };
       if (target.shirt === input.shirt) return { ok: true, state };
+      if (input.shirt !== null && target.type === "GOAL" && target.assist === input.shirt) return { ok: false, reason: "That player is already the assist on this goal" };
       return { ok: true, state: next({ events: state.events.map((e) => (e.id === target.id ? { ...e, shirt: input.shirt } : e)) }) };
+    }
+
+    case "ASSIGN_ASSIST": {
+      const target = state.events.find((e) => e.id === input.eventId);
+      if (!target) return { ok: false, reason: "Event not found" };
+      if (target.voided) return { ok: false, reason: "That event has been undone" };
+      if (target.type !== "GOAL") return { ok: false, reason: "Assists can only be added to goals from open play" };
+      if (input.shirt !== null && input.shirt === target.shirt) return { ok: false, reason: "The scorer cannot assist their own goal" };
+      if ((target.assist ?? null) === input.shirt) return { ok: true, state };
+      return { ok: true, state: next({ events: state.events.map((e) => (e.id === target.id ? { ...e, assist: input.shirt } : e)) }) };
     }
 
     case "RECORD_STAT": {

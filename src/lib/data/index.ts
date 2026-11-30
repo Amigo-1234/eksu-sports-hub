@@ -4,7 +4,7 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, type PlayerHit } from "./supabase";
+import { registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit } from "./supabase";
 
 export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
 
@@ -124,4 +124,10 @@ export async function getSitemapMatches() {
 export async function getTeamFollowerCount(teamId: string): Promise<number | null> {
   await connection();
   return config.kind === "supabase" ? teamFollowerCount(teamId).catch(() => null) : null;
+}
+
+/** Assists leaderboard (real data only). */
+export async function getTopAssists(competitionId: string) {
+  await connection();
+  return config.kind === "supabase" ? topAssists(competitionId).catch(() => []) : [];
 }

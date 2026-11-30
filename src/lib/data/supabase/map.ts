@@ -2,7 +2,7 @@
  * Supabase row / RPC payload → public UI types. Pure and shared by the server
  * data source and the browser realtime layer.
  */
-import type { ID, MatchEvent, MatchEventType, MatchStats, MatchStatus, PublicClock, PublicLineup, TeamMatchStats } from "../../types";
+import type { ID, MatchEvent, MatchEventType, MatchOfficial, MatchStats, MatchStatus, PublicClock, PublicLineup, TeamMatchStats } from "../../types";
 import { parseSpecialRules } from "../../rules/special.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- RPC payloads are mapped explicitly below. */
@@ -67,7 +67,9 @@ export function toEvent(e: any, matchId: ID): MatchEvent {
     player: { shirtNumber: e.shirt_number ?? null, name: e.player_name ?? undefined },
     ...(type === "SUBSTITUTION"
       ? { playerIn: { shirtNumber: e.related_shirt_number ?? null, name: e.related_player_name ?? undefined } }
-      : {}),
+      : type === "GOAL" && (e.related_shirt_number != null || e.related_player_name)
+        ? { assist: { shirtNumber: e.related_shirt_number ?? null, name: e.related_player_name ?? undefined } }
+        : {}),
     seq: Number(e.seq),
     ...(e.period ? { period: Number(e.period) } : {}),
   };
@@ -158,4 +160,13 @@ export function toStats(raw: any, homeTeamId?: string, awayTeamId?: string): Mat
     home: side(raw.home, raw.cards?.home),
     away: side(raw.away, raw.cards?.away),
   };
+}
+
+const OFFICIAL_ROLES = new Set(["REFEREE", "ASSISTANT_1", "ASSISTANT_2", "FOURTH", "COMMISSIONER"]);
+/** Feed officials → UI (unknown roles or blank names dropped). */
+export function toOfficials(raw: any): MatchOfficial[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((o) => o && OFFICIAL_ROLES.has(o.role) && typeof o.name === "string" && o.name.trim())
+    .map((o) => ({ role: o.role, name: String(o.name).trim() }));
 }

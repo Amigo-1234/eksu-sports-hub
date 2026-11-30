@@ -105,3 +105,16 @@ test("use last line-up: same formation, nearest slots, bench; missing players le
   assert.deepEqual(d.picks.p12, { role: "SUBSTITUTE", slot: null });
   assert.equal(d.captain, "p9");
 });
+
+test("assists: on open-play goals only, never the scorer, clearable", () => {
+  let s = run(started(), { command: "RECORD_EVENT", event: { type: "GOAL", side: "home", shirt: 9 } });
+  const id = s.events[0].id;
+  s = run(s, { command: "ASSIGN_ASSIST", eventId: id, shirt: 7 });
+  assert.equal(s.events[0].assist, 7);
+  assert.match(rejected(s, { command: "ASSIGN_ASSIST", eventId: id, shirt: 9 }), /own goal/);
+  assert.match(rejected(s, { command: "ASSIGN_PLAYER", eventId: id, shirt: 7 }), /already the assist/);
+  s = run(s, { command: "ASSIGN_ASSIST", eventId: id, shirt: null });
+  assert.equal(s.events[0].assist, null);
+  s = run(s, { command: "RECORD_EVENT", event: { type: "PENALTY_GOAL", side: "home", shirt: 10 } }, T0 + 200_000);
+  assert.match(rejected(s, { command: "ASSIGN_ASSIST", eventId: s.events[1].id, shirt: 7 }), /open play/);
+});

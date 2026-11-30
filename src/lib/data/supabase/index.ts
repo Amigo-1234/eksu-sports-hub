@@ -21,7 +21,7 @@ import { elapsedSeconds } from "../../operator/clock";
 import type { Competition, FormResult, ID, MatchDetail, MatchSummary, Sport, StandingRow, Team, Venue } from "../../types";
 import { PUBLIC_DATA_TAG } from "../cacheTags";
 import type { MatchQuery, SportsDataSource } from "../source";
-import { sortEvents, toEvent, toLineups, toPublicClock, toPublicStatus, toStats } from "./map";
+import { sortEvents, toEvent, toLineups, toOfficials, toPublicClock, toPublicStatus, toStats } from "./map";
 import { parseRegulations, parseSpecialRules } from "../../rules/special";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
@@ -250,6 +250,7 @@ export const supabaseDataSource: SportsDataSource = {
       lineups: toLineups(f.lineups),
       isDemo: Boolean(f.match?.is_demo),
       stats: toStats(f.stats, summary.homeTeamId, summary.awayTeamId),
+      officials: toOfficials(f.match?.officials),
     };
     return detail;
   },
@@ -379,4 +380,14 @@ export async function teamFollowerCount(teamId: string): Promise<number | null> 
   if (!UUID.test(teamId)) return null;
   const res = await client(LIST_TTL).rpc("public_team_followers", { p_team_id: teamId });
   return res.error ? null : Number(res.data ?? 0);
+}
+
+/** Identified assisters in a competition (open-play goals only). Empty on older databases. */
+export async function topAssists(competitionId: string): Promise<{ rank: number; playerName: string | null; teamShortName: string; assists: number }[]> {
+  if (!UUID.test(competitionId)) return [];
+  const res = await client(LIST_TTL).rpc("public_top_assists", { p_competition_id: competitionId });
+  if (res.error) return [];
+  return ((res.data ?? []) as { rank: number; player_name: string | null; team_short_name: string; assists: number }[]).map((r) => ({
+    rank: Number(r.rank), playerName: r.player_name ?? null, teamShortName: r.team_short_name, assists: Number(r.assists),
+  }));
 }

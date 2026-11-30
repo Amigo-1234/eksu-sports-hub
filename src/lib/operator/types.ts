@@ -58,6 +58,8 @@ export interface OpEvent {
   shirt: number | null;
   /** SUBSTITUTION: player coming on. `shirt` is the player going off. */
   shirtIn?: number | null;
+  /** GOAL: the assisting player's shirt, when named. */
+  assist?: number | null;
   recordedAt: number;
   /** Set when the event is undone or corrected. Events are never deleted. */
   voided: { at: number; reason: string } | null;

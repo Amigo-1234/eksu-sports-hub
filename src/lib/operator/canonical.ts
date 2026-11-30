@@ -149,6 +149,7 @@ export function fromCanonical(c: CanonicalState): OpMatchState {
     addedTime: e.minute_extra,
     shirt: e.shirt_number ?? null,
     ...(e.type === "SUBSTITUTION" ? { shirtIn: e.related_shirt_number ?? null } : {}),
+    ...(e.type === "GOAL" && e.related_shirt_number != null ? { assist: e.related_shirt_number } : {}),
     recordedAt: Date.parse(e.recorded_at),
     voided: e.voided_at ? { at: Date.parse(e.voided_at), reason: e.void_reason ?? "" } : null,
     intentId: null,

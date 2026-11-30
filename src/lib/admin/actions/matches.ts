@@ -168,3 +168,28 @@ export async function replacePlaceholder(_: ActionState, fd: FormData): Promise<
     return done("Provisional player replaced in this match (line-up and events).");
   });
 }
+
+/** Name, change or clear the assist on a goal (same event; no new goal or alert). */
+export async function assignEventAssist(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    check(
+      await db.rpc("admin_assign_event_assist", {
+        p_match_id: id(fd, "match_id", "Match"),
+        p_event_id: id(fd, "event_id", "Event"),
+        p_player_id: optionalId(fd, "player_id"),
+        p_reason: text(fd, "reason", { label: "Reason", required: true, max: 300 }),
+      }),
+    );
+    return done("Assist updated on the goal.");
+  });
+}
+
+const OFFICIAL_ROLES = ["REFEREE", "ASSISTANT_1", "ASSISTANT_2", "FOURTH", "COMMISSIONER"] as const;
+/** Referee and other officials for a match (shown publicly). Empty names are removed. */
+export async function setOfficials(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const officials = OFFICIAL_ROLES.map((role) => ({ role, name: String(fd.get(`official_${role}`) ?? "").trim().slice(0, 60) })).filter((o) => o.name);
+    check(await db.rpc("admin_set_officials", { p_match_id: id(fd, "match_id", "Match"), p_officials: officials }));
+    return done(officials.length ? "Match officials saved." : "Match officials cleared.");
+  });
+}

@@ -19,6 +19,7 @@ export type OpCommand =
   | "RESUME"
   | "FINALISE_MATCH"
   | "ASSIGN_PLAYER"
+  | "ASSIGN_ASSIST"
   | "RECORD_STAT"
   | "POSTPONE"
   | "CANCEL"
@@ -71,6 +72,7 @@ export const COMMANDS: Record<OpCommand, CommandSpec> = {
   FINALISE_MATCH: { rpc: "finalise_match", role: "operator", consequence: "critical", allowedIn: ["SECOND_HALF"], to: "FULL_TIME" },
   // Name (or change) the player of an already-recorded goal/penalty/injury: also after full-time.
   ASSIGN_PLAYER: { rpc: "assign_event_player", role: "operator", consequence: "routine", allowedIn: [...STARTED, "FULL_TIME"] },
+  ASSIGN_ASSIST: { rpc: "assign_event_assist", role: "operator", consequence: "routine", allowedIn: [...STARTED, "FULL_TIME"] },
   RECORD_STAT: { rpc: "record_stat", role: "operator", consequence: "routine", allowedIn: STARTED },
   // Administrative outcomes: represented now, not offered to operators.
   POSTPONE: { rpc: "postpone_match", role: "admin", consequence: "critical", allowedIn: ["SCHEDULED"], to: "POSTPONED" },

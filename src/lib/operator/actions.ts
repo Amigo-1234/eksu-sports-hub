@@ -30,6 +30,8 @@ export interface OperatorActions {
   /** Name, change or clear (null) the player of a goal/penalty/injury already recorded. */
   assignPlayer(matchId: string, eventId: string, shirt: number | null): ActionResult;
   recordStat(matchId: string, side: Side, stat: StatKey, delta: 1 | -1): ActionResult;
+  /** Name, change or clear (null) the assist on a goal. */
+  assignAssist(matchId: string, eventId: string, shirt: number | null): ActionResult;
 }
 
 function newId(): string {
@@ -89,6 +91,7 @@ const queuedOperatorActions: OperatorActions = {
   finaliseMatch: (id, confirmedScore) => dispatch(id, { command: "FINALISE_MATCH", confirmedScore }),
   assignPlayer: (id, eventId, shirt) => dispatch(id, { command: "ASSIGN_PLAYER", eventId, shirt }),
   recordStat: (id, side, stat, delta) => dispatch(id, { command: "RECORD_STAT", side, stat, delta }),
+  assignAssist: (id, eventId, shirt) => dispatch(id, { command: "ASSIGN_ASSIST", eventId, shirt }),
 };
 
 /**

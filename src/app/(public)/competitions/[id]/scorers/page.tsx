@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BallIcon } from "@/components/ui/icons";
-import { getCompetition, getTopScorers } from "@/lib/data";
+import { getCompetition, getTopAssists, getTopScorers } from "@/lib/data";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/scorers">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
@@ -20,7 +20,7 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
   const { id } = await params;
   const competition = await getCompetition(id);
   if (!competition) notFound();
-  const rows = await getTopScorers(id);
+  const [rows, assists] = await Promise.all([getTopScorers(id), getTopAssists(id)]);
   const leaders = rows.filter((r) => r.rank === 1);
 
   return (
@@ -72,6 +72,21 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
       <p className="mt-3 px-1 text-xs text-ink-faint">
         Goals and penalties by named players in live and completed matches. Own goals are not counted. Updates about every 30 seconds.
       </p>
+      {assists.length > 0 && (
+        <section aria-labelledby="assists-h" className="mt-6 max-w-3xl overflow-hidden rounded-card border border-line bg-surface">
+          <h2 id="assists-h" className="border-b border-line bg-subtle/70 px-3 py-2 text-[12px] font-bold tracking-[0.02em] uppercase">Assists</h2>
+          <ol className="divide-y divide-line">
+            {assists.map((a, i) => (
+              <li key={`${a.playerName}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <span className="w-6 text-center font-bold text-ink-muted tabular-nums">{assists.filter((x) => x.rank === a.rank).length > 1 ? `=${a.rank}` : a.rank}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{a.playerName ?? "Unnamed player"}</span>
+                <span className="text-ink-muted">{a.teamShortName}</span>
+                <span className="w-10 text-right font-display text-lg font-extrabold tabular-nums">{a.assists}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </>
   );
 }
