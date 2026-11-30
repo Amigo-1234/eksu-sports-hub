@@ -78,7 +78,8 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   const row = standings.find((s) => s.teamId === id);
 
   const record = teamRecord(id, results);
-  const nextUp = upcoming.filter((m) => m.status === "SCHEDULED").slice(0, 3);
+  // Future fixtures only (a past fixture without a result is not "upcoming").
+  const nextUp = upcoming.filter((m) => m.status === "SCHEDULED" && Date.parse(m.kickoffAt) > now - 3 * 3_600_000).slice(0, 3);
   // Team news: stories about one of this team's matches, or naming the team.
   const teamMatchIds = new Set([...results, ...upcoming, ...live].map((m) => m.id));
   const named = (s: { headline: string; summary: string }) => [team.name, team.shortName].some((n) => n.length > 3 && `${s.headline} ${s.summary}`.toLowerCase().includes(n.toLowerCase()));

@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { CompetitionBadge, competitionMeta } from "@/components/competition/CompetitionLinkList";
 import { BackLink } from "@/components/ui/BackLink";
 import { LinkTabs } from "@/components/ui/LinkTabs";
-import { getCompetition } from "@/lib/data";
+import { SeasonProgress } from "@/components/competition/SeasonProgress";
+import { getCompetition, getMatches } from "@/lib/data";
 
 export default async function CompetitionLayout({ children, params }: LayoutProps<"/competitions/[id]">) {
   const { id } = await params;
@@ -10,13 +11,16 @@ export default async function CompetitionLayout({ children, params }: LayoutProp
   if (!competition) notFound();
 
   const base = `/competitions/${competition.id}`;
+  const all = await getMatches({ competitionId: competition.id }).catch(() => []);
   const tabs = [
     { href: base, label: "Overview" },
     { href: `${base}/fixtures`, label: "Fixtures" },
     { href: `${base}/results`, label: "Results" },
     ...(competition.format === "league" ? [{ href: `${base}/table`, label: "Table" }] : []),
     // Top scorers: every league, plus special-rules competitions.
-    ...(competition.format === "league" || competition.regulations ? [{ href: `${base}/scorers`, label: "Scorers" }] : []),
+    ...(competition.format === "league" || competition.regulations ? [{ href: `${base}/scorers`, label: "Stats" }] : []),
+    { href: `${base}/teams`, label: "Teams" },
+    { href: `${base}/news`, label: "News" },
     // Special-rules competitions only: their official Rules & Regulations.
     ...(competition.regulations ? [{ href: `${base}/rules`, label: "Rules" }] : []),
   ];
@@ -33,6 +37,7 @@ export default async function CompetitionLayout({ children, params }: LayoutProp
             {competition.name}
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">{competitionMeta(competition)}</p>
+          <SeasonProgress matches={all} />
         </div>
       </div>
       <LinkTabs label="Competition sections" tabs={tabs} />

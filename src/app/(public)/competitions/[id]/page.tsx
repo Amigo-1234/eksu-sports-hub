@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getCompetition, getMatches, getNow, getStandings, getTopScorers } from "@/lib/data";
 import { promotionFor } from "@/lib/competition";
+import { DateStrip } from "@/components/competition/DateStrip";
+import { dateKey, formatDayLabel } from "@/lib/format";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd } from "@/lib/seo";
 
@@ -21,8 +23,9 @@ export async function generateMetadata({ params }: PageProps<"/competitions/[id]
   };
 }
 
-export default async function CompetitionOverview({ params }: PageProps<"/competitions/[id]">) {
+export default async function CompetitionOverview({ params, searchParams }: PageProps<"/competitions/[id]">) {
   const { id } = await params;
+  const dateParam = (await searchParams).date;
   const competition = await getCompetition(id);
   if (!competition) notFound();
 
@@ -43,6 +46,11 @@ export default async function CompetitionOverview({ params }: PageProps<"/compet
   // Knockout: show every round that exists, latest first.
   const rounds = competition.format === "knockout" ? [...new Set(all.map((m) => m.round))].reverse() : [];
 
+  // Matchday picker (Africa/Lagos dates with matches).
+  const days = [...new Set(all.map((m) => dateKey(m.kickoffAt)))].sort();
+  const selected = typeof dateParam === "string" && days.includes(dateParam) ? dateParam : null;
+  const onDay = selected ? all.filter((m) => dateKey(m.kickoffAt) === selected) : [];
+
   return (
     <>
     <JsonLd
@@ -54,6 +62,14 @@ export default async function CompetitionOverview({ params }: PageProps<"/compet
     />
     <div className="grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-5">
+        <DateStrip base={base} days={days} selected={selected} today={dateKey(now)} />
+        {selected && (
+          <section aria-labelledby="c-day">
+            <SectionHeader id="c-day" title={formatDayLabel(selected, now)} />
+            <MatchCardList matches={onDay} serverNow={now} showCompetition={false} />
+          </section>
+        )}
+        {!selected && (<>
         <section aria-label="About" className="rounded-card border border-line bg-surface p-3 sm:p-4">
           {competition.description && <p className="mb-3 text-sm text-ink-muted">{competition.description}</p>}
           <dl className="grid grid-cols-3 divide-x divide-line text-center">
@@ -108,6 +124,7 @@ export default async function CompetitionOverview({ params }: PageProps<"/compet
             </section>
           </>
         )}
+        </>)}
       </div>
 
       {(standings.length > 0 || scorers.length > 0) && (

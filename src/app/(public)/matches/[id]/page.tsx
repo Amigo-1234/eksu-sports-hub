@@ -17,6 +17,9 @@ import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
 import type { FormResult, MatchDetail, StandingRow, Team } from "@/lib/types";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { NewsTile } from "@/components/news/NewsTiles";
+import { allStories } from "@/lib/news/dashboard";
+import { storyItem } from "@/lib/news/source";
 import { absoluteUrl, breadcrumbLd, teamPath } from "@/lib/seo";
 
 const WAT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
@@ -112,6 +115,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   if (!match) notFound();
 
   const now = await getNow();
+  // Stories written about this match (reports, previews), newest first.
+  const related = (await allStories().catch(() => [])).filter((s) => s.matchId === match.id).map(storyItem);
   const [meetings, homeForm, awayForm, standings] = await Promise.all([
     getHeadToHead(match.homeTeamId, match.awayTeamId, { excludeMatchId: match.id, limit: 10 }),
     recentForm(match.homeTeamId),
@@ -185,6 +190,21 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
             { id: "lineups", label: "Line-ups", content: <LiveLineupsPanel /> },
             { id: "stats", label: "Stats", content: <LiveStatsPanel /> },
             { id: "h2h", label: "H2H", content: <HeadToHeadPanel match={match} meetings={meetings} serverNow={now} /> },
+            ...(related.length > 0
+              ? [{
+                  id: "news",
+                  label: "News",
+                  content: (
+                    <ul className="grid gap-3 sm:grid-cols-2">
+                      {related.map((n) => (
+                        <li key={n.id}>
+                          <NewsTile item={n} />
+                        </li>
+                      ))}
+                    </ul>
+                  ),
+                }]
+              : []),
           ]}
         />
       </div>

@@ -35,6 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       page(`/competitions/${c.id}`, 0.8, "daily"),
       page(`/competitions/${c.id}/fixtures`, 0.5, "daily"),
       page(`/competitions/${c.id}/results`, 0.5, "daily"),
+      page(`/competitions/${c.id}/teams`, 0.5, "weekly"),
       ...(c.format === "league" ? [page(`/competitions/${c.id}/table`, 0.6, "daily")] : []),
       ...(c.format === "league" || c.regulations ? [page(`/competitions/${c.id}/scorers`, 0.5, "daily")] : []),
     ]),
