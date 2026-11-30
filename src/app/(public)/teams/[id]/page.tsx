@@ -3,18 +3,21 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { MatchCardList } from "@/components/match/MatchList";
 import { TeamFollowButton } from "@/components/notifications/TeamFollowButton";
-import { MyTeamStar } from "@/components/myteams/MyTeamStar";
+import { FollowTeamButton } from "@/components/team/FollowTeamButton";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { FormGuide } from "@/components/team/FormGuide";
 import { SquadList } from "@/components/team/SquadList";
 import { TeamScorers } from "@/components/team/TeamScorers";
 import { TeamRecordCard } from "@/components/team/TeamRecordCard";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { NewsTile } from "@/components/news/NewsTiles";
+import { allStories } from "@/lib/news/dashboard";
+import { storyItem } from "@/lib/news/source";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { getCompetitions, getMatches, getNow, getSquad, getStandings, getTeam, getTopScorers } from "@/lib/data";
+import { getCompetitions, getMatches, getNow, getSquad, getStandings, getTeam, getTeamFollowerCount, getTopScorers } from "@/lib/data";
 import { crestFor } from "@/lib/crests";
 import { outcomeFor } from "@/lib/match";
 import { absoluteUrl, breadcrumbLd, isIndexableTeam, SITE_NAME, teamPath } from "@/lib/seo";
@@ -53,6 +56,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   if (UUID.test(param) && team.slug) permanentRedirect(teamPath(team));
   const id = team.id;
 
+  const followers = await getTeamFollowerCount(team.id);
   const now = await getNow();
   const [competitions, live, upcoming, results, squad] = await Promise.all([
     getCompetitions(),
@@ -74,7 +78,14 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   const row = standings.find((s) => s.teamId === id);
 
   const record = teamRecord(id, results);
-  const next = upcoming.find((m) => m.status === "SCHEDULED");
+  const nextUp = upcoming.filter((m) => m.status === "SCHEDULED").slice(0, 3);
+  // Team news: stories about one of this team's matches, or naming the team.
+  const teamMatchIds = new Set([...results, ...upcoming, ...live].map((m) => m.id));
+  const named = (s: { headline: string; summary: string }) => [team.name, team.shortName].some((n) => n.length > 3 && `${s.headline} ${s.summary}`.toLowerCase().includes(n.toLowerCase()));
+  const news = (await allStories().catch(() => []))
+    .filter((s) => (s.matchId && teamMatchIds.has(s.matchId)) || named(s))
+    .slice(0, 4)
+    .map(storyItem);
   const completed = results.filter((m) => m.status === "FULL_TIME");
   const form = completed
     .slice(0, 5)
@@ -133,7 +144,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <MyTeamStar teamId={team.id} teamName={team.name} />
+            <FollowTeamButton teamId={team.id} teamName={team.name} initialCount={followers} />
             <TeamFollowButton teamId={team.id} teamName={team.name} />
           </div>
         </div>
@@ -166,13 +177,25 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
             </section>
           )}
           <section aria-labelledby="t-next">
-            <SectionHeader id="t-next" title="Next fixture" />
-            {next ? (
-              <MatchCardList matches={[next]} serverNow={now} />
+            <SectionHeader id="t-next" title={nextUp.length > 1 ? "Upcoming fixtures" : "Next fixture"} />
+            {nextUp.length > 0 ? (
+              <MatchCardList matches={nextUp} serverNow={now} />
             ) : (
               <EmptyState compact title="No upcoming fixture" description="The next match will appear once it is scheduled." />
             )}
           </section>
+          {news.length > 0 && (
+            <section aria-labelledby="t-news">
+              <SectionHeader id="t-news" title="Team news" href="/news" linkLabel="All news" />
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {news.map((n) => (
+                  <li key={n.id}>
+                    <NewsTile item={n} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section aria-labelledby="t-results">
             <SectionHeader id="t-results" title="Recent results" />
             {results.length > 0 ? (

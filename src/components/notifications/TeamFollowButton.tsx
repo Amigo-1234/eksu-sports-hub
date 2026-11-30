@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { HeartIcon } from "@/components/ui/icons";
+import { BellIcon } from "@/components/ui/icons";
 import { TEAM_DEFAULTS, type PrefKey } from "@/lib/notifications/prefs";
 import { AlertPrefsSheet } from "./AlertPrefsSheet";
 import { useAlerts } from "./AlertsProvider";
@@ -32,16 +32,16 @@ export function TeamFollowButton({ teamId, teamName }: { teamId: string; teamNam
         data-testid="team-follow-button"
         data-state={following ? "on" : "off"}
         className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-bold whitespace-nowrap transition-colors ${
-          following ? "border-brand-200 bg-brand-50 text-brand-fg hover:bg-brand-100" : "border-brand-700 bg-brand-700 text-white hover:bg-brand-800"
+          following ? "border-brand-200 bg-brand-50 text-brand-fg hover:bg-brand-100" : "border-line-strong bg-surface text-ink hover:bg-subtle"
         }`}
       >
-        <HeartIcon size={17} filled={following} />
-        {following ? "Following" : "Follow team"}
+        <BellIcon size={17} />
+        {following ? "Alerts on" : "Get alerts"}
       </button>
       <AlertPrefsSheet
         open={open}
         onClose={() => setOpen(false)}
-        title={pref ? "Team alerts" : "Follow team"}
+        title="Team alerts"
         subtitle={
           <>
             Get alerts for every <strong className="text-ink">{teamName}</strong> match. You can still change or mute a
@@ -50,9 +50,9 @@ export function TeamFollowButton({ teamId, teamName }: { teamId: string; teamNam
         }
         initial={pref?.events ?? TEAM_DEFAULTS}
         options={TEAM_ORDER}
-        primaryLabel={pref && alerts.pushOn ? "Save" : "Follow team"}
+        primaryLabel={pref && alerts.pushOn ? "Save" : "Turn on alerts"}
         onSave={(events) => alerts.saveTeam(teamId, events)}
-        secondary={pref ? { label: "Unfollow team", tone: "danger", done: `Unfollowed ${teamName}`, run: () => alerts.unfollowTeam(teamId) } : undefined}
+        secondary={pref ? { label: "Turn off alerts", tone: "danger", done: `Alerts off for ${teamName}`, run: () => alerts.unfollowTeam(teamId) } : undefined}
       />
     </>
   );

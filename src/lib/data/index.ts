@@ -4,7 +4,7 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, type PlayerHit } from "./supabase";
+import { registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, type PlayerHit } from "./supabase";
 
 export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
 
@@ -118,4 +118,10 @@ export async function searchPlayers(q: string): Promise<PlayerHit[]> {
 export async function getSitemapMatches() {
   await connection();
   return config.kind === "supabase" ? sitemapMatches() : [];
+}
+
+/** Public follower count (null when unavailable, e.g. demo data). */
+export async function getTeamFollowerCount(teamId: string): Promise<number | null> {
+  await connection();
+  return config.kind === "supabase" ? teamFollowerCount(teamId).catch(() => null) : null;
 }

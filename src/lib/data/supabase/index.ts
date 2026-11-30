@@ -373,3 +373,10 @@ export async function searchPlayers(q: string): Promise<PlayerHit[]> {
     teamId: r.team_id,
   }));
 }
+
+/** Public follower count of a team (a number only). */
+export async function teamFollowerCount(teamId: string): Promise<number | null> {
+  if (!UUID.test(teamId)) return null;
+  const res = await client(LIST_TTL).rpc("public_team_followers", { p_team_id: teamId });
+  return res.error ? null : Number(res.data ?? 0);
+}
