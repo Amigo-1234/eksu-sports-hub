@@ -44,6 +44,7 @@ export async function submitTeamApplication(input: ApplicationInput): Promise<Ap
       matric_number: str(p?.matric_number, 40),
       faculty_id: id(p?.faculty_id),
       department_id: id(p?.department_id),
+      department_name: str(p?.department_name, 80),
       shirt_number: Number.parseInt(String(p?.shirt_number ?? ""), 10) || null,
       position: str(p?.position, 8),
       captain: p?.captain === true,

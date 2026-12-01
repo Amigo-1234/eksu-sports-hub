@@ -151,6 +151,13 @@ export async function saveWindowApplication(_: ActionState, fd: FormData): Promi
           min_squad: squadLimit(fd, "min_squad", "Minimum squad"),
           max_squad: squadLimit(fd, "max_squad", "Maximum squad"),
           show_participants: bool(fd, "show_participants"),
+          max_entries_per_faculty: (() => {
+            const raw = String(fd.get("max_entries_per_faculty") ?? "").trim();
+            if (!raw) return "";
+            const n = Number(raw);
+            if (!Number.isInteger(n) || n < 1 || n > 20) throw new Invalid("Entries per faculty must be a whole number from 1 to 20.");
+            return String(n);
+          })(),
           fee_note: text(fd, "fee_note", { label: "Fee note", max: 500 }),
         },
       }),

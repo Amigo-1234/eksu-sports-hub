@@ -2,7 +2,7 @@ import Link from "next/link";
 import { WindowCountdown } from "@/components/registration/WindowCountdown";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
-import { KIND_LABEL, type TeamApplicationWindow } from "@/lib/registration/application-types";
+import { competitionTitle, isFacultyOnly, KIND_LABEL, type TeamApplicationWindow } from "@/lib/registration/application-types";
 
 const btn = "inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-bold";
 
@@ -25,7 +25,7 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
           : "To be confirmed by the Sports Directorate";
   return (
     <>
-      <PageHeader title={w.competition.name} subtitle={`${w.season.name} · Team registration`} />
+      <PageHeader title={competitionTitle(w.competition)} subtitle={`${w.season.name} · ${isFacultyOnly(w) ? "Faculty team registration" : "Team registration"}`} />
       <div className="space-y-4">
         <div className={`rounded-card border px-4 py-3 text-sm ${notice.tone}`}>
           <p className="font-bold">{notice.text}</p>
@@ -46,7 +46,7 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
           <dl className="mt-2 divide-y divide-line text-sm">
             {(
               [
-                ["Open to", w.eligible_kinds.map((k) => KIND_LABEL[k]).join(", ")],
+                ["Open to", isFacultyOnly(w) ? "Faculty teams only (one team represents each faculty; departments do not enter separately)" : w.eligible_kinds.map((k) => KIND_LABEL[k]).join(", ")],
                 ["New teams", w.allow_new_teams ? "Accepted (approved by the Sports Directorate first)" : "Not accepted: existing teams only"],
                 ["Squad size", squad],
                 ...(w.fee_note ? [["Fees", w.fee_note]] : []),
@@ -62,7 +62,8 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
           <h3 className="mt-4 text-sm font-bold">You will need</h3>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">
             <li>A team representative&apos;s name and phone number</li>
-            <li>Each player&apos;s full name, matriculation number, faculty, department and jersey number</li>
+            <li>Each player&apos;s full name, matriculation number, faculty, department, jersey number and position</li>
+            {isFacultyOnly(w) && <li>Every player must be a student of the faculty the team represents</li>}
             <li>Your captain</li>
           </ul>
         </section>
@@ -97,7 +98,7 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
         <div className="grid gap-2 sm:flex">
           {w.phase === "open" && (
             <Link href={`/register/${w.slug}/apply`} className={`${btn} bg-brand-700 text-white hover:bg-brand-800`}>
-              Register team
+              {isFacultyOnly(w) ? "Register your faculty team" : "Register team"}
             </Link>
           )}
           <Link href="/register/status" className={`${btn} border border-line-strong hover:bg-subtle`}>

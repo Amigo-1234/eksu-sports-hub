@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FeaturedCompetitionCard as FeaturedCard } from "@/components/registration/FeaturedCompetitionCard";
 import { WindowCountdown } from "@/components/registration/WindowCountdown";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ShirtIcon } from "@/components/ui/icons";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
-import { KIND_LABEL, type Phase, type PortalWindow } from "@/lib/registration/application-types";
+import { competitionTitle, KIND_LABEL, type Phase, type PortalWindow } from "@/lib/registration/application-types";
 import { getPortal } from "@/lib/registration/applications";
 import { publicRegistrationEnabled } from "@/lib/registration/flag";
 
@@ -24,6 +25,7 @@ const PHASE: Record<Phase, [string, string]> = {
 const btn = "inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-bold";
 
 function Card({ w, now }: { w: PortalWindow; now: number }) {
+  if (w.application_mode) return <FeaturedCard w={w} now={now} />;
   const [label, tone] = PHASE[w.phase];
   // Legacy player/roster windows stay behind PUBLIC_REGISTRATION_ENABLED.
   const canApply = w.phase === "open" && (w.application_mode || publicRegistrationEnabled());
@@ -37,7 +39,7 @@ function Card({ w, now }: { w: PortalWindow; now: number }) {
             <p className="text-xs font-bold tracking-wide text-brand-fg uppercase">{w.season.name}</p>
             <h2 className="mt-0.5 font-display text-2xl leading-tight font-extrabold uppercase">
               <Link href={`/register/${w.slug}`} className="hover:underline">
-                {w.competition.name}
+                {competitionTitle(w.competition)}
               </Link>
             </h2>
           </div>

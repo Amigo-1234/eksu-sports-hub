@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/register/[slug]">): Promise<Metadata> {
   const app = await getApplicationWindow((await params).slug);
-  if (app) return { title: `Register · ${app.competition.name}`, description: `Team registration for ${app.competition.name} (${app.season.name}).` };
+  if (app) return { title: `Register · ${app.competition.short_name || app.competition.name}`, description: `Team registration for ${app.competition.name} (${app.season.name}).` };
   if (!publicRegistrationEnabled()) return { title: "Registration · Coming soon" };
   const w = await getOpenWindow((await params).slug);
   return { title: w ? `Register · ${w.competition.short_name}` : "Register" };

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { submitTeamApplication } from "@/app/(public)/register/apply-actions";
 import {
+  competitionTitle,
+  isFacultyOnly,
   KIND_LABEL,
   matricKey,
   POSITIONS,
@@ -30,6 +32,8 @@ interface Draft {
   id: string;
   step: number;
   mode: "existing" | "new" | null;
+  /** Faculty-only competitions: the faculty represented (chosen first). */
+  faculty?: string;
   teamId: string;
   newTeam: { name: string; kind: TeamKind | ""; faculty_id: string; department_id: string; manager: string; captain: string };
   submitter: { name: string; phone: string; email: string };
@@ -60,7 +64,7 @@ const fresh = (): Draft => ({
 });
 
 const blankPlayer = (faculty = "", department = ""): ApplicationPlayer => ({
-  id: uuid(), full_name: "", matric_number: "", faculty_id: faculty, department_id: department, shirt_number: "", position: "", captain: false,
+  id: uuid(), full_name: "", matric_number: "", faculty_id: faculty, department_id: department, department_name: "", shirt_number: "", position: "", captain: false,
 });
 
 const input = "h-12 w-full rounded-lg border border-line-strong bg-surface px-3 text-[16px] outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/30";
@@ -115,6 +119,7 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
     () => w.teams.map((t) => ({ value: t.id, label: t.name, hint: t.applied ? "Already applied" : KIND_LABEL[t.kind].replace(" teams", "") })),
     [w.teams],
   );
+  const facultyOnly = isFacultyOnly(w);
   const maxSquad = Math.min(w.max_squad ?? 40, 40);
   const minSquad = w.min_squad ?? 1;
 
@@ -134,6 +139,24 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
   const update = (patch: Partial<Draft>) => setD((x) => (x ? { ...x, ...patch } : x));
   const team = w.teams.find((t) => t.id === d.teamId);
   const teamName = d.mode === "existing" ? (team?.name ?? "") : d.newTeam.name.trim();
+  const facultyName = faculties.find((f) => f.id === d.faculty)?.name ?? "";
+  const facultyTeams = facultyOnly && d.faculty ? w.teams.filter((t) => t.faculty_id === d.faculty) : [];
+  /** Faculty-only: choosing the faculty picks its team (or a new team) and moves every player to it. */
+  const chooseFaculty = (f: string) => {
+    const existing = w.teams.filter((t) => t.faculty_id === f);
+    setD((x) =>
+      x
+        ? {
+            ...x,
+            faculty: f,
+            mode: existing.length ? "existing" : w.allow_new_teams && f ? "new" : null,
+            teamId: existing.length === 1 ? existing[0].id : "",
+            newTeam: { ...x.newTeam, kind: "FACULTY", faculty_id: f, department_id: "" },
+            players: x.players.map((p) => (p.faculty_id === f ? p : { ...p, faculty_id: f, department_id: "" })),
+          }
+        : x,
+    );
+  };
   const step = Math.min(d.step, STEPS.length - 1);
 
   const goTo = (n: number) => {
@@ -150,7 +173,9 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
   function check(n: number): Record<string, string> {
     const e: Record<string, string> = {};
     if (n === 0) {
-      if (!d!.mode) e.mode = "Choose an option";
+      if (facultyOnly && !d!.faculty) e.faculty0 = "Choose the faculty your team represents";
+      else if (facultyOnly && !d!.mode) e.mode = `${facultyName} has no team on EKSU Sports Hub yet and new teams are not being accepted. Contact the Sports Directorate.`;
+      else if (!d!.mode) e.mode = "Choose an option";
       if (d!.mode === "existing") {
         if (!d!.teamId) e.team = "Choose your team";
         else if (team?.applied) e.team = `${team.name} has already applied. Use Check registration status instead.`;
@@ -186,9 +211,11 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
     if (p.full_name.trim().length < 2) return "Full name";
     if (matricKey(p.matric_number).length < 3) return "Matriculation number";
     if (!p.faculty_id) return "Faculty";
-    if (depsOf(p.faculty_id).length > 0 && !p.department_id) return "Department";
+    if (depsOf(p.faculty_id).length > 0 ? !p.department_id : (p.department_name ?? "").trim().length < 2) return "Department";
+    if (facultyOnly && d!.faculty && p.faculty_id !== d!.faculty) return `Faculty (must be ${facultyName})`;
     const n = Number(p.shirt_number);
     if (!Number.isInteger(n) || n < 1 || n > 99) return "Jersey number (1–99)";
+    if (!p.position) return "Position";
     return null;
   }
 
@@ -262,11 +289,11 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
 
   const setPlayer = (p: ApplicationPlayer) =>
     update({ players: d.players.some((x) => x.id === p.id) ? d.players.map((x) => (x.id === p.id ? p : x)) : [...d.players, p] });
-  const defaultFaculty = d.mode === "new" ? d.newTeam.faculty_id : "";
+  const defaultFaculty = facultyOnly ? (d.faculty ?? "") : d.mode === "new" ? d.newTeam.faculty_id : (team?.faculty_id ?? "");
   const defaultDept = d.mode === "new" && d.newTeam.kind === "DEPARTMENT" ? d.newTeam.department_id : "";
 
   function importPasted(text: string) {
-    // One player per line: "Full name, Matric number, Jersey[, Position]"
+    // One player per line: "Full name, Matric number, Jersey[, Position][, Department]"
     const rows = text.split(/\r?\n/).map((l) => l.split(/[,\t;]/).map((c) => c.trim())).filter((c) => c[0]);
     const room = maxSquad - d!.players.length;
     const added = rows.slice(0, room).map((c) => ({
@@ -275,10 +302,11 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
       matric_number: c[1] ?? "",
       shirt_number: (c[2] ?? "").replace(/\D/g, "").slice(0, 2),
       position: POSITIONS.some(([v]) => v === (c[3] ?? "").toUpperCase()) ? (c[3] ?? "").toUpperCase() : "",
+      department_name: (c[4] ?? "").slice(0, 80),
     }));
     update({ players: [...d!.players, ...added] });
     setPaste(null);
-    setInfo(`${added.length} player${added.length === 1 ? "" : "s"} added. Check each one's faculty and department.${rows.length > room ? ` ${rows.length - room} skipped (squad full).` : ""}`);
+    setInfo(`${added.length} player${added.length === 1 ? "" : "s"} added. Tap Edit to check each one's details.${rows.length > room ? ` ${rows.length - room} skipped (squad full).` : ""}`);
   }
 
   return (
@@ -302,7 +330,58 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
       <h2 ref={heading} tabIndex={-1} className="font-display text-2xl font-extrabold uppercase outline-none">{STEPS[step]}</h2>
 
       <div className="mt-4 space-y-4">
-        {step === 0 && (
+        {step === 0 && facultyOnly && (
+          <div className="space-y-4">
+            <Field id="fac0" text="Which faculty does your team represent?" hint="Only faculty teams can enter. Departments do not enter separately." error={errors.faculty0}>
+              <select id="fac0" className={input} value={d.faculty ?? ""} onChange={(e) => chooseFaculty(e.target.value)}>
+                <option value="">Choose your faculty…</option>
+                {faculties.map((f) => (
+                  <option key={f.id} value={f.id}>{f.name}</option>
+                ))}
+              </select>
+            </Field>
+            {d.faculty && facultyTeams.length > 0 && (
+              <fieldset>
+                <legend className={label}>{facultyName}&apos;s team on EKSU Sports Hub</legend>
+                <div className="grid gap-2">
+                  {facultyTeams.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      aria-pressed={d.teamId === t.id}
+                      disabled={t.applied}
+                      onClick={() => update({ mode: "existing", teamId: t.id })}
+                      className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 px-4 text-left font-bold disabled:opacity-60 ${d.teamId === t.id ? "border-brand-700 bg-brand-50" : "border-line-strong bg-surface"}`}
+                    >
+                      <span>{t.name}</span>
+                      <span className="text-xs font-semibold text-ink-muted">{t.applied ? "Already applied" : d.teamId === t.id ? "Selected" : "Select"}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-ink-muted">
+                  Apply only if you are authorised to represent this team. The Sports Directorate checks every application.
+                  {facultyTeams.every((t) => t.applied) && " This faculty has already applied: check that application's status instead."}
+                </p>
+                {errors.team && <p role="alert" className="mt-1 text-sm font-bold text-loss">{errors.team}</p>}
+              </fieldset>
+            )}
+            {d.faculty && facultyTeams.length === 0 && d.mode === "new" && (
+              <div className="space-y-4 rounded-card border border-line bg-surface p-4">
+                <p className="text-sm text-ink-muted">{facultyName} has no team on EKSU Sports Hub yet. Register it here: it stays private until the Sports Directorate approves it.</p>
+                <Field id="nt-name" text="Team name" error={errors.name}>
+                  <input id="nt-name" className={input} maxLength={60} value={d.newTeam.name} onChange={(e) => update({ newTeam: { ...d.newTeam, name: e.target.value } })} />
+                </Field>
+                <Field id="nt-mgr" text="Coach or team manager (optional)">
+                  <input id="nt-mgr" className={input} maxLength={80} value={d.newTeam.manager} onChange={(e) => update({ newTeam: { ...d.newTeam, manager: e.target.value } })} />
+                </Field>
+                <p className="text-xs text-ink-muted">Team logo: send it to the Sports Directorate; it is added once the team is approved.</p>
+              </div>
+            )}
+            {errors.mode && <p role="alert" className="text-sm font-bold text-loss">{errors.mode}</p>}
+          </div>
+        )}
+
+        {step === 0 && !facultyOnly && (
           <>
             <fieldset>
               <legend className={label}>Is your team already registered on EKSU Sports Hub?</legend>
@@ -391,6 +470,9 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
                 {w.max_squad ? ` / ${maxSquad}` : ""} players{w.min_squad ? ` (min ${minSquad})` : ""}
               </span>
             </div>
+            {facultyOnly && facultyName && (
+              <p className="text-sm text-ink-muted">Every player must be a student of {facultyName}. The Sports Directorate verifies each player.</p>
+            )}
             {errors.squad && <p role="alert" className="text-sm font-bold text-loss">{errors.squad}</p>}
             {d.players.length > 0 && (
               <ul className="divide-y divide-line rounded-card border border-line bg-surface">
@@ -448,6 +530,7 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
                 key={editing.id}
                 initial={editing}
                 faculties={faculties}
+                lockFaculty={facultyOnly ? d.faculty : undefined}
                 onSave={(p) => {
                   setPlayer(p);
                   if (p.captain) setD((x) => (x ? { ...x, players: x.players.map((y) => (y.id === p.id ? y : { ...y, captain: false })) } : x));
@@ -490,7 +573,8 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
           <div className="space-y-3">
             {(
               [
-                ["Competition", w.competition.name, null],
+                ["Competition", competitionTitle(w.competition), null],
+                ...(facultyOnly ? ([["Faculty", facultyName, 0]] as [string, string, number][]) : []),
                 ["Team", `${teamName}${d.mode === "new" ? " (new team, pending approval)" : ""}`, 0],
                 ["Representative", `${d.submitter.name} · ${d.submitter.phone}${d.submitter.email ? ` · ${d.submitter.email}` : ""}`, 1],
                 ["Squad", `${d.players.length} player${d.players.length === 1 ? "" : "s"}`, 2],
@@ -524,7 +608,7 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
       {info && <p role="status" className="mt-4 rounded-lg border border-line bg-subtle px-3 py-2 text-sm font-semibold">{info}</p>}
       {notice && <p role="alert" className="mt-4 rounded-lg border-2 border-live bg-live-soft px-3 py-2 text-sm font-bold text-live">{notice}</p>}
 
-      <div className="sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-30 -mx-3 mt-6 flex gap-2 border-t border-line bg-canvas/95 px-3 py-3 backdrop-blur sm:mx-0 sm:px-0 lg:bottom-0">
+      <div hidden={editing !== null} className="sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-30 -mx-3 mt-6 flex gap-2 border-t border-line bg-canvas/95 px-3 py-3 backdrop-blur sm:mx-0 sm:px-0 lg:bottom-0">
         {step > 0 && (
           <button type="button" onClick={() => goTo(step - 1)} className="h-14 rounded-xl border-2 border-line-strong px-5 font-bold">Back</button>
         )}
@@ -544,6 +628,7 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
 function PlayerEditor({
   initial,
   faculties,
+  lockFaculty,
   onSave,
   onCancel,
   takenShirts,
@@ -551,6 +636,7 @@ function PlayerEditor({
 }: {
   initial: ApplicationPlayer;
   faculties: TeamApplicationWindow["faculties"];
+  lockFaculty?: string;
   onSave: (p: ApplicationPlayer) => void;
   onCancel: () => void;
   takenShirts: string[];
@@ -565,10 +651,11 @@ function PlayerEditor({
     if (matricKey(p.matric_number).length < 3) return setErr("Enter the matriculation number");
     if (takenMatrics.includes(matricKey(p.matric_number))) return setErr("This matriculation number is already in the squad");
     if (!p.faculty_id) return setErr("Choose the faculty");
-    if (deps.length > 0 && !p.department_id) return setErr("Choose the department");
+    if (deps.length > 0 ? !p.department_id : (p.department_name ?? "").trim().length < 2) return setErr(deps.length > 0 ? "Choose the department" : "Enter the department");
     if (!Number.isInteger(n) || n < 1 || n > 99) return setErr("Jersey number must be 1–99");
     if (takenShirts.includes(String(n))) return setErr(`Jersey ${n} is already taken in this squad`);
-    onSave({ ...p, shirt_number: String(n), full_name: p.full_name.trim().replace(/\s+/g, " "), matric_number: p.matric_number.trim() });
+    if (!p.position) return setErr("Choose the playing position");
+    onSave({ ...p, shirt_number: String(n), full_name: p.full_name.trim().replace(/\s+/g, " "), matric_number: p.matric_number.trim(), department_name: (p.department_name ?? "").trim() });
   };
   return (
     <div className="space-y-3 rounded-card border-2 border-brand-600 bg-surface p-4" role="group" aria-label="Player details">
@@ -582,15 +669,20 @@ function PlayerEditor({
         <Field id="pl-shirt" text="Jersey no.">
           <input id="pl-shirt" className={input} inputMode="numeric" maxLength={2} value={p.shirt_number} onChange={(e) => setP({ ...p, shirt_number: e.target.value.replace(/\D/g, "") })} />
         </Field>
-        <Field id="pl-pos" text="Position (optional)">
+        <Field id="pl-pos" text="Position">
           <select id="pl-pos" className={input} value={p.position} onChange={(e) => setP({ ...p, position: e.target.value })}>
-            <option value="">—</option>
+            <option value="">Choose…</option>
             {POSITIONS.map(([v, t]) => (
               <option key={v} value={v}>{t}</option>
             ))}
           </select>
         </Field>
       </div>
+      {lockFaculty ? (
+        <p className="text-sm">
+          <span className="font-bold">Faculty:</span> {faculties.find((f) => f.id === lockFaculty)?.name}
+        </p>
+      ) : (
       <Field id="pl-fac" text="Faculty">
         <select id="pl-fac" className={input} value={p.faculty_id} onChange={(e) => setP({ ...p, faculty_id: e.target.value, department_id: "" })}>
           <option value="">Choose…</option>
@@ -599,6 +691,12 @@ function PlayerEditor({
           ))}
         </select>
       </Field>
+      )}
+      {deps.length === 0 && (
+        <Field id="pl-dep" text="Department" hint="For identification only.">
+          <input id="pl-dep" className={input} maxLength={80} value={p.department_name ?? ""} onChange={(e) => setP({ ...p, department_name: e.target.value })} />
+        </Field>
+      )}
       {deps.length > 0 && (
         <Field id="pl-dep" text="Department">
           <select id="pl-dep" className={input} value={p.department_id} onChange={(e) => setP({ ...p, department_id: e.target.value })}>

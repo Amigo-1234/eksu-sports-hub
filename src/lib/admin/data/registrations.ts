@@ -106,7 +106,7 @@ export interface RegistrationPerson {
   status: "SUBMITTED" | "ACCEPTED_FOR_SCREENING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
   status_reason: string | null;
   faculty: { id: string; name: string };
-  department: { id: string; name: string } | null;
+  department: { id: string | null; name: string } | null;
   team: { id: string; name: string; short_name: string } | null;
   shirt_number?: number | null;
   captain?: boolean;
@@ -148,6 +148,10 @@ export interface RegistrationDetail {
     similar: { id: string; name: string }[];
   } | null;
   rules?: { id: string; version: number; published_at: string } | null;
+  /** Faculty the application represents, and other live applications for it in this window. */
+  faculty?: { id: string; name: string } | null;
+  faculty_conflicts?: { id: string; reference: string; status: RegistrationStatus; team: string | null }[];
+  max_entries_per_faculty?: number | null;
   players: RegistrationPerson[];
   history: { from: string | null; to: string; reason: string | null; at: string; player: string | null; by: string | null }[];
 }
@@ -211,6 +215,7 @@ export interface WindowApplication {
   require_documents: boolean;
   fee_note: string;
   show_participants: boolean;
+  max_entries_per_faculty: number | null;
   competition_id: string;
   entries: number;
   approved: number;

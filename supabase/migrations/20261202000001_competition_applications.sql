@@ -24,7 +24,9 @@ alter table public.registration_windows
   add column if not exists max_squad smallint,
   add column if not exists require_documents boolean not null default false,
   add column if not exists fee_note text not null default '',
-  add column if not exists show_participants boolean not null default false;
+  add column if not exists show_participants boolean not null default false,
+  -- Approved entries allowed per faculty (null = not confirmed yet: no limit, duplicates are only flagged).
+  add column if not exists max_entries_per_faculty smallint;
 alter table public.registration_windows drop constraint if exists registration_windows_application_settings;
 alter table public.registration_windows add constraint registration_windows_application_settings check (
   cardinality(eligible_kinds) between 1 and 3
@@ -32,7 +34,8 @@ alter table public.registration_windows add constraint registration_windows_appl
   and (min_squad is null or min_squad between 1 and 60)
   and (max_squad is null or max_squad between 1 and 60)
   and (min_squad is null or max_squad is null or min_squad <= max_squad)
-  and char_length(fee_note) <= 500);
+  and char_length(fee_note) <= 500
+  and (max_entries_per_faculty is null or max_entries_per_faculty between 1 and 20));
 
 -- ── 3. Versioned competition rules ─────────────────────────────────────────
 create table if not exists public.competition_rules (
@@ -98,7 +101,9 @@ alter table public.registrations add constraint registrations_team_or_proposed
 alter table public.registration_players alter column team_id drop not null;
 alter table public.registration_players
   add column if not exists shirt_number smallint check (shirt_number between 1 and 99),
-  add column if not exists is_captain boolean not null default false;
+  add column if not exists is_captain boolean not null default false,
+  -- Typed department, for faculties without a department list (identification only).
+  add column if not exists department_name text check (department_name is null or char_length(department_name) between 2 and 80);
 
 -- One live entry per student per competition (approved ones included).
 drop index if exists public.registration_players_active_unique;
@@ -107,6 +112,13 @@ create unique index registration_players_active_unique on public.registration_pl
 
 create index if not exists registrations_proposed_name_idx on public.registrations (registration_window_id, lower(proposed_team ->> 'name'))
   where proposed_team is not null;
+
+-- The faculty an application represents: its team's, or the proposed team's.
+create or replace function private.application_faculty(r public.registrations)
+returns uuid language sql stable set search_path = '' as $$
+  select coalesce((select t.faculty_id from public.teams t where t.id = r.team_id),
+                  nullif(r.proposed_team ->> 'faculty_id', '')::uuid);
+$$;
 
 -- ── 5. Public portal reads ─────────────────────────────────────────────────
 -- Phase of a window for the public: open now, opening later, or closed.
@@ -151,7 +163,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'season', jsonb_build_object('id', s.id, 'name', s.name),
     'rules', public.public_competition_rules(c.id),
     'teams', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'short_name', t.short_name, 'code', t.code,
-        'kind', t.kind, 'color', t.color_primary,
+        'kind', t.kind, 'color', t.color_primary, 'faculty_id', t.faculty_id,
         'applied', exists (select 1 from public.registrations r where r.registration_window_id = w.id and r.team_id = t.id
                            and r.status not in ('REJECTED', 'WITHDRAWN', 'DRAFT'))) order by t.name)
       from public.teams t where t.active and t.kind::text = any (w.eligible_kinds)), '[]'::jsonb),
@@ -179,7 +191,7 @@ declare
   v_email text := nullif(lower(btrim(coalesce(p -> 'submitter' ->> 'email', ''))), '');
   x jsonb; i int := 0; v_n int; v_pid uuid; v_key text; v_fac uuid; v_dep uuid; v_shirt int; v_pos text;
   v_photo text; v_doc text; v_captains int := 0; v_shirts int[] := '{}';
-  nt jsonb; v_nt_name text; v_nt_fac uuid; v_nt_dep uuid;
+  nt jsonb; v_nt_name text; v_nt_fac uuid; v_nt_dep uuid; v_team_fac uuid; v_team_kind text; v_dep_name text;
 begin
   if not private.rate_hit('team-application', p_rate_key, 5, 600) then
     raise exception 'Too many submissions from this connection. Please wait a few minutes and try again.' using errcode = 'EK429';
@@ -228,6 +240,8 @@ begin
       raise exception '% already has an application for %. Check its status with the reference you were given.', t.name, c.name
         using errcode = 'EK409';
     end if;
+    v_team_kind := t.kind::text;
+    v_team_fac := t.faculty_id;
   else
     if not w.allow_new_teams then
       raise exception 'Choose your team from the list' using errcode = 'EK422';
@@ -253,6 +267,11 @@ begin
     if v_kind = 'DEPARTMENT' and (v_nt_dep is null or not exists (select 1 from public.departments where id = v_nt_dep and faculty_id = v_nt_fac)) then
       raise exception 'Choose the team''s department' using errcode = 'EK422';
     end if;
+    -- A faculty with a team on EKSU Sports Hub applies as that team (no duplicate faculty teams).
+    if v_kind = 'FACULTY' and exists (select 1 from public.teams where active and kind = 'FACULTY' and faculty_id = v_nt_fac) then
+      raise exception '% already has a team on EKSU Sports Hub. Choose it instead of registering a new team.',
+        (select name from public.faculties where id = v_nt_fac) using errcode = 'EK409';
+    end if;
     if exists (select 1 from public.teams where lower(name) = lower(v_nt_name)) then
       raise exception 'A team called % is already on EKSU Sports Hub. Choose it under "Existing team".', v_nt_name using errcode = 'EK409';
     end if;
@@ -266,6 +285,8 @@ begin
       'faculty_id', v_nt_fac, 'department_id', case when v_kind = 'DEPARTMENT' then v_nt_dep end,
       'manager', nullif(left(btrim(coalesce(nt ->> 'manager', '')), 80), ''),
       'captain', nullif(left(btrim(coalesce(nt ->> 'captain', '')), 80), ''));
+    v_team_kind := v_kind;
+    v_team_fac := v_nt_fac;
   end if;
 
   -- Rules: when published, the latest version must be the one accepted.
@@ -293,7 +314,7 @@ begin
   v_ref := private.new_registration_reference(w.reference_code);
   insert into public.registrations (id, reference, registration_window_id, competition_id, season_id, team_id, proposed_team, rules_id,
     submission_type, submitter_name, submitter_phone, submitter_email, status, submitted_at)
-  values (v_id, v_ref, w.id, c.id, w.season_id, v_team, v_proposed, v_rules, 'TEAM_ROSTER', v_name, v_phone, v_email, 'SUBMITTED', now());
+  values (v_id, v_ref, w.id, c.id, w.season_id, v_team, v_proposed, v_rules, 'TEAM_ROSTER', v_name, v_phone, v_email, 'UNDER_REVIEW', now());
 
   for x in select value from jsonb_array_elements(p -> 'players') loop
     i := i + 1;
@@ -323,6 +344,19 @@ begin
     end if;
     if v_dep is null and exists (select 1 from public.departments where faculty_id = v_fac) then
       raise exception 'Player %: choose the department', i using errcode = 'EK422';
+    end if;
+    v_dep_name := nullif(regexp_replace(btrim(coalesce(x ->> 'department_name', '')), '\s+', ' ', 'g'), '');
+    if v_dep is null and not exists (select 1 from public.departments where faculty_id = v_fac)
+       and (v_dep_name is null or char_length(v_dep_name) not between 2 and 80) then
+      raise exception 'Player %: enter the department', i using errcode = 'EK422';
+    end if;
+    if v_dep is not null then
+      v_dep_name := null;
+    end if;
+    -- Faculty teams: every player studies in the faculty represented (admins verify).
+    if v_team_kind = 'FACULTY' and v_team_fac is not null and v_fac <> v_team_fac then
+      raise exception 'Player %: must be a student of % (the faculty this team represents)', i,
+        (select name from public.faculties where id = v_team_fac) using errcode = 'EK422';
     end if;
     if v_shirt is null or v_shirt not between 1 and 99 then
       raise exception 'Player %: enter a jersey number (1–99)', i using errcode = 'EK422';
@@ -365,16 +399,16 @@ begin
     end if;
     insert into public.registration_players (id, registration_id, competition_id, full_name, matric_number, faculty_id,
       department_id, level, preferred_position, team_id, passport_photo_path, student_id_document_path, sort_order,
-      shirt_number, is_captain)
+      shirt_number, is_captain, department_name)
     values (v_pid, v_id, c.id, regexp_replace(btrim(x ->> 'full_name'), '\s+', ' ', 'g'), btrim(x ->> 'matric_number'), v_fac, v_dep,
-      'OTHER', v_pos, v_team, v_photo, v_doc, i, v_shirt, coalesce((x ->> 'captain')::boolean, false));
+      'OTHER', v_pos, v_team, v_photo, v_doc, i, v_shirt, coalesce((x ->> 'captain')::boolean, false), v_dep_name);
   end loop;
 
-  perform private.registration_event(v_id, null, null, 'SUBMITTED', null);
+  perform private.registration_event(v_id, null, null, 'UNDER_REVIEW', null);
   perform private.audit('REGISTRATION_SUBMITTED', 'registration', v_id, null, null, null,
     jsonb_build_object('reference', v_ref, 'competition', c.name, 'players', v_n,
       'team', coalesce((select name from public.teams where id = v_team), v_proposed ->> 'name'), 'new_team', v_team is null));
-  return jsonb_build_object('reference', v_ref, 'status', 'SUBMITTED', 'players', v_n, 'competition', c.name,
+  return jsonb_build_object('reference', v_ref, 'status', 'UNDER_REVIEW', 'players', v_n, 'competition', c.name,
     'team', coalesce((select name from public.teams where id = v_team), v_proposed ->> 'name'), 'submitted_at', now());
 exception
   when check_violation then
@@ -454,12 +488,22 @@ begin
         where private.similar_team_name(lower(x.name), lower(r.proposed_team ->> 'name'))), '[]'::jsonb)) end,
     'rules', (select jsonb_build_object('id', cr.id, 'version', cr.version, 'published_at', cr.published_at)
       from public.competition_rules cr where cr.id = r.rules_id),
+    'faculty', (select jsonb_build_object('id', f.id, 'name', f.name) from public.faculties f where f.id = private.application_faculty(r)),
+    'max_entries_per_faculty', w.max_entries_per_faculty,
+    -- Other live applications in this window for the same faculty (duplicate faculty entries).
+    'faculty_conflicts', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'reference', o.reference, 'status', o.status,
+        'team', coalesce((select name from public.teams where id = o.team_id), o.proposed_team ->> 'name')) order by o.submitted_at)
+      from public.registrations o
+      where o.registration_window_id = r.registration_window_id and o.id <> r.id
+        and o.status not in ('REJECTED', 'WITHDRAWN', 'DRAFT')
+        and private.application_faculty(o) = private.application_faculty(r)), '[]'::jsonb),
     'players', coalesce((select jsonb_agg(jsonb_build_object(
         'id', rp.id, 'full_name', rp.full_name, 'matric_number', rp.matric_number, 'level', rp.level,
         'phone', rp.phone_number, 'position', rp.preferred_position, 'status', rp.status, 'status_reason', rp.status_reason,
         'shirt_number', rp.shirt_number, 'captain', rp.is_captain,
         'faculty', jsonb_build_object('id', f.id, 'name', f.name),
-        'department', case when d.id is null then null else jsonb_build_object('id', d.id, 'name', d.name) end,
+        'department', case when d.id is not null then jsonb_build_object('id', d.id, 'name', d.name)
+          when rp.department_name is not null then jsonb_build_object('id', null, 'name', rp.department_name) end,
         'team', case when pt.id is null then null else jsonb_build_object('id', pt.id, 'name', pt.name, 'short_name', pt.short_name) end,
         'photo_path', rp.passport_photo_path, 'id_path', rp.student_id_document_path,
         'duplicates', private.registration_duplicates(rp.id),
@@ -538,6 +582,17 @@ begin
   if not exists (select 1 from public.registration_players where registration_id = r.id and status = 'SUBMITTED') then
     raise exception 'There are no players left to approve' using errcode = 'EK409';
   end if;
+  -- Entries per faculty, once confirmed (counts approved applications in this window).
+  declare v_limit smallint; v_fac uuid := private.application_faculty(r);
+  begin
+    select max_entries_per_faculty into v_limit from public.registration_windows where id = r.registration_window_id;
+    if v_limit is not null and v_fac is not null and (select count(*) from public.registrations o
+        where o.registration_window_id = r.registration_window_id and o.status = 'APPROVED'
+          and private.application_faculty(o) = v_fac) >= v_limit then
+      raise exception '% already has % approved entr% (the limit for this competition)',
+        (select name from public.faculties where id = v_fac), v_limit, case when v_limit = 1 then 'y' else 'ies' end using errcode = 'EK409';
+    end if;
+  end;
 
   -- Team: the applying team, an existing team the admin links, or a new one.
   v_team := coalesce(r.team_id, p_link_team_id);
@@ -631,7 +686,9 @@ begin
     max_squad = case when p ? 'max_squad' then nullif(p ->> 'max_squad', '')::smallint else max_squad end,
     require_documents = coalesce((p ->> 'require_documents')::boolean, require_documents),
     fee_note = case when p ? 'fee_note' then left(btrim(coalesce(p ->> 'fee_note', '')), 500) else fee_note end,
-    show_participants = coalesce((p ->> 'show_participants')::boolean, show_participants)
+    show_participants = coalesce((p ->> 'show_participants')::boolean, show_participants),
+    max_entries_per_faculty = case when p ? 'max_entries_per_faculty' then nullif(p ->> 'max_entries_per_faculty', '')::smallint
+                                   else max_entries_per_faculty end
   where id = p_window_id;
   if not found then
     raise exception 'Registration window not found' using errcode = 'EK404';
@@ -639,7 +696,7 @@ begin
   perform private.audit('REGISTRATION_WINDOW_SETTINGS', 'registration_window', p_window_id, null, null, null, p);
 exception
   when check_violation then
-    raise exception 'Check the settings: squad limits 1–60 (minimum not above maximum), at least one team kind' using errcode = 'EK422';
+    raise exception 'Check the settings: squad limits 1–60 (minimum not above maximum), entries per faculty 1–20, at least one team kind' using errcode = 'EK422';
 end $$;
 
 -- Admin read of a window's application settings + its competition's rule versions.
@@ -651,7 +708,7 @@ begin
     'id', w.id, 'application_mode', w.application_mode, 'eligible_kinds', to_jsonb(w.eligible_kinds),
     'allow_new_teams', w.allow_new_teams, 'min_squad', w.min_squad, 'max_squad', w.max_squad,
     'require_documents', w.require_documents, 'fee_note', w.fee_note, 'show_participants', w.show_participants,
-    'competition_id', w.competition_id,
+    'max_entries_per_faculty', w.max_entries_per_faculty, 'competition_id', w.competition_id,
     'entries', (select count(*) from public.competition_entries e where e.competition_id = w.competition_id),
     'approved', (select count(*) from public.registrations r where r.registration_window_id = w.id and r.status = 'APPROVED'),
     'rules', coalesce((select jsonb_agg(jsonb_build_object('id', cr.id, 'version', cr.version, 'status', cr.status,
@@ -676,7 +733,8 @@ begin
 end $$;
 
 -- ── Grants ─────────────────────────────────────────────────────────────────
-revoke all on function private.window_phase(public.registration_windows), private.team_slug(text), private.team_code(text)
+revoke all on function private.window_phase(public.registration_windows), private.team_slug(text), private.team_code(text),
+  private.application_faculty(public.registrations)
   from public, anon, authenticated;
 revoke all on function public.public_registration_portal(), public.public_team_application(text), public.public_competition_rules(uuid)
   from public;

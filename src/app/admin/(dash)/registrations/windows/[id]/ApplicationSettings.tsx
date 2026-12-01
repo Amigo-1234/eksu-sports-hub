@@ -42,6 +42,9 @@ export function ApplicationSettings({ windowId, a }: { windowId: string; a: Wind
             <input name="max_squad" inputMode="numeric" defaultValue={a.max_squad ?? ""} className={inputCls} placeholder="Not set" />
           </Field>
         </div>
+        <Field label="Entries allowed per faculty" hint="Leave empty until confirmed. Until then, several applications from one faculty are flagged for review, not blocked. Once set, approval stops at the limit.">
+          <input name="max_entries_per_faculty" inputMode="numeric" defaultValue={a.max_entries_per_faculty ?? ""} className={inputCls} placeholder="Not set" />
+        </Field>
         <Check name="show_participants" label="Show approved teams publicly" defaultChecked={a.show_participants} hint="Only approved teams; never pending ones." />
         <Field label="Fees (only once confirmed by the Sports Directorate)" hint="Shown to applicants as written. Leave empty if no fee is confirmed.">
           <textarea name="fee_note" rows={2} maxLength={500} defaultValue={a.fee_note} className={`${inputCls} h-auto py-2`} />

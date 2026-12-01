@@ -171,8 +171,10 @@ function Person({
   options,
   teams,
   app = false,
+  teamFaculty = null,
 }: {
   app?: boolean;
+  teamFaculty?: string | null;
   p: RegistrationPerson;
   canDecide: boolean;
   canEdit: boolean;
@@ -210,6 +212,9 @@ function Person({
             {[p.team?.name, POSITION_LABEL[p.position as keyof typeof POSITION_LABEL] ?? p.position, p.phone].filter(Boolean).join(" · ")}
           </p>
           {p.status_reason && <p className="text-xs">Reason: {p.status_reason}</p>}
+          {app && teamFaculty && p.faculty.id !== teamFaculty && (
+            <p className="rounded-lg border border-warn/40 bg-warn-soft px-2.5 py-1.5 text-xs font-semibold text-warn">⚠ Not in the faculty this team represents</p>
+          )}
           {p.duplicates.length > 0 && (
             <ul className="space-y-0.5 rounded-lg border border-warn/40 bg-warn-soft px-2.5 py-1.5 text-xs font-semibold text-warn">
               {p.duplicates.map((d, i) => (
@@ -329,6 +334,24 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
           )}
         </Card>
       )}
+      {app && r.faculty_conflicts && r.faculty_conflicts.length > 0 && (
+        <div className="mb-4 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm text-warn">
+          <p className="font-bold">
+            ⚠ {r.faculty?.name ?? "This faculty"} has {r.faculty_conflicts.length} other application{r.faculty_conflicts.length === 1 ? "" : "s"} for this competition
+            {r.max_entries_per_faculty ? ` (limit: ${r.max_entries_per_faculty} approved per faculty)` : " (entries per faculty not confirmed yet)"}:
+          </p>
+          <ul className="mt-1 space-y-0.5">
+            {r.faculty_conflicts.map((c) => (
+              <li key={c.id}>
+                <Link href={`/admin/registrations/${c.id}`} className="font-semibold underline">
+                  {c.reference}
+                </Link>{" "}
+                · {c.team ?? "—"} · {STATUS_LABEL[c.status] ?? c.status}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {app && (squadWarn || dupFlags > 0) && (
         <p className="mb-4 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
           {[squadWarn, dupFlags ? `${dupFlags} player${dupFlags === 1 ? " has" : "s have"} a possible duplicate (see the roster).` : null].filter(Boolean).join(" ")}
@@ -377,6 +400,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
                 key={p.id}
                 p={p}
                 app={app}
+                teamFaculty={r.faculty?.id ?? null}
                 canDecide={open && r.type === "TEAM_ROSTER" && waiting > 1}
                 canEdit={open}
                 index={i + 1}
@@ -396,6 +420,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
                   ["Phone", r.submitter.phone],
                   ["Email", r.submitter.email ?? "—"],
                   ["Team", teamName],
+                  ...(app ? [["Faculty", r.faculty?.name ?? "—"]] : []),
                   ...(app ? [["Rules accepted", r.rules ? `Version ${r.rules.version}` : "None published at submission"]] : []),
                   ["Window", r.window.title],
                   ["Submitted", formatWatDateTime(r.submitted_at)],

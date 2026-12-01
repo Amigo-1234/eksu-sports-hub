@@ -48,7 +48,7 @@ export interface TeamApplicationWindow {
   competition: { id: string; name: string; short_name: string; category: string };
   season: { id: string; name: string };
   rules: PublishedRules | null;
-  teams: { id: string; name: string; short_name: string; code: string; kind: TeamKind; color: string; applied: boolean }[];
+  teams: { id: string; name: string; short_name: string; code: string; kind: TeamKind; color: string; faculty_id: string | null; applied: boolean }[];
   participants: { id: string; name: string }[];
   faculties: { id: string; name: string; code: string; departments: { id: string; name: string }[] }[];
 }
@@ -66,6 +66,8 @@ export interface ApplicationPlayer {
   matric_number: string;
   faculty_id: string;
   department_id: string;
+  /** Typed department when the faculty has no department list (identification only). */
+  department_name?: string;
   shirt_number: string;
   position: string;
   captain: boolean;
@@ -85,6 +87,14 @@ export interface ApplicationInput {
 export type ApplicationResult =
   | { ok: true; reference: string; team: string; players: number; competition: string }
   | { ok: false; error: string };
+
+/** Faculty-only competitions (e.g. the VC Cup): applicants pick their faculty first. */
+export const isFacultyOnly = (w: Pick<TeamApplicationWindow, "eligible_kinds">) => w.eligible_kinds.length === 1 && w.eligible_kinds[0] === "FACULTY";
+
+/** "EKSU Inter-Faculty Football Championship — VC Cup": the full name plus the short name when it adds something. */
+export function competitionTitle(c: { name: string; short_name: string }): string {
+  return c.short_name && !c.name.toLowerCase().includes(c.short_name.toLowerCase()) ? `${c.name} — ${c.short_name}` : c.name;
+}
 
 /** Matric numbers compared the way the database does ("csc / 22 / 1" = "CSC/22/1"). */
 export const matricKey = (s: string) => s.toUpperCase().replace(/\s+/g, "");
