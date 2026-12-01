@@ -118,3 +118,15 @@ test("assists: on open-play goals only, never the scorer, clearable", () => {
   s = run(s, { command: "RECORD_EVENT", event: { type: "PENALTY_GOAL", side: "home", shirt: 10 } }, T0 + 200_000);
   assert.match(rejected(s, { command: "ASSIGN_ASSIST", eventId: s.events[1].id, shirt: 7 }), /open play/);
 });
+
+import { isNoResult } from "../src/lib/status.ts";
+
+test("no result: scheduled matches 3h+ past kick-off only", () => {
+  const now = Date.UTC(2026, 11, 1, 12, 0, 0);
+  const at = (h: number) => new Date(now - h * 3_600_000).toISOString();
+  assert.equal(isNoResult({ status: "SCHEDULED", kickoffAt: at(4) }, now), true);
+  assert.equal(isNoResult({ status: "SCHEDULED", kickoffAt: at(1) }, now), false, "may still be about to start / being set up");
+  assert.equal(isNoResult({ status: "SCHEDULED", kickoffAt: at(-24) }, now), false, "future");
+  assert.equal(isNoResult({ status: "FULL_TIME", kickoffAt: at(30) }, now), false);
+  assert.equal(isNoResult({ status: "POSTPONED", kickoffAt: at(30) }, now), false);
+});

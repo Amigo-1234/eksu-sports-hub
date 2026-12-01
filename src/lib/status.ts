@@ -183,3 +183,15 @@ export function publicActiveSeconds(clock: PublicClock | null | undefined, now: 
     now,
   );
 }
+
+/** A fixture still "scheduled" this long after kick-off is shown as "No result". */
+export const NO_RESULT_AFTER_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * Kick-off has long passed but no result was ever entered. Shown as
+ * "No result" (not upcoming, not invented as cancelled). Entering the real
+ * result later replaces it automatically.
+ */
+export function isNoResult(m: { status: MatchStatus; kickoffAt: string }, now: number): boolean {
+  return m.status === "SCHEDULED" && Date.parse(m.kickoffAt) < now - NO_RESULT_AFTER_MS;
+}

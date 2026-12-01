@@ -12,6 +12,7 @@
  * today's matches, a single match) is always fetched fresh. Live pages then
  * keep themselves current through realtime (see src/lib/realtime).
  */
+import { NO_RESULT_AFTER_MS } from "../../status";
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { dateKey } from "../../format";
@@ -164,8 +165,12 @@ async function queryMatches(q: MatchQuery): Promise<MatchSummary[]> {
   const db = client(fresh ? "fresh" : LIST_TTL);
   let query = db.from("matches").select(MATCH_COLS);
   if (scope === "live") query = query.in("status", LIVE);
-  if (scope === "upcoming") query = query.or(`status.eq.SCHEDULED,and(status.in.${DISRUPTED},scheduled_at.gte.${dayStartIso(today)})`);
-  if (scope === "results") query = query.or(`status.eq.FT,and(status.in.${DISRUPTED},scheduled_at.lt.${dayStartIso(today)})`);
+  // A fixture still SCHEDULED well after kick-off has no result: it is not upcoming, it is listed with results as "No result".
+  const noResultBefore = new Date(Date.now() - NO_RESULT_AFTER_MS).toISOString();
+  if (scope === "upcoming")
+    query = query.or(`and(status.eq.SCHEDULED,scheduled_at.gte.${noResultBefore}),and(status.in.${DISRUPTED},scheduled_at.gte.${dayStartIso(today)})`);
+  if (scope === "results")
+    query = query.or(`status.eq.FT,and(status.eq.SCHEDULED,scheduled_at.lt.${noResultBefore}),and(status.in.${DISRUPTED},scheduled_at.lt.${dayStartIso(today)})`);
   if (q.competitionId) query = UUID.test(q.competitionId) ? query.eq("competition_id", q.competitionId) : query.eq("id", "00000000-0000-0000-0000-000000000000");
   if (q.teamId) query = UUID.test(q.teamId) ? query.or(`home_team_id.eq.${q.teamId},away_team_id.eq.${q.teamId}`) : query.eq("id", "00000000-0000-0000-0000-000000000000");
   if (q.date) query = query.gte("scheduled_at", dayStartIso(q.date)).lt("scheduled_at", dayEndIso(q.date));

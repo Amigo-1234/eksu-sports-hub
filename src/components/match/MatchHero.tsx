@@ -5,7 +5,7 @@ import { BallIcon, CalendarIcon, MapPinIcon } from "@/components/ui/icons";
 import { scorersFor } from "@/lib/events";
 import { dateKey, formatDayLabel, formatLongDate, formatTime } from "@/lib/format";
 import { matchWinner, type Side } from "@/lib/match";
-import { isClockRunning, isDisrupted, isLive, showsScore, statusLongLabel } from "@/lib/status";
+import { isNoResult, isClockRunning, isDisrupted, isLive, showsScore, statusLongLabel } from "@/lib/status";
 import type { MatchDetail, Team } from "@/lib/types";
 import { LiveMinute } from "./LiveMinute";
 import { HalftimeCountdown } from "./RulesClock";
@@ -49,6 +49,13 @@ function StatusPill({ match, serverNow }: { match: MatchDetail; serverNow: numbe
             <HalftimeCountdown status={status} clock={match.clock} prefix=" · " />
           </>
         )}
+      </span>
+    );
+  }
+  if (isNoResult(match, serverNow)) {
+    return (
+      <span className="rounded-full border border-line-strong bg-subtle px-2.5 py-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
+        No result
       </span>
     );
   }
@@ -149,7 +156,7 @@ export function MatchHero({ match, serverNow }: { match: MatchDetail; serverNow:
             </p>
           ) : (
             <p className="font-display text-4xl leading-none font-extrabold tabular-nums sm:text-5xl">
-              {isDisrupted(match.status) ? (
+              {isDisrupted(match.status) || isNoResult(match, serverNow) ? (
                 <span className="text-ink-faint">vs</span>
               ) : (
                 <time dateTime={match.kickoffAt}>

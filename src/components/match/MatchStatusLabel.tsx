@@ -1,5 +1,5 @@
 import { formatTime } from "@/lib/format";
-import { isClockRunning, isDisrupted, statusLongLabel, statusShortLabel } from "@/lib/status";
+import { isClockRunning, isDisrupted, isNoResult, statusLongLabel, statusShortLabel } from "@/lib/status";
 import type { Match } from "@/lib/types";
 import { LiveMinute } from "./LiveMinute";
 
@@ -30,6 +30,15 @@ export function MatchStatusLabel({
       <span className="font-bold text-live">
         <span className="sr-only">Live, </span>
         <LiveMinute status={status} periodStartedAt={match.periodStartedAt} clock={match.clock} serverNow={serverNow} />
+      </span>
+    );
+  }
+
+  if (isNoResult(match, serverNow)) {
+    return (
+      <span className="font-bold text-ink-faint" title="No result recorded">
+        <span aria-hidden="true">N/R</span>
+        <span className="sr-only">No result recorded</span>
       </span>
     );
   }

@@ -8,7 +8,7 @@
  *   error    – every match query throws
  */
 import { dateKey } from "../../format";
-import { isDisrupted, isLive } from "../../status";
+import { isNoResult, isDisrupted, isLive } from "../../status";
 import { computeStandings } from "../../standings";
 import type { ID, Match, MatchSummary } from "../../types";
 import type { MatchQuery, SportsDataSource } from "../source";
@@ -70,11 +70,11 @@ function inScope(m: Match, scope: MatchQuery["scope"], todayKey: string): boolea
       return isLive(m.status);
     case "upcoming":
       return (
-        m.status === "SCHEDULED" || (isDisrupted(m.status) && dateKey(m.kickoffAt) >= todayKey)
+        (m.status === "SCHEDULED" && !isNoResult(m, Date.now())) || (isDisrupted(m.status) && dateKey(m.kickoffAt) >= todayKey)
       );
     case "results":
       return (
-        m.status === "FULL_TIME" || (isDisrupted(m.status) && dateKey(m.kickoffAt) < todayKey)
+        m.status === "FULL_TIME" || isNoResult(m, Date.now()) || (isDisrupted(m.status) && dateKey(m.kickoffAt) < todayKey)
       );
     default:
       return true;
