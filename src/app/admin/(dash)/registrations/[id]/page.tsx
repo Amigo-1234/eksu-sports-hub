@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
-import { RegistrationBadge, RejectPersonAction, ReviewActions } from "@/components/admin/Registration";
+import { ApplicationActions, RegistrationBadge, RejectPersonAction, ReviewActions } from "@/components/admin/Registration";
 import { AdminDocumentUpload } from "@/components/admin/RegistrationIntake";
 import { ScreeningBadge } from "@/components/admin/Screening";
 import { Badge, btn, Card, inputCls, PageTitle, selectCls } from "@/components/admin/ui";
@@ -14,7 +14,7 @@ import { LEVEL_LABEL, LEVELS, POSITION_LABEL, POSITIONS, STATUS_LABEL, type Regi
 export const metadata: Metadata = { title: "Registration" };
 export const dynamic = "force-dynamic";
 
-const PERSON_TONE = { SUBMITTED: "brand", ACCEPTED_FOR_SCREENING: "ok", REJECTED: "bad", WITHDRAWN: "muted" } as const;
+const PERSON_TONE = { SUBMITTED: "brand", ACCEPTED_FOR_SCREENING: "ok", APPROVED: "ok", REJECTED: "bad", WITHDRAWN: "muted" } as const;
 const EVENT_LABEL: Record<string, string> = { EDITED: "Details corrected", DOCUMENT_ATTACHED: "Document attached" };
 const eventLabel = (s: string) => STATUS_LABEL[s as RegistrationStatus] ?? EVENT_LABEL[s] ?? s;
 
@@ -89,7 +89,7 @@ function EditPerson({ p, registrationId, options, teams }: { p: RegistrationPers
           ? f(
               "team_id",
               "Team",
-              <select name="team_id" defaultValue={p.team.id} className={selectCls}>
+              <select name="team_id" defaultValue={p.team?.id ?? ""} className={selectCls}>
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -170,7 +170,9 @@ function Person({
   registrationId,
   options,
   teams,
+  app = false,
 }: {
+  app?: boolean;
   p: RegistrationPerson;
   canDecide: boolean;
   canEdit: boolean;
@@ -183,23 +185,29 @@ function Person({
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-4">
-        <div className="flex gap-2">
-          <DocumentLink url={p.photo_url} label="Photo" isPdf={false} />
-          <StudentIdTile url={p.id_url} isPdf={Boolean(p.id_path?.endsWith(".pdf"))} />
-        </div>
+        {app ? (
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-lg font-extrabold text-white tabular-nums">
+            {p.shirt_number ?? "?"}
+          </span>
+        ) : (
+          <div className="flex gap-2">
+            <DocumentLink url={p.photo_url} label="Photo" isPdf={false} />
+            <StudentIdTile url={p.id_url} isPdf={Boolean(p.id_path?.endsWith(".pdf"))} />
+          </div>
+        )}
         <div className="min-w-0 flex-[1_1_14rem] space-y-1 text-sm">
           <p className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-ink-faint">{index}.</span>
             <span className="font-bold">{p.full_name}</span>
+            {p.captain && <Badge tone="neutral">Captain</Badge>}
             <Badge tone={PERSON_TONE[p.status]}>{STATUS_LABEL[p.status as RegistrationStatus] ?? p.status}</Badge>
           </p>
           <p className="font-mono text-xs break-all">{p.matric_number}</p>
           <p className="text-xs text-ink-muted">
-            {[p.department?.name, p.faculty.name].filter(Boolean).join(" · ")} · {LEVEL_LABEL[p.level as keyof typeof LEVEL_LABEL] ?? p.level}
+            {[p.department?.name, p.faculty.name, p.level ? (LEVEL_LABEL[p.level as keyof typeof LEVEL_LABEL] ?? p.level) : null].filter(Boolean).join(" · ")}
           </p>
           <p className="text-xs text-ink-muted">
-            {p.team.name} · {POSITION_LABEL[p.position as keyof typeof POSITION_LABEL] ?? p.position}
-            {p.phone ? ` · ${p.phone}` : ""}
+            {[p.team?.name, POSITION_LABEL[p.position as keyof typeof POSITION_LABEL] ?? p.position, p.phone].filter(Boolean).join(" · ")}
           </p>
           {p.status_reason && <p className="text-xs">Reason: {p.status_reason}</p>}
           {p.duplicates.length > 0 && (
@@ -244,13 +252,13 @@ function Person({
               )}
             </p>
           )}
-          {editable && (
+          {editable && !app && (
             <div className="flex flex-wrap gap-2 pt-1">
               <AdminDocumentUpload registrationId={registrationId} personId={p.id} kind="photo" has={Boolean(p.photo_path)} />
               <AdminDocumentUpload registrationId={registrationId} personId={p.id} kind="id" has={Boolean(p.id_path)} />
             </div>
           )}
-          {editable && <EditPerson p={p} registrationId={registrationId} options={options} teams={teams} />}
+          {editable && !app && <EditPerson p={p} registrationId={registrationId} options={options} teams={teams} />}
         </div>
         {canDecide && p.status === "SUBMITTED" && <RejectPersonAction id={p.id} name={p.full_name} registrationId={registrationId} />}
       </div>
@@ -269,11 +277,21 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
   const missingPhotos = r.players.filter((p) => p.status === "SUBMITTED" && !p.photo_path).length;
   const open = ["SUBMITTED", "UNDER_REVIEW", "NEEDS_CORRECTION"].includes(r.status);
   const waiting = r.players.filter((p) => p.status === "SUBMITTED").length;
+  const app = r.window.application_mode === true;
+  const teamName = r.team?.name ?? r.proposed_team?.name ?? r.players[0]?.team?.name ?? "—";
+  const allTeams = options.windows.find((w) => w.id === r.window.id)?.teams ?? [];
+  const squadWarn =
+    app && r.window.max_squad && waiting > r.window.max_squad
+      ? `More players than the maximum squad (${r.window.max_squad}).`
+      : app && r.window.min_squad && waiting < r.window.min_squad
+        ? `Fewer players than the minimum squad (${r.window.min_squad}).`
+        : null;
+  const dupFlags = r.players.reduce((n, p) => n + (p.duplicates.length > 0 ? 1 : 0), 0);
   return (
     <>
       <PageTitle
         title={r.reference}
-        description={`${r.type === "TEAM_ROSTER" ? "Team roster" : "Individual player"} · ${r.competition.name} · ${r.season.name}`}
+        description={`${app ? `Competition application · ${teamName}` : r.type === "TEAM_ROSTER" ? "Team roster" : "Individual player"} · ${r.competition.name} · ${r.season.name}`}
         back={{ href: "/admin/registrations", label: "Registrations" }}
       />
       <p role="status" className="empty:hidden">
@@ -285,7 +303,38 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
         {r.status_reason && <span className="text-sm">— {r.status_reason}</span>}
         {r.source === "ADMIN" && <Badge tone="neutral">Entered by {r.created_by ?? "an administrator"}</Badge>}
       </div>
-      {missingPhotos > 0 && (
+      {app && r.proposed_team && (
+        <Card className="mb-4" title="New team (pending approval)" description="Not public. Approving creates it, or links the application to an existing team.">
+          <dl className="space-y-1 text-sm">
+            {(
+              [
+                ["Name", r.proposed_team.name],
+                ["Kind", r.proposed_team.kind],
+                ["Faculty", r.proposed_team.faculty ?? "—"],
+                ["Department", r.proposed_team.department ?? "—"],
+                ["Coach / manager", r.proposed_team.manager || "—"],
+              ] as [string, string][]
+            ).map(([k, v]) => (
+              <div key={k} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-2">
+                <dt className="text-ink-muted">{k}</dt>
+                <dd className="font-semibold break-words">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {r.proposed_team.similar.length > 0 && (
+            <p className="mt-3 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
+              ⚠ Similar existing team{r.proposed_team.similar.length > 1 ? "s" : ""}: {r.proposed_team.similar.map((t) => t.name).join(", ")}. Check this is not a
+              duplicate or impersonation; you can link to the existing team when approving.
+            </p>
+          )}
+        </Card>
+      )}
+      {app && (squadWarn || dupFlags > 0) && (
+        <p className="mb-4 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
+          {[squadWarn, dupFlags ? `${dupFlags} player${dupFlags === 1 ? " has" : "s have"} a possible duplicate (see the roster).` : null].filter(Boolean).join(" ")}
+        </p>
+      )}
+      {!app && missingPhotos > 0 && (
         <p className="mb-4 rounded-lg border border-line bg-subtle px-3 py-2 text-sm">
           {missingPhotos} entr{missingPhotos === 1 ? "y has" : "ies have"} no passport photo yet — attach one below if available. Student ID evidence is optional;
           screening staff can check the physical ID in person.
@@ -302,16 +351,32 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
       )}
       {open && (
         <Card className="mb-4" title="Decision" description={`${waiting} player${waiting === 1 ? "" : "s"} waiting. Every decision is recorded in the history and audit log.`}>
-          <ReviewActions id={r.id} status={r.status} reference={r.reference} accepting={waiting} />
+          {app ? (
+            <ApplicationActions
+              id={r.id}
+              status={r.status}
+              reference={r.reference}
+              teamName={teamName}
+              isNew={!r.team}
+              similar={r.proposed_team?.similar ?? []}
+              teams={allTeams}
+            />
+          ) : (
+            <ReviewActions id={r.id} status={r.status} reference={r.reference} accepting={waiting} />
+          )}
         </Card>
       )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card title={`${r.type === "TEAM_ROSTER" ? "Roster" : "Player"} · ${r.players.length}`} description="Documents open as private links that expire after 10 minutes. Student ID evidence is optional.">
+        <Card
+          title={`${r.type === "TEAM_ROSTER" ? "Roster" : "Player"} · ${r.players.length}`}
+          description={app ? "Matriculation numbers are private: never shown publicly." : "Documents open as private links that expire after 10 minutes. Student ID evidence is optional."}
+        >
           <ol className="divide-y divide-line">
             {r.players.map((p, i) => (
               <Person
                 key={p.id}
                 p={p}
+                app={app}
                 canDecide={open && r.type === "TEAM_ROSTER" && waiting > 1}
                 canEdit={open}
                 index={i + 1}
@@ -330,7 +395,8 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
                   ["Submitted by", r.submitter.name],
                   ["Phone", r.submitter.phone],
                   ["Email", r.submitter.email ?? "—"],
-                  ["Team", r.team?.name ?? r.players[0]?.team.name ?? "—"],
+                  ["Team", teamName],
+                  ...(app ? [["Rules accepted", r.rules ? `Version ${r.rules.version}` : "None published at submission"]] : []),
                   ["Window", r.window.title],
                   ["Submitted", formatWatDateTime(r.submitted_at)],
                   ["Last reviewed", r.reviewed_at ? `${formatWatDateTime(r.reviewed_at)}${r.reviewed_by ? ` by ${r.reviewed_by}` : ""}` : "—"],

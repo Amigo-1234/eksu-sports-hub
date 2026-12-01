@@ -642,6 +642,39 @@ exception
     raise exception 'Check the settings: squad limits 1–60 (minimum not above maximum), at least one team kind' using errcode = 'EK422';
 end $$;
 
+-- Admin read of a window's application settings + its competition's rule versions.
+create or replace function public.admin_window_application(p_window_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.require_admin();
+  return (select jsonb_build_object(
+    'id', w.id, 'application_mode', w.application_mode, 'eligible_kinds', to_jsonb(w.eligible_kinds),
+    'allow_new_teams', w.allow_new_teams, 'min_squad', w.min_squad, 'max_squad', w.max_squad,
+    'require_documents', w.require_documents, 'fee_note', w.fee_note, 'show_participants', w.show_participants,
+    'competition_id', w.competition_id,
+    'entries', (select count(*) from public.competition_entries e where e.competition_id = w.competition_id),
+    'approved', (select count(*) from public.registrations r where r.registration_window_id = w.id and r.status = 'APPROVED'),
+    'rules', coalesce((select jsonb_agg(jsonb_build_object('id', cr.id, 'version', cr.version, 'status', cr.status,
+        'body', cr.body, 'published_at', cr.published_at, 'updated_at', cr.updated_at) order by cr.version desc)
+      from public.competition_rules cr where cr.competition_id = w.competition_id), '[]'::jsonb))
+  from public.registration_windows w where w.id = p_window_id);
+end $$;
+
+-- Approved teams of a window (admin export): no matriculation numbers.
+create or replace function public.admin_approved_applications(p_window_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.require_admin();
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'reference', r.reference, 'team', t.name, 'kind', t.kind,
+      'representative', r.submitter_name, 'phone', r.submitter_phone, 'email', r.submitter_email,
+      'players', (select count(*) from public.registration_players rp where rp.registration_id = r.id and rp.status <> 'REJECTED'),
+      'captain', (select rp.full_name from public.registration_players rp where rp.registration_id = r.id and rp.is_captain limit 1),
+      'approved_at', r.reviewed_at) order by t.name)
+    from public.registrations r join public.teams t on t.id = r.team_id
+    where r.registration_window_id = p_window_id and r.status = 'APPROVED'), '[]'::jsonb);
+end $$;
+
 -- ── Grants ─────────────────────────────────────────────────────────────────
 revoke all on function private.window_phase(public.registration_windows), private.team_slug(text), private.team_code(text)
   from public, anon, authenticated;
@@ -653,3 +686,5 @@ revoke all on function public.service_submit_team_application(jsonb, text) from 
 grant execute on function public.service_submit_team_application(jsonb, text) to service_role;
 revoke all on function public.admin_approve_registration(uuid, uuid, text), public.admin_set_window_application(uuid, jsonb) from public, anon;
 grant execute on function public.admin_approve_registration(uuid, uuid, text), public.admin_set_window_application(uuid, jsonb) to authenticated;
+revoke all on function public.admin_window_application(uuid), public.admin_approved_applications(uuid) from public, anon;
+grant execute on function public.admin_window_application(uuid), public.admin_approved_applications(uuid) to authenticated;

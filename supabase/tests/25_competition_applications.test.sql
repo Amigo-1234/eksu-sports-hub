@@ -148,6 +148,13 @@ select is((select status::text from public.registrations where id = tests.id('a4
 select tests.login((select admin from u));
 select throws_ok(format('select public.admin_set_window_application(%L, %L)', tests.id('win'), '{"min_squad": 10, "max_squad": 5}'),
   'EK422', null, 'minimum above maximum refused');
+select is((public.admin_window_application(tests.id('win')) ->> 'application_mode')::boolean, true, 'admin reads application settings');
+select ok(jsonb_array_length(public.admin_window_application(tests.id('win')) -> 'rules') >= 1, 'admin sees rule versions');
+select is(jsonb_array_length(public.admin_approved_applications(tests.id('win'))), 2, 'two approved teams in the export');
+select ok(public.admin_approved_applications(tests.id('win'))::text !~ 'TST/', 'export has no matric numbers');
+select tests.login((select op from u));
+select throws_ok(format('select public.admin_window_application(%L)', tests.id('win')), 'EK403', null, 'non-admins cannot read settings');
+select throws_ok(format('select public.admin_approved_applications(%L)', tests.id('win')), 'EK403', null, 'non-admins cannot export');
 reset role;
 
 select * from finish();

@@ -111,6 +111,10 @@ export interface SafeStatus {
   submitted_at: string;
   players: number;
   name: string;
+  /** Team applications: the team is new and awaits approval. */
+  new_team?: boolean;
+  /** Only while NEEDS_CORRECTION: what the Sports Directorate asked to change. */
+  changes_requested?: string | null;
 }
 export type StatusState = { at: number; result?: SafeStatus; error?: string; reference?: string } | null;
 

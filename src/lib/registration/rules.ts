@@ -40,6 +40,7 @@ export type RegistrationStatus =
   | "UNDER_REVIEW"
   | "NEEDS_CORRECTION"
   | "ACCEPTED_FOR_SCREENING"
+  | "APPROVED"
   | "REJECTED"
   | "WITHDRAWN";
 export const REGISTRATION_STATUSES: RegistrationStatus[] = [
@@ -47,6 +48,7 @@ export const REGISTRATION_STATUSES: RegistrationStatus[] = [
   "UNDER_REVIEW",
   "NEEDS_CORRECTION",
   "ACCEPTED_FOR_SCREENING",
+  "APPROVED",
   "REJECTED",
   "WITHDRAWN",
 ];
@@ -54,8 +56,9 @@ export const STATUS_LABEL: Record<RegistrationStatus, string> = {
   DRAFT: "Draft",
   SUBMITTED: "Submitted",
   UNDER_REVIEW: "Under review",
-  NEEDS_CORRECTION: "Needs correction",
+  NEEDS_CORRECTION: "Changes requested",
   ACCEPTED_FOR_SCREENING: "Accepted for screening",
+  APPROVED: "Approved",
   REJECTED: "Rejected",
   WITHDRAWN: "Withdrawn",
 };

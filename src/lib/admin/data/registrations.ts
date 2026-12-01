@@ -103,11 +103,13 @@ export interface RegistrationPerson {
   level: string;
   phone: string | null;
   position: string;
-  status: "SUBMITTED" | "ACCEPTED_FOR_SCREENING" | "REJECTED" | "WITHDRAWN";
+  status: "SUBMITTED" | "ACCEPTED_FOR_SCREENING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
   status_reason: string | null;
   faculty: { id: string; name: string };
   department: { id: string; name: string } | null;
-  team: { id: string; name: string; short_name: string };
+  team: { id: string; name: string; short_name: string } | null;
+  shirt_number?: number | null;
+  captain?: boolean;
   photo_path: string | null;
   id_path: string | null;
   duplicates: Duplicate[];
@@ -131,10 +133,21 @@ export interface RegistrationDetail {
   reviewed_by: string | null;
   admin_notes: string;
   submitter: { name: string; phone: string; email: string | null };
-  window: { id: string; title: string; slug: string };
+  window: { id: string; title: string; slug: string; application_mode?: boolean; min_squad?: number | null; max_squad?: number | null };
   competition: { id: string; name: string; short_name: string };
   season: { id: string; name: string };
   team: { id: string; name: string; short_name: string } | null;
+  /** New team proposed by a competition application (until approved). */
+  proposed_team?: {
+    name: string;
+    kind: string;
+    faculty: string | null;
+    department: string | null;
+    manager?: string;
+    captain?: string;
+    similar: { id: string; name: string }[];
+  } | null;
+  rules?: { id: string; version: number; published_at: string } | null;
   players: RegistrationPerson[];
   history: { from: string | null; to: string; reason: string | null; at: string; player: string | null; by: string | null }[];
 }
@@ -176,4 +189,54 @@ export interface IntakeOptions {
 export async function getIntakeOptions(): Promise<IntakeOptions> {
   const { db } = await adminDb();
   return must(await db.rpc("admin_registration_intake_options"), "registration options") as IntakeOptions;
+}
+
+// ── Competition applications ──────────────────────────────────────────────────
+
+export interface RuleVersion {
+  id: string;
+  version: number;
+  status: "DRAFT" | "PUBLISHED";
+  body: string;
+  published_at: string | null;
+  updated_at: string;
+}
+export interface WindowApplication {
+  id: string;
+  application_mode: boolean;
+  eligible_kinds: ("FACULTY" | "DEPARTMENT" | "OTHER")[];
+  allow_new_teams: boolean;
+  min_squad: number | null;
+  max_squad: number | null;
+  require_documents: boolean;
+  fee_note: string;
+  show_participants: boolean;
+  competition_id: string;
+  entries: number;
+  approved: number;
+  rules: RuleVersion[];
+}
+
+/** Application settings of a window + every rules version of its competition (null on an older database). */
+export async function getWindowApplication(windowId: string): Promise<WindowApplication | null> {
+  const { db } = await adminDb();
+  const res = await db.rpc("admin_window_application", { p_window_id: windowId });
+  if (res.error) return null;
+  return (res.data as WindowApplication | null) ?? null;
+}
+
+export interface ApprovedApplication {
+  reference: string;
+  team: string;
+  kind: string;
+  representative: string;
+  phone: string;
+  email: string | null;
+  players: number;
+  captain: string | null;
+  approved_at: string | null;
+}
+export async function listApprovedApplications(windowId: string): Promise<ApprovedApplication[]> {
+  const { db } = await adminDb();
+  return (must(await db.rpc("admin_approved_applications", { p_window_id: windowId }), "approved teams") as ApprovedApplication[] | null) ?? [];
 }

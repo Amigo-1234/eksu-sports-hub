@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fromWatInput } from "../time";
 import type { ActionState } from "../types";
-import { adminAction, bool, check, id, Invalid, ok, oneOf, text } from "./util";
+import { adminAction, bool, check, id, Invalid, ok, oneOf, optionalId, text } from "./util";
 
 /*
  * Registration windows and the review of submitted registrations. Every
@@ -106,6 +106,89 @@ export async function acceptRegistration(_: ActionState, fd: FormData): Promise<
     return done(`Accepted for screening: ${parts.join(", ")}. Nobody is cleared until screened.`);
   });
   return backToDetail(fd, res);
+}
+
+/**
+ * Approve a competition application: links (or creates) the team, enters it in
+ * the competition and registers the squad, in one transaction. No fixture or
+ * table is touched.
+ */
+export async function approveApplication(_: ActionState, fd: FormData): Promise<ActionState> {
+  const res = await adminAction(async ({ db }) => {
+    const r = check(
+      await db.rpc("admin_approve_registration", {
+        p_registration_id: id(fd, "registration_id", "Registration"),
+        p_link_team_id: optionalId(fd, "link_team_id"),
+        p_notes: text(fd, "notes", { label: "Notes", max: 1000 }) || null,
+      }),
+    ) as { team_created: boolean; players_added: number; players_already_in_squad: number };
+    const kept = r.players_already_in_squad ? `, ${r.players_already_in_squad} already in the squad` : "";
+    return done(`Approved${r.team_created ? ": new team created" : ""}. ${r.players_added} player${r.players_added === 1 ? "" : "s"} added to the squad${kept}. No fixtures changed.`);
+  });
+  return backToDetail(fd, res);
+}
+
+const KINDS = ["FACULTY", "DEPARTMENT", "OTHER"] as const;
+const squadLimit = (fd: FormData, key: string, label: string) => {
+  const raw = String(fd.get(key) ?? "").trim();
+  if (!raw) return "";
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 60) throw new Invalid(`${label} must be a whole number from 1 to 60.`);
+  return String(n);
+};
+
+export async function saveWindowApplication(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const kinds = KINDS.filter((k) => bool(fd, `kind_${k}`));
+    if (kinds.length === 0) throw new Invalid("Choose at least one kind of team that can enter.");
+    check(
+      await db.rpc("admin_set_window_application", {
+        p_window_id: id(fd, "window_id", "Window"),
+        p: {
+          application_mode: bool(fd, "application_mode"),
+          eligible_kinds: kinds,
+          allow_new_teams: bool(fd, "allow_new_teams"),
+          min_squad: squadLimit(fd, "min_squad", "Minimum squad"),
+          max_squad: squadLimit(fd, "max_squad", "Maximum squad"),
+          show_participants: bool(fd, "show_participants"),
+          fee_note: text(fd, "fee_note", { label: "Fee note", max: 500 }),
+        },
+      }),
+    );
+    return done("Application settings saved.");
+  });
+}
+
+/** Rules: a draft is edited freely; publishing freezes that version (applicants accept a specific version). */
+export async function saveRulesDraft(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const competition = id(fd, "competition_id", "Competition");
+    const body = text(fd, "body", { label: "Rules", required: true, max: 30000 });
+    const draftId = optionalId(fd, "rules_id");
+    if (draftId) {
+      check(await db.from("competition_rules").update({ body }).eq("id", draftId).eq("status", "DRAFT").select("id").single());
+    } else {
+      const latest = check(await db.from("competition_rules").select("version").eq("competition_id", competition).order("version", { ascending: false }).limit(1));
+      const version = ((latest as { version: number }[])[0]?.version ?? 0) + 1;
+      check(await db.from("competition_rules").insert({ competition_id: competition, version, body }).select("id").single());
+    }
+    return done("Rules draft saved. It is not public until you publish it.");
+  });
+}
+
+export async function publishRules(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    check(
+      await db
+        .from("competition_rules")
+        .update({ status: "PUBLISHED", published_at: new Date().toISOString() })
+        .eq("id", id(fd, "rules_id", "Rules"))
+        .eq("status", "DRAFT")
+        .select("id")
+        .single(),
+    );
+    return done("Rules published. New applicants must accept this version.");
+  });
 }
 
 export async function rejectRegistrationPlayer(_: ActionState, fd: FormData): Promise<ActionState> {

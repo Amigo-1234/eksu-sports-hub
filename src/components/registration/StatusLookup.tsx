@@ -8,13 +8,15 @@ import { inputCls } from "./PersonFields";
 const EXPLAIN: Partial<Record<RegistrationStatus, string>> = {
   SUBMITTED: "Received. The Sports Directorate has not reviewed it yet.",
   UNDER_REVIEW: "The Sports Directorate is reviewing this registration.",
-  NEEDS_CORRECTION: "Something needs to be corrected. The Sports Directorate will contact you, or contact them directly.",
+  NEEDS_CORRECTION: "The Sports Directorate has asked for changes. They will contact you, or contact them directly.",
   ACCEPTED_FOR_SCREENING: "Registration accepted. Eligibility screening is still in progress.",
+  APPROVED: "Approved. Your team is entered in the competition. Fixtures will be published by the Sports Directorate.",
   REJECTED: "This registration was not accepted. Contact the Sports Directorate for more information.",
   WITHDRAWN: "This registration was withdrawn.",
 };
 const TONE: Partial<Record<RegistrationStatus, string>> = {
   ACCEPTED_FOR_SCREENING: "border-win/40 bg-win/10 text-win",
+  APPROVED: "border-win/40 bg-win/10 text-win",
   NEEDS_CORRECTION: "border-warn/40 bg-warn-soft text-warn",
   REJECTED: "border-loss/40 bg-live-soft text-loss",
 };
@@ -69,12 +71,18 @@ export function StatusLookup() {
             {STATUS_LABEL[status] ?? status}
           </h2>
           <p className="mt-2 text-sm">{EXPLAIN[status]}</p>
+          {status === "NEEDS_CORRECTION" && r.changes_requested && (
+            <div className="mt-3 rounded-lg border border-warn/40 bg-warn-soft p-3 text-sm">
+              <p className="font-bold">Changes requested</p>
+              <p className="mt-1 whitespace-pre-line">{r.changes_requested}</p>
+            </div>
+          )}
           <dl className="mt-3 divide-y divide-line text-sm">
             {(
               [
                 ["Name", r.name],
                 ["Competition", `${r.competition} · ${r.season}`],
-                ["Team", r.team ?? "—"],
+                ["Team", r.team ? `${r.team}${r.new_team && status !== "APPROVED" ? " (new team, pending approval)" : ""}` : "—"],
                 ["Type", r.type === "TEAM_ROSTER" ? `Team roster · ${r.players} player${r.players === 1 ? "" : "s"}` : "Individual player"],
                 ["Submitted", new Date(r.submitted_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })],
               ] as [string, string][]
@@ -85,7 +93,7 @@ export function StatusLookup() {
               </div>
             ))}
           </dl>
-          {status !== "ACCEPTED_FOR_SCREENING" && status !== "REJECTED" && (
+          {r.type === "PLAYER_SELF" && status !== "ACCEPTED_FOR_SCREENING" && status !== "REJECTED" && (
             <p className="mt-3 text-xs text-ink-muted">Registering does not make anyone eligible: every player must be screened and cleared by the Sports Directorate.</p>
           )}
         </section>
