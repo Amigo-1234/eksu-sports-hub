@@ -67,7 +67,42 @@ export async function generateMetadata({ params }: PageProps<"/matches/[id]">): 
   };
 }
 
+/** "2026-12-03T10:00:00+01:00": an ISO time in Africa/Lagos (WAT, UTC+1, no daylight saving). */
+function watIso(iso: string): string {
+  const d = new Date(Date.parse(iso) + 3_600_000);
+  return `${d.toISOString().slice(0, 19)}+01:00`;
+}
+
+/**
+ * Postal address of a venue, from facts we can stand behind: EKSU venues are
+ * on the Ekiti State University campus in Ado-Ekiti; otherwise only a state
+ * named in the venue itself ("Legacy Stadium, Lagos State"). Null: unknown.
+ */
+function venueAddress(name: string): Record<string, string> | null {
+  if (/\b(eksu|ekiti state university)\b/i.test(name)) {
+    return { "@type": "PostalAddress", streetAddress: "Ekiti State University", addressLocality: "Ado-Ekiti", addressRegion: "Ekiti State", addressCountry: "NG" };
+  }
+  const state = name.match(/([A-Z][A-Za-z-]+(?: [A-Z][A-Za-z-]+)?) State\b/);
+  return state ? { "@type": "PostalAddress", addressRegion: `${state[1]} State`, addressCountry: "NG" } : null;
+}
+
+/**
+ * Google Event markup for a match — only when the essentials are verified:
+ * a real kick-off time and a confirmed venue with a known address. Matches
+ * with a venue still "to be confirmed" get breadcrumbs only (the page stays
+ * indexable). Nothing is invented: no ticket offers (matches are free), no
+ * organiser we cannot verify, end time only once the match has finished.
+ */
 function matchLd(m: MatchDetail, now: number) {
+  const crumbs = breadcrumbLd([
+    { name: "Home", path: "/" },
+    { name: m.competition.name, path: `/competitions/${m.competition.id}` },
+    { name: `${m.homeTeam.name} v ${m.awayTeam.name}`, path: `/matches/${m.id}` },
+  ]);
+  const venue = venueName(m);
+  const address = venue ? venueAddress(venue) : null;
+  // Abandoned: schema.org has no truthful status for it (neither scheduled nor cancelled).
+  if (!venue || !address || m.status === "ABANDONED" || !Number.isFinite(Date.parse(m.kickoffAt))) return [crumbs];
   const status = m.status === "POSTPONED" ? "EventPostponed" : m.status === "CANCELLED" ? "EventCancelled" : "EventScheduled";
   const team = (t: Team) => ({ "@type": "SportsTeam", name: t.name, url: absoluteUrl(teamPath(t)) });
   return [
@@ -76,26 +111,19 @@ function matchLd(m: MatchDetail, now: number) {
       name: `${m.homeTeam.name} v ${m.awayTeam.name}`,
       description: matchSummary(m, now),
       sport: "Football",
-      startDate: m.kickoffAt,
+      startDate: watIso(m.kickoffAt),
+      // End time only as recorded at the final whistle, and only if it is after kick-off.
+      ...(m.status === "FULL_TIME" && m.finishedAt && Date.parse(m.finishedAt) > Date.parse(m.kickoffAt) ? { endDate: watIso(m.finishedAt) } : {}),
       eventStatus: `https://schema.org/${status}`,
       eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
       url: absoluteUrl(`/matches/${m.id}`),
       image: absoluteUrl(`/matches/${m.id}/card?format=wide`),
-      location: {
-        "@type": "Place",
-        name: venueName(m) ?? "Ekiti State University",
-        address: { "@type": "PostalAddress", addressLocality: "Ado-Ekiti", addressRegion: "Ekiti State", addressCountry: "NG" },
-      },
+      location: { "@type": "Place", name: venue, address },
       homeTeam: team(m.homeTeam),
       awayTeam: team(m.awayTeam),
-      organizer: { "@type": "Organization", name: "Ekiti State University Sports Directorate" },
-      superEvent: { "@type": "SportsEvent", name: m.competition.name, url: absoluteUrl(`/competitions/${m.competition.id}`) },
+      performer: [team(m.homeTeam), team(m.awayTeam)],
     },
-    breadcrumbLd([
-      { name: "Home", path: "/" },
-      { name: m.competition.name, path: `/competitions/${m.competition.id}` },
-      { name: `${m.homeTeam.name} v ${m.awayTeam.name}`, path: `/matches/${m.id}` },
-    ]),
+    crumbs,
   ];
 }
 

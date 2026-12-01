@@ -240,6 +240,8 @@ export interface MatchDetail extends MatchSummary {
   stats?: MatchStats | null;
   /** Match officials entered by the organisers (referee, assistants…). */
   officials?: MatchOfficial[];
+  /** When the final whistle was recorded (real data only). */
+  finishedAt?: string | null;
 }
 
 export interface MatchOfficial {

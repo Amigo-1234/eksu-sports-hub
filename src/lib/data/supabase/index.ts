@@ -251,6 +251,7 @@ export const supabaseDataSource: SportsDataSource = {
       isDemo: Boolean(f.match?.is_demo),
       stats: toStats(f.stats, summary.homeTeamId, summary.awayTeamId),
       officials: toOfficials(f.match?.officials),
+      finishedAt: f.match?.finished_at ?? m.finished_at ?? null,
     };
     return detail;
   },
