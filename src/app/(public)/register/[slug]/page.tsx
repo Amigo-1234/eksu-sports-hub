@@ -6,16 +6,23 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { publicRegistrationEnabled } from "@/lib/registration/flag";
 import { getOpenWindow } from "@/lib/registration/public";
+import { getApplicationWindow } from "@/lib/registration/applications";
+import { ApplicationOverview } from "./ApplicationOverview";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/register/[slug]">): Promise<Metadata> {
+  const app = await getApplicationWindow((await params).slug);
+  if (app) return { title: `Register · ${app.competition.short_name || app.competition.name}`, description: `Team registration for ${app.competition.name} (${app.season.name}).` };
   if (!publicRegistrationEnabled()) return { title: "Registration · Coming soon" };
   const w = await getOpenWindow((await params).slug);
   return { title: w ? `Register · ${w.competition.short_name}` : "Register" };
 }
 
 export default async function WindowPage({ params }: PageProps<"/register/[slug]">) {
+  // Competition applications are controlled by the window status alone (DRAFT stays private).
+  const app = await getApplicationWindow((await params).slug);
+  if (app) return <ApplicationOverview w={app} />;
   // Old/shared links never 404: Coming soon while public registration is off,
   // back to the list when this window is not (or no longer) open.
   if (!publicRegistrationEnabled()) return <RegistrationComingSoon />;

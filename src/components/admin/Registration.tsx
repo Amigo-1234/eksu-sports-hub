@@ -1,9 +1,9 @@
-import { acceptRegistration, rejectRegistrationPlayer, reviewRegistration } from "@/lib/admin/actions/registrations";
+import { acceptRegistration, approveApplication, rejectRegistrationPlayer, reviewRegistration } from "@/lib/admin/actions/registrations";
 import type { RegistrationWindow, WindowStatus } from "@/lib/admin/data/registrations";
 import { toWatInput } from "@/lib/admin/time";
 import { STATUS_LABEL, type RegistrationStatus } from "@/lib/registration/rules";
 import { ConfirmAction } from "./ConfirmAction";
-import { Badge, btn, Check, Field, inputCls } from "./ui";
+import { Badge, btn, Check, Field, inputCls, selectCls } from "./ui";
 
 const TONE: Record<RegistrationStatus, "neutral" | "warn" | "ok" | "bad" | "brand" | "muted"> = {
   DRAFT: "muted",
@@ -11,6 +11,7 @@ const TONE: Record<RegistrationStatus, "neutral" | "warn" | "ok" | "bad" | "bran
   UNDER_REVIEW: "neutral",
   NEEDS_CORRECTION: "warn",
   ACCEPTED_FOR_SCREENING: "ok",
+  APPROVED: "ok",
   REJECTED: "bad",
   WITHDRAWN: "muted",
 };
@@ -117,6 +118,113 @@ export function ReviewActions({ id, status, reference, accepting }: { id: string
         body="Every player still waiting in this registration is rejected. No player record is created."
         reason={{ label: "Reason (required, private)", required: true, placeholder: "e.g. Not registered students of EKSU" }}
         confirmLabel="Reject registration"
+      />
+    </div>
+  );
+}
+
+/** Decisions for a competition team application: APPROVE / REQUEST CHANGES / REJECT. */
+export function ApplicationActions({
+  id,
+  status,
+  reference,
+  teamName,
+  isNew,
+  similar,
+  teams,
+}: {
+  id: string;
+  status: RegistrationStatus;
+  reference: string;
+  teamName: string;
+  isNew: boolean;
+  similar: { id: string; name: string }[];
+  teams: { id: string; name: string }[];
+}) {
+  if (!["SUBMITTED", "UNDER_REVIEW", "NEEDS_CORRECTION"].includes(status)) return null;
+  const hidden = (s?: string) => ({ registration_id: id, ...(s ? { status: s } : {}) });
+  const others = teams.filter((t) => !similar.some((x) => x.id === t.id));
+  return (
+    <div className="flex flex-wrap gap-2">
+      <ConfirmAction
+        action={approveApplication}
+        hidden={hidden()}
+        trigger="Approve"
+        triggerClass={btn.primary}
+        tone="primary"
+        title={`Approve ${teamName}?`}
+        body={
+          <>
+            In one step: {isNew ? "the team is created (or linked below), " : ""}entered in the competition and its squad registered. Fixtures and tables are not
+            changed. A jersey clash with the team&apos;s existing squad stops the approval with nothing changed.
+          </>
+        }
+        confirmLabel="Approve"
+      >
+        {isNew && (
+          <label className="block">
+            <span className="mb-1 block text-sm font-bold">Team</span>
+            <select name="link_team_id" defaultValue="" className={selectCls}>
+              <option value="">Create new team “{teamName}”</option>
+              {similar.length > 0 && (
+                <optgroup label="Similar existing teams">
+                  {similar.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Link to {t.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {others.length > 0 && (
+                <optgroup label="Other teams">
+                  {others.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Link to {t.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
+        )}
+        <label className="block">
+          <span className="mb-1 block text-sm font-bold">Notes (optional, private)</span>
+          <textarea name="notes" rows={2} maxLength={1000} className={`${inputCls} h-auto py-2`} />
+        </label>
+      </ConfirmAction>
+      {status !== "UNDER_REVIEW" && (
+        <ConfirmAction
+          action={reviewRegistration}
+          hidden={hidden("UNDER_REVIEW")}
+          trigger="Mark under review"
+          triggerClass={btn.secondary}
+          tone="primary"
+          title="Mark as under review?"
+          body="Shows the applicant that the Sports Directorate is reviewing the application."
+          confirmLabel="Mark under review"
+        />
+      )}
+      {status !== "NEEDS_CORRECTION" && (
+        <ConfirmAction
+          action={reviewRegistration}
+          hidden={hidden("NEEDS_CORRECTION")}
+          trigger="Request changes"
+          triggerClass={btn.secondary}
+          title="Request changes?"
+          body="The applicant sees “Changes requested” and the message below when they check their status. Write it for them."
+          reason={{ label: "Message to the applicant (required, shown to them)", required: true, placeholder: "e.g. Jersey 7 is listed twice; please send a corrected squad" }}
+          confirmLabel="Request changes"
+        />
+      )}
+      <ConfirmAction
+        action={reviewRegistration}
+        hidden={hidden("REJECTED")}
+        trigger="Reject"
+        triggerClass={btn.secondary}
+        title={`Reject ${reference}?`}
+        body="The application is closed. No team, entry or squad is created. The applicant only sees “Rejected”."
+        reason={{ label: "Reason (required, private)", required: true }}
+        confirmLabel="Reject application"
       />
     </div>
   );

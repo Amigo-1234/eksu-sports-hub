@@ -6,14 +6,16 @@ import { ConfirmAction } from "@/components/admin/ConfirmAction";
 import { WindowBadge, WindowFields } from "@/components/admin/Registration";
 import { btn, Card, PageTitle } from "@/components/admin/ui";
 import { setRegistrationWindowStatus, updateRegistrationWindow } from "@/lib/admin/actions/registrations";
-import { listRegistrationWindows } from "@/lib/admin/data/registrations";
+import { getWindowApplication, listRegistrationWindows } from "@/lib/admin/data/registrations";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { ApplicationSettings, RulesEditor } from "./ApplicationSettings";
 
 export const metadata: Metadata = { title: "Registration window" };
 
 export default async function RegistrationWindowPage({ params, searchParams }: PageProps<"/admin/registrations/windows/[id]">) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const w = (await listRegistrationWindows()).find((x) => x.id === id);
+  const [windows, app] = await Promise.all([listRegistrationWindows(), /^[0-9a-f-]{36}$/i.test(id) ? getWindowApplication(id) : null]);
+  const w = windows.find((x) => x.id === id);
   if (!w) notFound();
   const total = Object.values(w.counts).reduce((a, b) => a + (b ?? 0), 0);
   const status = (s: "OPEN" | "CLOSED" | "ARCHIVED") => ({ window_id: w.id, status: s });
@@ -75,7 +77,11 @@ export default async function RegistrationWindowPage({ params, searchParams }: P
                 triggerClass={btn.primary}
                 tone="primary"
                 title="Open registration?"
-                body={`The public can register for ${w.competition.name} at /register/${w.slug} between the window's dates.`}
+                body={
+                  app?.application_mode
+                    ? `Teams can apply for ${w.competition.name} at /register/${w.slug}/apply between the window's dates, and the competition is listed on /register.`
+                    : `The public can register for ${w.competition.name} at /register/${w.slug} between the window's dates.`
+                }
                 confirmLabel="Open"
               />
             )}
@@ -104,6 +110,12 @@ export default async function RegistrationWindowPage({ params, searchParams }: P
           </div>
         </Card>
       </div>
+      {app && w.status !== "ARCHIVED" && (
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <ApplicationSettings windowId={w.id} a={app} />
+          <RulesEditor a={app} />
+        </div>
+      )}
     </>
   );
 }
