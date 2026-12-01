@@ -8,7 +8,7 @@ import { listStaff } from "./staff";
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
 
 export interface Warning {
-  kind: "no-primary" | "setup" | "squad";
+  kind: "no-primary" | "setup" | "squad" | "no-result" | "scorer";
   severity: "high" | "medium";
   title: string;
   detail: string;
@@ -29,6 +29,20 @@ export interface Dashboard {
   live: LiveMatch[];
   todayMatches: MatchRow[];
   warnings: Warning[];
+  readiness: Readiness[];
+}
+
+/** Pre-match checklist for one upcoming match (next 7 days). */
+export interface Readiness {
+  id: string;
+  label: string;
+  competition: string;
+  scheduledAt: string;
+  operator: boolean;
+  homeLineup: boolean;
+  awayLineup: boolean;
+  venue: boolean;
+  officials: boolean;
 }
 
 const SOON_MS = 3 * 60 * 60 * 1000; // warn about kick-offs in the next 3 hours
@@ -112,7 +126,85 @@ export async function getDashboard(): Promise<Dashboard> {
     }
   }
 
+  // Extra checks are best-effort: a failure here must never take the dashboard down.
+  let readiness: Readiness[] = [];
+  try {
+    // Past fixtures still "scheduled": the result was never entered (grouped, oldest first).
+    const stale = must(await db
+          .from("matches")
+          .select("id, scheduled_at, home:home_team_id(short_name), away:away_team_id(short_name)")
+          .eq("status", "SCHEDULED")
+          .eq("is_demo", false)
+          .lt("scheduled_at", new Date(now - SOON_MS).toISOString())
+          .order("scheduled_at", { ascending: true })
+          .limit(200), "past fixtures") as any[];
+    if (stale.length > 0) {
+      warnings.push({
+        kind: "no-result",
+        severity: "high",
+        title: `${stale.length} past fixture${stale.length === 1 ? " has" : "s have"} no result`,
+        detail: `${stale.slice(0, 3).map((m) => `${m.home?.short_name} v ${m.away?.short_name}`).join(", ")}${stale.length > 3 ? "…" : ""}. Enter the result, or mark them postponed / cancelled. Team records and Google need it.`,
+        href: `/admin/matches/${stale[0].id}`,
+      });
+    }
+
+    // Goals recorded without a scorer (live and finished matches).
+    const unnamed = (must(await db
+      .from("match_events")
+      .select("match_id, match:matches!inner(status, is_demo, home:home_team_id(short_name), away:away_team_id(short_name))")
+      .in("type", ["GOAL", "PENALTY_GOAL", "OWN_GOAL"])
+      .is("player_id", null)
+      .is("voided_at", null)
+      .is("demo_player_id", null)
+      .limit(500), "unnamed scorers") as any[]).filter((e) => e.match && !e.match.is_demo);
+    const byMatch = new Map<string, { n: number; label: string }>();
+    for (const e of unnamed) {
+      const cur = byMatch.get(e.match_id) ?? { n: 0, label: `${e.match.home?.short_name} v ${e.match.away?.short_name}` };
+      cur.n++;
+      byMatch.set(e.match_id, cur);
+    }
+    for (const [matchId, v] of byMatch) {
+      warnings.push({
+        kind: "scorer",
+        severity: "medium",
+        title: `${v.label}: ${v.n} goal${v.n === 1 ? "" : "s"} without a scorer`,
+        detail: "Name the scorer on the match page (Events → Name the player). Goal counts are already right.",
+        href: `/admin/matches/${matchId}#events`,
+      });
+    }
+
+    // Readiness for the next 7 days.
+    const weekAhead = upcomingScheduled.filter((m) => Date.parse(m.scheduled_at) <= now + 7 * 864e5).slice(0, 40);
+    const ids = weekAhead.map((m) => m.id);
+    const [lineups, extra] = ids.length
+      ? await Promise.all([
+          db.from("match_lineups").select("match_id, team_id, status").in("match_id", ids).eq("status", "CONFIRMED"),
+          db.from("matches").select("id, home_team_id, away_team_id, officials, lineup_override_at, venue:venue_id(name)").in("id", ids),
+        ])
+      : [{ data: [], error: null }, { data: [], error: null }];
+    const confirmed = new Set(((must(lineups as any, "line-ups") as any[]) ?? []).map((l) => `${l.match_id}:${l.team_id}`));
+    const info = new Map(((must(extra as any, "fixtures") as any[]) ?? []).map((x) => [x.id, x]));
+    readiness = weekAhead.map((m) => {
+      const x = info.get(m.id) ?? {};
+      const venueName = x.venue?.name ?? "";
+      return {
+        id: m.id,
+        label: `${m.home.short_name} v ${m.away.short_name}`,
+        competition: m.competition.short_name,
+        scheduledAt: m.scheduled_at,
+        operator: m.assignments.some((a) => a.role === "PRIMARY"),
+        homeLineup: confirmed.has(`${m.id}:${x.home_team_id}`) || !!x.lineup_override_at,
+        awayLineup: confirmed.has(`${m.id}:${x.away_team_id}`) || !!x.lineup_override_at,
+        venue: !!venueName && !/to be confirmed|\btbc\b|\btba\b/i.test(venueName),
+        officials: Array.isArray(x.officials) && x.officials.length > 0,
+      };
+    });
+  } catch (e) {
+    console.error("[dashboard] extra checks unavailable:", e instanceof Error ? e.message : e);
+  }
+
   return {
+    readiness,
     counts: {
       live: live.length,
       today: todayMatches.rows.length,

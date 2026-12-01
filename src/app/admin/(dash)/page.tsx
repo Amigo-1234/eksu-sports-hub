@@ -4,7 +4,7 @@ import { LiveMatchCard } from "@/components/admin/LiveMatchCard";
 import { MatchTable } from "@/components/admin/MatchTable";
 import { Badge, btn, Card, Empty, PageTitle } from "@/components/admin/ui";
 import { getDashboard } from "@/lib/admin/data/dashboard";
-import { serverNow } from "@/lib/admin/time";
+import { formatWatDateTime, serverNow } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -60,6 +60,48 @@ export default async function AdminDashboard() {
                   <LiveMatchCard key={m.match.id} m={m} now={now} />
                 ))}
               </div>
+            )}
+          </Card>
+          <Card title="Match readiness" description="Next 7 days. Green: done. Tap a match to fix what is missing.">
+            {d.readiness.length === 0 ? (
+              <Empty title="No matches in the next 7 days" />
+            ) : (
+              <ul className="divide-y divide-line">
+                {d.readiness.map((r) => {
+                  const checks: [string, boolean][] = [
+                    ["Operator", r.operator],
+                    ["Home line-up", r.homeLineup],
+                    ["Away line-up", r.awayLineup],
+                    ["Venue", r.venue],
+                    ["Officials", r.officials],
+                  ];
+                  const done = checks.filter(([, ok]) => ok).length;
+                  return (
+                    <li key={r.id}>
+                      <Link href={`/admin/matches/${r.id}`} className="block py-2.5 hover:bg-subtle">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="min-w-0 truncate text-sm font-bold">{r.label}</p>
+                          <span className={`shrink-0 text-xs font-bold tabular-nums ${done === checks.length ? "text-win" : "text-ink-muted"}`}>
+                            {done}/{checks.length} ready
+                          </span>
+                        </div>
+                        <p className="text-xs text-ink-muted">
+                          {r.competition} · {formatWatDateTime(r.scheduledAt)}
+                        </p>
+                        <ul className="mt-1.5 flex flex-wrap gap-1" aria-label="Checklist">
+                          {checks.map(([label, ok]) => (
+                            <li key={label}>
+                              <Badge tone={ok ? "ok" : "muted"}>
+                                {ok ? "✓" : "✗"} {label}
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </Card>
           <Card title="Today's fixtures" actions={<Link href="/admin/matches?when=today" className={btn.ghost}>All fixtures →</Link>}>
