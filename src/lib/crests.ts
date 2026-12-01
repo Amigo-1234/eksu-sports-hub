@@ -1,5 +1,6 @@
 /** Official club crests supplied by the teams, keyed by team id (files in /public/crests). */
 export const CRESTS: Record<string, string> = {
+  "8ea17ace-b6e7-4062-871b-c34a656d466b": "/crests/cem-fc.png", // CEM FC (200L)
   "d6dcf7f9-a862-44d7-8e1c-17c310d2e55f": "/crests/levator-fc.png", // Levator FC
   "aba0ecc7-985c-438e-a096-31efd54b2839": "/crests/gev-fc.png", // Grace Ebun Villa FC (GEV FC)
   "ad5919a6-4531-49cd-8513-ab4a75826a54": "/crests/eksu-galacticos-fc-2.png", // EKSU Galacticos FC
