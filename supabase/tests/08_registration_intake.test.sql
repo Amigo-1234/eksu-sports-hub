@@ -187,7 +187,7 @@ set local role service_role;
 select is(public.service_registration_status(tests.ref(tests.id('r1')), '0800 000 0001', null) ->> 'status', 'SUBMITTED',
   'status lookup with reference + submitter phone');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.service_registration_status(lower(tests.ref(tests.id('r1'))), '+2348000000001', null)) k),
-  array['competition', 'name', 'players', 'reference', 'season', 'status', 'submitted_at', 'team', 'type'],
+  array['changes_requested', 'competition', 'name', 'new_team', 'players', 'reference', 'season', 'status', 'submitted_at', 'team', 'type'],
   'status lookup returns only the safe fields');
 select ok(public.service_registration_status(tests.ref(tests.id('r1')), '08000000001', null)::text !~* '(TST/26|\.pdf|\.jpg|notes|reason)',
   'no matric number, document, note or reason in the status answer');
