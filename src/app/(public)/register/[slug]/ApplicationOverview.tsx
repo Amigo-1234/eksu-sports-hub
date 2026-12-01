@@ -27,6 +27,10 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
     <>
       <PageHeader title={competitionTitle(w.competition)} subtitle={`${w.season.name} · ${isFacultyOnly(w) ? "Faculty team registration" : "Team registration"}`} />
       <div className="space-y-4">
+        {/vc cup/i.test(w.competition.short_name) && (
+          // eslint-disable-next-line @next/next/no-img-element -- static poster
+          <img src="/vc-cup-poster.jpg" alt="VC Cup: EKSU Inter-Faculty Football Championship poster (Students' Union, EKSU)" width={1000} height={1333} className="mx-auto h-auto w-full max-w-md rounded-card" />
+        )}
         <div className={`rounded-card border px-4 py-3 text-sm ${notice.tone}`}>
           <p className="font-bold">{notice.text}</p>
           {w.phase === "soon" && (

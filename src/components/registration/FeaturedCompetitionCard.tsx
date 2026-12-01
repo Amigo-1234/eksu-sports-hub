@@ -13,6 +13,10 @@ export function FeaturedCompetitionCard({ w, now }: { w: PortalWindow; now: numb
   return (
     <li className="overflow-hidden rounded-card bg-brand-800 text-white shadow-sm">
       <div className="h-1.5 bg-accent-500" aria-hidden="true" />
+      {/vc cup/i.test(w.competition.short_name) && (
+        // eslint-disable-next-line @next/next/no-img-element -- static poster
+        <img src="/vc-cup-poster.jpg" alt="VC Cup: EKSU Inter-Faculty Football Championship poster (Students' Union, EKSU)" width={1000} height={1333} className="h-auto w-full" />
+      )}
       <div className="relative p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs font-bold tracking-[0.18em] text-accent-400 uppercase">
