@@ -36,7 +36,7 @@ function EditPerson({ p, registrationId, options, teams }: { p: RegistrationPers
         {f(
           "faculty_id",
           "Faculty",
-          <select name="faculty_id" defaultValue={p.faculty.id} className={selectCls}>
+          <select name="faculty_id" defaultValue={p.faculty.id ?? ""} className={selectCls}>
             {options.faculties.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -315,7 +315,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
               [
                 ["Name", r.proposed_team.name],
                 ["Kind", r.proposed_team.kind],
-                ["Faculty", r.proposed_team.faculty ?? "—"],
+                ["Faculty", r.proposed_team.faculty ? `${r.proposed_team.faculty}${r.proposed_team.faculty_typed ? " (typed by the applicant: not on the faculty list)" : ""}` : "—"],
                 ["Department", r.proposed_team.department ?? "—"],
                 ["Coach / manager", r.proposed_team.manager || "—"],
               ] as [string, string][]
@@ -326,6 +326,15 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
               </div>
             ))}
           </dl>
+          {r.proposed_team.faculty_typed && (
+            <p className="mt-3 rounded-lg border border-line bg-subtle px-3 py-2 text-sm">
+              This faculty was typed by the applicant. If it is a real EKSU faculty, add it under{" "}
+              <Link href="/admin/faculties" className="font-semibold underline">
+                Faculties
+              </Link>
+              . Approving still works; the new team is created without a faculty link until it is set.
+            </p>
+          )}
           {r.proposed_team.similar.length > 0 && (
             <p className="mt-3 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
               ⚠ Similar existing team{r.proposed_team.similar.length > 1 ? "s" : ""}: {r.proposed_team.similar.map((t) => t.name).join(", ")}. Check this is not a

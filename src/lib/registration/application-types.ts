@@ -77,7 +77,7 @@ export interface ApplicationInput {
   id: string;
   window_id: string;
   team_id: string | null;
-  new_team: { name: string; kind: TeamKind; faculty_id: string; department_id: string; manager: string; captain: string } | null;
+  new_team: { name: string; kind: TeamKind; faculty_id: string; faculty_name?: string; department_id: string; manager: string; captain: string } | null;
   rules_id: string | null;
   accept_rules: boolean;
   submitter: { name: string; phone: string; email: string };

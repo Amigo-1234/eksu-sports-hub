@@ -31,6 +31,7 @@ export async function submitTeamApplication(input: ApplicationInput): Promise<Ap
             name: str(input.new_team.name, 60),
             kind,
             faculty_id: id(input.new_team.faculty_id),
+            faculty_name: str(input.new_team.faculty_name, 80),
             department_id: id(input.new_team.department_id),
             manager: str(input.new_team.manager, 80),
             captain: str(input.new_team.captain, 80),
