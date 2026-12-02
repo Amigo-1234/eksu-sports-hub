@@ -129,12 +129,43 @@ const GAL3 = "/news/2026-11-28-galacticos-f8-three-up";
 const GALFT = "/news/2026-11-28-galacticos-f8-full-time";
 const DFDERBY = "/news/2026-11-29-downfall-dm-greeners-derby";
 const GALTR = "/news/2026-12-02-galacticos-training";
+const GALTM = "/news/2026-12-02-galacticos-training-match";
 
 export const STORIES: Story[] = [
   {
-    id: "eksu-galacticos-back-in-training-ahead-of-telu-fc",
+    id: "eksu-galacticos-training-match-battle-for-places",
     published: true,
     featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-02T19:15:00+01:00",
+    headline: "Bibs on, no holding back: Galacticos fight for places in training match",
+    summary:
+      "EKSU Galacticos split into two sides for a full-pitch practice match, with places up for grabs before Saturday's NLO Cup meeting with Telu FC.",
+    body: [
+      "Wednesday's session ended the way players like best: with a match. After the drills, the EKSU Galacticos squad split into two sides, one in light-blue bibs and one without, and played it out across the full pitch.",
+      "There was nothing gentle about it. Challenges kicked up clouds of red dust, attacks were pushed right up to the goalmouth, and the goalkeepers were kept busy at both ends.",
+      "With a squad this big, sessions like this matter. After the 3–0 win over F8 Ballers, every player knows a strong showing in training is the way into the team for Saturday.",
+      "Next up is Telu FC at home on Saturday 5 December. The sides drew 1–1 when they met on 7 November, so the Galacticos will be looking for more this time.",
+      "Follow the Galacticos on EKSU Sports Hub for live coverage of the Telu FC match.",
+    ],
+    image: { src: `${GALTM}/lead.jpg`, alt: "A shot goes in at the far post during the Galacticos training match", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${GALTM}/dribble.jpg`, alt: "A player in a light-blue bib drives forward with the ball", width: 1600, height: 1200 },
+      { src: `${GALTM}/duel.jpg`, alt: "Players battle for the ball in a cloud of red dust", width: 1600, height: 1200 },
+      { src: `${GALTM}/attack.jpg`, alt: "An attack is pushed towards goal as the keeper sets himself", width: 1600, height: 1200 },
+      { src: `${GALTM}/build-up.jpg`, alt: "Play is built from midfield during the practice match", width: 1600, height: 1200 },
+      { src: `${GALTM}/break.jpg`, alt: "Players break forward together across the pitch", width: 1600, height: 1200 },
+      { src: `${GALTM}/pass.jpg`, alt: "A player plays a pass during the practice match", width: 1600, height: 1200 },
+      { src: `${GALTM}/reset.jpg`, alt: "Players walk back into position after an attack", width: 1600, height: 1200 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "0969369f-59f0-452b-ab15-e01c89b16c22",
+  },
+  {
+    id: "eksu-galacticos-back-in-training-ahead-of-telu-fc",
+    published: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-02T18:30:00+01:00",
