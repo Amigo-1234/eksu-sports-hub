@@ -130,12 +130,42 @@ const GALFT = "/news/2026-11-28-galacticos-f8-full-time";
 const DFDERBY = "/news/2026-11-29-downfall-dm-greeners-derby";
 const GALTR = "/news/2026-12-02-galacticos-training";
 const GALTM = "/news/2026-12-02-galacticos-training-match";
+const GALCO = "/news/2026-12-02-galacticos-coach";
 
 export const STORIES: Story[] = [
   {
-    id: "eksu-galacticos-training-match-battle-for-places",
+    id: "eksu-galacticos-coach-on-the-touchline",
     published: true,
     featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-02T19:45:00+01:00",
+    headline: "The man with the whistle: inside the Galacticos coach's session",
+    summary:
+      "From the touchline to an arm around a player's shoulder, the EKSU Galacticos coach was hands-on throughout Wednesday's session ahead of Saturday's game with Telu FC.",
+    body: [
+      "Every good session needs someone running it, and on Wednesday that was the EKSU Galacticos coach, whistle in hand, cap on and eyes on every move.",
+      "He spent most of the practice match on the touchline, following the play from end to end and stepping in when something needed fixing.",
+      "At one point he pulled a player aside, put a hand on his shoulder and pointed out exactly where he wanted him on the pitch before sending him back into the game.",
+      "Those small moments add up. After the 3–0 win over F8 Ballers, the focus now is on making the most of the week before Saturday's NLO Cup meeting with Telu FC at home.",
+      "The Galacticos drew 1–1 with Telu on 7 November, and the coaching staff will want more this time.",
+      "Follow the Galacticos on EKSU Sports Hub for live coverage of the Telu FC match.",
+    ],
+    image: { src: `${GALCO}/lead.jpg`, alt: "The EKSU Galacticos coach points out instructions to a player in the number 11 shirt", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${GALCO}/instruction.jpg`, alt: "The coach guides a player with a hand on his shoulder", width: 1600, height: 1200 },
+      { src: `${GALCO}/whistle.jpg`, alt: "The coach watches the practice match with his whistle in hand", width: 1600, height: 1200 },
+      { src: `${GALCO}/watching.jpg`, alt: "The coach follows the play from the touchline", width: 1600, height: 1200 },
+      { src: `${GALCO}/touchline.jpg`, alt: "The coach looks on as an attack goes towards goal", width: 1600, height: 1200 },
+      { src: `${GALCO}/the-game.jpg`, alt: "A player drives forward during the practice match", width: 1600, height: 1200 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "0969369f-59f0-452b-ab15-e01c89b16c22",
+  },
+  {
+    id: "eksu-galacticos-training-match-battle-for-places",
+    published: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-02T19:15:00+01:00",
