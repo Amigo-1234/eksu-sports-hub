@@ -153,7 +153,7 @@ export const STORIES: Story[] = [
     ],
     image: { src: `${SDMEET}/lead.jpg`, alt: "Sports directors seated around a table during the meeting", width: 1200, height: 1600 },
     gallery: [
-      { src: `${SDMEET}/indoor.jpg`, alt: "Sports directors listen during the meeting", width: 1600, height: 1200 },
+      { src: `${SDMEET}/lead.jpg`, alt: "Sports directors seated around a table during the meeting", width: 1200, height: 1600 },
       { src: `${SDMEET}/table.jpg`, alt: "Sports directors seated around the table at the meeting", width: 1600, height: 1200 },
       { src: `${SDMEET}/smiles.jpg`, alt: "A lighter moment during the sports directors' meeting", width: 1600, height: 1200 },
       { src: `${SDMEET}/listening.jpg`, alt: "Sports directors follow the discussion", width: 1600, height: 1200 },
