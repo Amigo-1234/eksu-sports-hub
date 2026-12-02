@@ -128,12 +128,44 @@ const GAL2 = "/news/2026-11-28-galacticos-f8-two-up";
 const GAL3 = "/news/2026-11-28-galacticos-f8-three-up";
 const GALFT = "/news/2026-11-28-galacticos-f8-full-time";
 const DFDERBY = "/news/2026-11-29-downfall-dm-greeners-derby";
+const GALTR = "/news/2026-12-02-galacticos-training";
 
 export const STORIES: Story[] = [
   {
-    id: "downfall-fc-beat-dm-greeners-6-2-derby",
+    id: "eksu-galacticos-back-in-training-ahead-of-telu-fc",
     published: true,
     featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-02T18:30:00+01:00",
+    headline: "EKSU Galacticos back at work ahead of Telu FC clash",
+    summary:
+      "Fresh from their 3–0 NLO Cup win over F8 Ballers, EKSU Galacticos were back on the training pitch on Wednesday as they prepare to host Telu FC on Saturday.",
+    body: [
+      "EKSU Galacticos FC were back on the training pitch on Wednesday evening, as the team representing Ekiti State University prepares for its next NLO Cup outing.",
+      "A big squad turned out for the session on the red-earth pitch, working through ball drills, passing and short games, with the coaches gathering the players for instructions between exercises.",
+      "The Galacticos go into the next game in good form after beating F8 Ballers 3–0 at Legacy Stadium in Lagos last Saturday, with goals from Emmanuel Olorunfemi, Olaniyan James and Abiodun Olamide.",
+      "Next up is Telu FC at home on Saturday 5 December. The sides drew 1–1 when they met on 7 November.",
+      "EKSU students, keep backing the school team. Follow the Galacticos on EKSU Sports Hub for live coverage of the Telu FC match.",
+    ],
+    image: { src: `${GALTR}/lead.jpg`, alt: "An EKSU Galacticos player controls the ball during training", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${GALTR}/session.jpg`, alt: "EKSU Galacticos players during the training session on the red-earth pitch", width: 1600, height: 1200 },
+      { src: `${GALTR}/ball-work.jpg`, alt: "A player works with the ball as the squad trains", width: 1600, height: 1200 },
+      { src: `${GALTR}/touch.jpg`, alt: "A player juggles the ball during training", width: 1600, height: 1200 },
+      { src: `${GALTR}/pass.jpg`, alt: "A player strikes a pass towards goal", width: 1600, height: 1200 },
+      { src: `${GALTR}/ready.jpg`, alt: "A player waits on the ball near the goal", width: 1600, height: 1200 },
+      { src: `${GALTR}/squad.jpg`, alt: "The EKSU Galacticos squad gathers during the session", width: 1600, height: 1200 },
+      { src: `${GALTR}/briefing.jpg`, alt: "Players gather for instructions between drills", width: 1600, height: 1200 },
+      { src: `${GALTR}/drills.jpg`, alt: "Two players walk back to position during drills", width: 1600, height: 1200 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "0969369f-59f0-452b-ab15-e01c89b16c22",
+  },
+  {
+    id: "downfall-fc-beat-dm-greeners-6-2-derby",
+    published: true,
+    featured: false,
     category: "MATCH_REPORT",
     kind: "report",
     publishedAt: "2026-11-29T10:30:00+01:00",
