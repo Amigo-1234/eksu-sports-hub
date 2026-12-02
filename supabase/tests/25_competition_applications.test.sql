@@ -9,7 +9,7 @@ create temp table u as select tests.make_user('admin25@test.local', array['ADMIN
 grant select on u to anon, authenticated, service_role;
 grant usage on schema tests to service_role;
 create temp table ids (k text primary key, id uuid not null default gen_random_uuid());
-insert into ids (k) select unnest(array['comp', 'win', 'rules1', 'rules2', 'a1', 'a2', 'a3', 'a4', 'a5', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10']);
+insert into ids (k) select unnest(array['comp', 'win', 'rules1', 'rules2', 'a1', 'a2', 'a3', 'a4', 'a5', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'a6', 'p11', 'p12']);
 grant select on ids to anon, authenticated, service_role;
 create or replace function tests.id(k text) returns uuid language sql stable as $$ select id from ids where ids.k = id.k $$;
 create or replace function tests.fac(n int) returns uuid language sql immutable as $$ select ('40000000-0000-4000-8000-00000000000' || n)::uuid $$;
@@ -185,6 +185,22 @@ select is(jsonb_array_length(public.admin_registration_detail(tests.id('a5')) ->
 select is(public.admin_registration_detail(tests.id('a5')) -> 'faculty' ->> 'name', 'TEST Faculty of Nine', 'application faculty shown');
 select public.admin_set_window_application(tests.id('win'), '{"max_entries_per_faculty": 1}');
 select throws_ok(format('select public.admin_approve_registration(%L)', tests.id('a5')), 'EK409', null, 'entries-per-faculty limit enforced');
+reset role;
+
+-- 9. A faculty not on the list can be typed (new faculty team); a listed faculty cannot be typed.
+select throws_ok(format('select tests.submit(tests.app(%L, null, %L, %L))', tests.id('a6'),
+  jsonb_build_object('name', 'TEST Typists', 'kind', 'FACULTY', 'faculty_name', 'TEST Faculty of Nine'),
+  jsonb_build_array(tests.pl(tests.id('p11'), 'TEST Eleven', 'TST/11', 11), tests.pl(tests.id('p12'), 'TEST Twelve', 'TST/12', 12))),
+  'EK409', null, 'a listed faculty cannot be typed');
+select lives_ok(format('select tests.submit(tests.app(%L, null, %L, %L, %L))', tests.id('a6'),
+  jsonb_build_object('name', 'TEST Typists', 'kind', 'FACULTY', 'faculty_name', 'TEST Faculty of Typing'),
+  jsonb_build_array(tests.pl(tests.id('p11'), 'TEST Eleven', 'TST/11', 11), tests.pl(tests.id('p12'), 'TEST Twelve', 'TST/12', 12)), tests.id('rules1')),
+  'a typed faculty applies');
+select is((select faculty_name from public.registration_players where id = tests.id('p11')), 'TEST Faculty of Typing', 'players recorded under the typed faculty');
+select is((select count(*)::int from public.faculties where name = 'TEST Faculty of Typing'), 0, 'no faculty is created by an applicant');
+select tests.login((select admin from u));
+select is(public.admin_registration_detail(tests.id('a6')) -> 'faculty' ->> 'name', 'TEST Faculty of Typing', 'admin sees the typed faculty');
+select is(public.admin_registration_detail(tests.id('a6')) -> 'players' -> 0 -> 'faculty' ->> 'name', 'TEST Faculty of Typing', 'admin sees players under it');
 reset role;
 
 select * from finish();

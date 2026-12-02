@@ -105,7 +105,7 @@ export interface RegistrationPerson {
   position: string;
   status: "SUBMITTED" | "ACCEPTED_FOR_SCREENING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
   status_reason: string | null;
-  faculty: { id: string; name: string };
+  faculty: { id: string | null; name: string };
   department: { id: string | null; name: string } | null;
   team: { id: string; name: string; short_name: string } | null;
   shirt_number?: number | null;
@@ -142,6 +142,8 @@ export interface RegistrationDetail {
     name: string;
     kind: string;
     faculty: string | null;
+    /** The applicant typed a faculty that is not on the list. */
+    faculty_typed?: boolean;
     department: string | null;
     manager?: string;
     captain?: string;
