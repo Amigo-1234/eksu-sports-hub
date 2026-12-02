@@ -131,12 +131,43 @@ const DFDERBY = "/news/2026-11-29-downfall-dm-greeners-derby";
 const GALTR = "/news/2026-12-02-galacticos-training";
 const GALTM = "/news/2026-12-02-galacticos-training-match";
 const GALCO = "/news/2026-12-02-galacticos-coach";
+const GALBL = "/news/2026-12-02-galacticos-blues-lead";
 
 export const STORIES: Story[] = [
   {
-    id: "eksu-galacticos-coach-on-the-touchline",
+    id: "galacticos-training-match-men-in-blue-take-the-lead",
     published: true,
     featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-02T20:10:00+01:00",
+    headline: "The men in blue strike first in the Galacticos training match",
+    summary:
+      "The side in light-blue bibs took the lead in EKSU Galacticos' practice match on Wednesday, as the battle for places before Saturday's Telu FC game heated up.",
+    body: [
+      "The men in blue drew first blood. In Wednesday's EKSU Galacticos practice match, the side wearing the light-blue bibs took the lead after pressure around the goalmouth finally told.",
+      "It came after a spell of sustained attacking, with the blues crowding the box and forcing the goalkeeper into action before the ball found its way through.",
+      "The other side, without bibs, regrouped quickly and went looking for a reply. By the end, plenty of shirts were covered in red dust, a sign of how hard both sides were going at it.",
+      "Training matches like this give the coaching staff a close look at who is sharp before Saturday's NLO Cup meeting with Telu FC at home.",
+      "Follow the Galacticos on EKSU Sports Hub for live coverage of the Telu FC match.",
+    ],
+    image: { src: `${GALBL}/lead.jpg`, alt: "The ball flies towards goal as players crowd the goalmouth in the Galacticos practice match", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${GALBL}/goalmouth.jpg`, alt: "Players wait in the goalmouth before a set piece", width: 1600, height: 1200 },
+      { src: `${GALBL}/regroup.jpg`, alt: "Players in light-blue bibs and a dusty white shirt walk back into position", width: 1600, height: 1200 },
+      { src: `${GALBL}/dusty.jpg`, alt: "Players catch their breath, one shirt covered in red dust", width: 1600, height: 1200 },
+      { src: `${GALBL}/bib.jpg`, alt: "A player in a light-blue bib during the practice match", width: 1600, height: 1200 },
+      { src: `${GALBL}/breather.jpg`, alt: "A player in a light-blue bib pauses between attacks", width: 1600, height: 1200 },
+      { src: `${GALBL}/run.jpg`, alt: "A player jogs back across the pitch", width: 1600, height: 1200 },
+      { src: `${GALBL}/far-pitch.jpg`, alt: "A player in a light-blue bib chases the ball near the far end of the pitch", width: 1600, height: 1200 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "0969369f-59f0-452b-ab15-e01c89b16c22",
+  },
+  {
+    id: "eksu-galacticos-coach-on-the-touchline",
+    published: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-02T19:45:00+01:00",
