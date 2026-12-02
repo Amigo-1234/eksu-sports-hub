@@ -132,12 +132,40 @@ const GALTR = "/news/2026-12-02-galacticos-training";
 const GALTM = "/news/2026-12-02-galacticos-training-match";
 const GALCO = "/news/2026-12-02-galacticos-coach";
 const GALBL = "/news/2026-12-02-galacticos-blues-lead";
+const SDMEET = "/news/2026-12-02-sports-directors-meet";
 
 export const STORIES: Story[] = [
   {
-    id: "galacticos-training-match-men-in-blue-take-the-lead",
+    id: "sports-directors-meet-faculty-counterparts-ahead-of-vc-match",
     published: true,
     featured: true,
+    category: "COMPETITION",
+    kind: "report",
+    publishedAt: "2026-12-02T19:27:00+01:00",
+    headline: "Sports directors meet faculty counterparts ahead of the VC match",
+    summary:
+      "The official sports directors have met with sports directors from the faculties as preparations for the VC match get under way.",
+    body: [
+      "Preparations for the VC match have stepped up. The official sports directors have held a meeting with sports directors from the faculties ahead of the game.",
+      "Directors from across the faculties gathered around the table for the meeting, which ran into the night.",
+      "Meetings like this bring the people who run sport in each faculty together, so everyone is working towards the same goal before a big occasion.",
+      "Stay with EKSU Sports Hub for more on the VC match as details are confirmed.",
+    ],
+    image: { src: `${SDMEET}/lead.jpg`, alt: "Sports directors seated around a table during the meeting", width: 1200, height: 1600 },
+    gallery: [
+      { src: `${SDMEET}/indoor.jpg`, alt: "Sports directors listen during the meeting", width: 1600, height: 1200 },
+      { src: `${SDMEET}/table.jpg`, alt: "Sports directors seated around the table at the meeting", width: 1600, height: 1200 },
+      { src: `${SDMEET}/smiles.jpg`, alt: "A lighter moment during the sports directors' meeting", width: 1600, height: 1200 },
+      { src: `${SDMEET}/listening.jpg`, alt: "Sports directors follow the discussion", width: 1600, height: 1200 },
+      { src: `${SDMEET}/gathering.jpg`, alt: "The sports directors gathered around the table at night", width: 1200, height: 1600 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: null,
+  },
+  {
+    id: "galacticos-training-match-men-in-blue-take-the-lead",
+    published: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-02T20:10:00+01:00",
