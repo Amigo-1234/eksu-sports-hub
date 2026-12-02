@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { WindowCountdown } from "@/components/registration/WindowCountdown";
+import { VcCupWhatsAppInvite } from "@/components/registration/VcCupWhatsAppInvite";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
 import { competitionTitle, isFacultyOnly, KIND_LABEL, type TeamApplicationWindow } from "@/lib/registration/application-types";
@@ -9,6 +10,7 @@ const btn = "inline-flex h-12 items-center justify-center rounded-lg px-5 text-s
 /** Public overview of a competition application window: dates, eligibility, rules, approved teams. */
 export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
   const now = serverNow();
+  const isVcCup = /vc cup/i.test(w.competition.short_name);
   const notice =
     w.phase === "open"
       ? { tone: "border-win/40 bg-win/10", text: "Registration is open." }
@@ -27,10 +29,11 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
     <>
       <PageHeader title={competitionTitle(w.competition)} subtitle={`${w.season.name} · ${isFacultyOnly(w) ? "Faculty team registration" : "Team registration"}`} />
       <div className="space-y-4">
-        {/vc cup/i.test(w.competition.short_name) && (
+        {isVcCup && (
           // eslint-disable-next-line @next/next/no-img-element -- static poster
           <img src="/vc-cup-poster.jpg" alt="VC Cup: EKSU Inter-Faculty Football Championship poster (Students' Union, EKSU)" width={1000} height={1333} className="mx-auto h-auto w-full max-w-md rounded-card" />
         )}
+        {isVcCup && <VcCupWhatsAppInvite />}
         <div className={`rounded-card border px-4 py-3 text-sm ${notice.tone}`}>
           <p className="font-bold">{notice.text}</p>
           {w.phase === "soon" && (

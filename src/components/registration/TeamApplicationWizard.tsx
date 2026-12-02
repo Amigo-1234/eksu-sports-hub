@@ -16,6 +16,7 @@ import {
 } from "@/lib/registration/application-types";
 import { CopyButton } from "./CopyButton";
 import { SearchSelect } from "./SearchSelect";
+import { VcCupWhatsAppInvite } from "./VcCupWhatsAppInvite";
 
 /*
  * Competition team application (mobile first):
@@ -280,6 +281,11 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
           {done.team} · {done.players} player{done.players === 1 ? "" : "s"} · {w.competition.name}
         </p>
         <p className="mt-2 text-xs text-ink-faint">Keep this reference. You need it, with the phone number you gave, to check your status.</p>
+        {/vc cup/i.test(w.competition.short_name) && (
+          <div className="mx-auto mt-4 max-w-xl text-left">
+            <VcCupWhatsAppInvite />
+          </div>
+        )}
         <Link href="/register/status" className="mt-4 inline-flex h-12 items-center rounded-xl bg-brand-700 px-5 font-bold text-white">
           Check registration status
         </Link>

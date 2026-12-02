@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { isFacultyOnly, KIND_LABEL, type Phase, type PortalWindow } from "@/lib/registration/application-types";
 import { WindowCountdown } from "./WindowCountdown";
+import { VcCupWhatsAppInvite } from "./VcCupWhatsAppInvite";
 
 const LABEL: Record<Phase, string> = { open: "Open", soon: "Coming soon", closed: "Closed" };
 const btn = "inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-bold";
@@ -10,10 +11,11 @@ const btn = "inline-flex h-12 items-center justify-center rounded-lg px-5 text-s
 export function FeaturedCompetitionCard({ w, now }: { w: PortalWindow; now: number }) {
   const label = LABEL[w.phase];
   const facultyOnly = isFacultyOnly(w);
+  const isVcCup = /vc cup/i.test(w.competition.short_name);
   return (
     <li className="overflow-hidden rounded-card bg-brand-800 text-white shadow-sm">
       <div className="h-1.5 bg-accent-500" aria-hidden="true" />
-      {/vc cup/i.test(w.competition.short_name) && (
+      {isVcCup && (
         // eslint-disable-next-line @next/next/no-img-element -- static poster
         <img src="/vc-cup-poster.jpg" alt="VC Cup: EKSU Inter-Faculty Football Championship poster (Students' Union, EKSU)" width={1000} height={1333} className="h-auto w-full" />
       )}
@@ -72,6 +74,7 @@ export function FeaturedCompetitionCard({ w, now }: { w: PortalWindow; now: numb
             <dd className="font-semibold">{w.has_rules ? "Published" : "Awaiting publication"}</dd>
           </div>
         </dl>
+        {isVcCup && <VcCupWhatsAppInvite compact />}
         <div className="mt-5 grid gap-2 sm:flex">
           {w.phase === "open" && (
             <Link href={`/register/${w.slug}/apply`} className={`${btn} bg-accent-500 text-ink hover:bg-accent-400`}>
