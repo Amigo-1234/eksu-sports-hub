@@ -17,7 +17,8 @@ import { publishedStories, type Story } from "./stories";
 
 export const NEWS_TAG = "sports-news";
 const TTL = 60;
-const COLUMNS = "slug, title, summary, body, category, kind, published_at, pinned, match_id, images, team_ids, competition_id";
+const BASE_COLUMNS = "slug, title, summary, body, category, kind, published_at, pinned, match_id, images, team_ids, competition_id";
+const COLUMNS = `${BASE_COLUMNS}, seo_title, seo_description`;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
 function toStory(r: any): Story {
@@ -45,6 +46,8 @@ function toStory(r: any): Story {
     matchId: r.match_id ?? null,
     teamIds: Array.isArray(r.team_ids) ? r.team_ids : [],
     competitionId: r.competition_id ?? null,
+    seoTitle: r.seo_title || null,
+    seoDescription: r.seo_description || null,
   };
 }
 
@@ -61,7 +64,10 @@ async function dashboardStories(): Promise<Story[]> {
   const db = client();
   if (!db) return [];
   try {
-    const { data, error } = await db.from("news_posts").select(COLUMNS).order("published_at", { ascending: false }).limit(200);
+    const query = (cols: string) => db.from("news_posts").select(cols).order("published_at", { ascending: false }).limit(200);
+    let { data, error } = await query(COLUMNS);
+    // Database not migrated yet (no SEO columns): keep the stories, without SEO overrides.
+    if (error?.code === "42703") ({ data, error } = await query(BASE_COLUMNS));
     if (error) throw error;
     return (data ?? []).map(toStory);
   } catch (e) {
