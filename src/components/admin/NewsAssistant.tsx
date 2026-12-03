@@ -182,7 +182,8 @@ export function NewsAiProvider({ status, storageKey, children }: { status: AiSta
         return { ...p, alt: p.alt || s.alt, ...(p.caption || !s.caption ? {} : { caption: s.caption }) };
       }),
     );
-    setInfo(d.mock ? "Mock draft added (test stand-in, not Gemini). Replace it before publishing." : "Draft added to the form below. Read it carefully, fix anything wrong, then save or publish.");
+    const backup = d.model && d.model !== status.model ? ` Written by the backup model ${d.model} because ${status.model} was busy.` : "";
+    setInfo(d.mock ? "Mock draft added (test stand-in, not Gemini). Replace it before publishing." : `Draft added to the form below. Read it carefully, fix anything wrong, then save or publish.${backup}`);
   }
 
   async function transform(field: TransformField, op: TransformOp) {
