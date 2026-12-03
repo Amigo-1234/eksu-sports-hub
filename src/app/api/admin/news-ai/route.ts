@@ -72,8 +72,8 @@ export async function POST(request: Request) {
         }
         const out = await callGemini({ system: SYSTEM_INSTRUCTION, prompt: generatePrompt(input, facts, cand), images, schema: DRAFT_SCHEMA, maxOutputTokens: 8192 });
         const draft = parseDraft(out.text, req.photos.length, cand);
-        await logUsage(db, { action: "generate", mock: false, ok: true, image_count: imageCount, input_tokens: out.inputTokens, output_tokens: out.outputTokens });
-        return NextResponse.json({ ok: true, mock: false, draft });
+        await logUsage(db, { action: "generate", mock: false, ok: true, image_count: imageCount, input_tokens: out.inputTokens, output_tokens: out.outputTokens, model: out.model });
+        return NextResponse.json({ ok: true, mock: false, draft, model: out.model });
       }
       const tInput = { field: req.field, op: req.op, notes: req.notes, current: req.current };
       if (mode === "mock") {
@@ -82,8 +82,8 @@ export async function POST(request: Request) {
       }
       const out = await callGemini({ system: SYSTEM_INSTRUCTION, prompt: transformPrompt(tInput, facts), images: [], schema: TRANSFORM_SCHEMA, maxOutputTokens: 6144 });
       const text = parseTransform(out.text, req.field);
-      await logUsage(db, { action: "transform", mock: false, ok: true, image_count: 0, input_tokens: out.inputTokens, output_tokens: out.outputTokens });
-      return NextResponse.json({ ok: true, mock: false, text });
+      await logUsage(db, { action: "transform", mock: false, ok: true, image_count: 0, input_tokens: out.inputTokens, output_tokens: out.outputTokens, model: out.model });
+      return NextResponse.json({ ok: true, mock: false, text, model: out.model });
     } catch (e) {
       const f =
         e instanceof AiFailure

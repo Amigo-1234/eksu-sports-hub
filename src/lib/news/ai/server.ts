@@ -20,6 +20,13 @@ import type { AiCandidates, AiFacts, AiRequest } from "./core";
  */
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+/**
+ * Second free-tier model, tried once when the main one is overloaded (503/500)
+ * or its own free-tier limit is reached (429). Never a paid switch: without
+ * billing on the Google project nothing can be charged. "none" disables it.
+ */
+const FALLBACK = process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.5-flash-lite";
+const MODELS = [...new Set([GEMINI_MODEL, ...(FALLBACK === "none" ? [] : [FALLBACK])])];
 const TIMEOUT_MS = 60_000;
 const PER_MINUTE = 6;
 export const PER_DAY_ADMIN = Number(process.env.NEWS_AI_ADMIN_DAILY_LIMIT) || 60;
@@ -166,9 +173,9 @@ export async function withInFlight<T>(adminId: string, fn: () => Promise<T>): Pr
 
 export async function logUsage(
   db: SupabaseClient,
-  row: { action: "generate" | "transform"; mock: boolean; ok: boolean; error_code?: string | null; image_count: number; input_tokens?: number | null; output_tokens?: number | null },
+  row: { action: "generate" | "transform"; mock: boolean; ok: boolean; error_code?: string | null; image_count: number; input_tokens?: number | null; output_tokens?: number | null; model?: string },
 ) {
-  const { error } = await db.from("news_ai_usage").insert({ ...row, model: row.mock ? "mock" : GEMINI_MODEL });
+  const { error } = await db.from("news_ai_usage").insert({ ...row, model: row.mock ? "mock" : (row.model ?? GEMINI_MODEL) });
   if (error) console.error("[news-ai] usage log failed:", error.message);
 }
 
@@ -185,20 +192,43 @@ export class AiFailure extends Error {
 
 export const FAILURE_STATUS: Record<AiFailure["code"], number> = { QUOTA: 429, TIMEOUT: 504, BLOCKED: 422, BAD_OUTPUT: 502, AUTH: 503, UNAVAILABLE: 503, MODEL: 503 };
 
-/** One structured-output request. No automatic retries: a retry would spend free quota. */
-export async function callGemini(opts: {
+type CallOpts = {
   system: string;
   prompt: string;
   images: { inlineData: { mimeType: string; data: string } }[];
   schema: object;
   maxOutputTokens: number;
-}): Promise<{ text: string; inputTokens: number | null; outputTokens: number | null }> {
+};
+type CallResult = { text: string; inputTokens: number | null; outputTokens: number | null; model: string };
+
+/** Overloaded or out of this model's free requests: worth one try on the fallback model. */
+const retryable = (e: unknown) => e instanceof ApiError && [429, 500, 503].includes(e.status);
+
+/**
+ * Structured-output request on the main model; if Google reports it overloaded
+ * (or its free limit reached), one attempt on the fallback model. No other retries.
+ */
+export async function callGemini(opts: CallOpts): Promise<CallResult> {
+  let last: unknown;
+  for (const model of MODELS) {
+    try {
+      return await callModel(model, opts);
+    } catch (e) {
+      last = e;
+      if (!retryable(e)) break;
+      console.error(`[news-ai] ${model} unavailable (${(e as ApiError).status}); ${model === MODELS[MODELS.length - 1] ? "no more models" : "trying fallback"}`);
+    }
+  }
+  throw toFailure(last);
+}
+
+async function callModel(model: string, opts: CallOpts): Promise<CallResult> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!.trim(), httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 1 } } });
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS + 2_000);
   try {
     const res = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+      model,
       contents: [{ role: "user", parts: [...opts.images, { text: opts.prompt }] }],
       config: {
         systemInstruction: opts.system,
@@ -216,9 +246,7 @@ export async function callGemini(opts: {
     }
     const text = res.text;
     if (!text) throw new AiFailure("BAD_OUTPUT", "Gemini returned an empty draft. Try again.");
-    return { text, inputTokens: res.usageMetadata?.promptTokenCount ?? null, outputTokens: res.usageMetadata?.candidatesTokenCount ?? null };
-  } catch (e) {
-    throw toFailure(e);
+    return { text, model, inputTokens: res.usageMetadata?.promptTokenCount ?? null, outputTokens: res.usageMetadata?.candidatesTokenCount ?? null };
   } finally {
     clearTimeout(timer);
   }
@@ -235,6 +263,7 @@ function toFailure(e: unknown): AiFailure {
     if (e.status === 401 || e.status === 403) return new AiFailure("AUTH", "The Gemini API key was rejected. Check GEMINI_API_KEY on Render.");
     if (e.status === 404) return new AiFailure("MODEL", `The Gemini model "${GEMINI_MODEL}" is not available to this key. Check GEMINI_MODEL on Render.`);
     if (e.status === 400 && /safety|blocked/i.test(msg)) return new AiFailure("BLOCKED", "Gemini declined to work with these photos or notes.");
+    if (e.status === 503 || e.status === 500) return new AiFailure("UNAVAILABLE", "Google's Gemini models are overloaded right now (high demand on Google's side). Try again in a few minutes, or write the story manually.");
     return new AiFailure("UNAVAILABLE", "Gemini is not responding properly right now. Try again in a minute, or write the story manually.");
   }
   if (/abort|timed? ?out|timeout/i.test(msg) || (e instanceof Error && e.name === "AbortError")) {
