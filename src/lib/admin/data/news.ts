@@ -1,4 +1,5 @@
 import "server-only";
+import { aiMode, GEMINI_MODEL, PER_DAY_ADMIN, PER_DAY_SITE, startOfWatDay } from "@/lib/news/ai/server";
 import { adminDb, must } from "./db";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
@@ -19,6 +20,9 @@ export interface AdminNewsPost {
   images: { path: string; alt: string; caption?: string; width: number; height: number }[];
   team_ids: string[];
   competition_id: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  player_ids: string[];
 }
 
 export interface NewsMatchOption {
@@ -26,7 +30,7 @@ export interface NewsMatchOption {
   label: string;
 }
 
-const COLS = "id, slug, title, summary, body, status, published_at, pinned, category, kind, match_id, updated_at, images, team_ids, competition_id";
+const COLS = "id, slug, title, summary, body, status, published_at, pinned, category, kind, match_id, updated_at, images, team_ids, competition_id, seo_title, seo_description, player_ids";
 
 export async function listNewsPosts(): Promise<AdminNewsPost[]> {
   const { db } = await adminDb();
@@ -69,15 +73,45 @@ export interface NewsRefOption {
   label: string;
 }
 
-/** Active teams and non-draft competitions a story can be linked to. */
-export async function newsRefOptions(): Promise<{ teams: NewsRefOption[]; competitions: NewsRefOption[] }> {
+/** Active teams, non-draft competitions and squad players a story can be linked to. */
+export async function newsRefOptions(): Promise<{ teams: NewsRefOption[]; competitions: NewsRefOption[]; players: NewsRefOption[] }> {
   const { db } = await adminDb();
-  const [teams, comps] = await Promise.all([
+  const [teams, comps, squad] = await Promise.all([
     db.from("teams").select("id, name").eq("active", true).order("name"),
     db.from("competitions").select("id, name").neq("status", "DRAFT").order("created_at", { ascending: false }),
+    // Names only (never matric numbers): players on the squads of active teams.
+    db.from("squad_players").select("player:player_id(id, display_name, is_placeholder), squad:squad_id(team:team_id(short_name, active))").limit(3000),
   ]);
+  const players = new Map<string, string>();
+  for (const r of ((squad.data ?? []) as any[])) {
+    const p = r.player;
+    const team = r.squad?.team;
+    if (!p?.display_name || p.is_placeholder || !team?.active || players.has(p.id)) continue;
+    players.set(p.id, `${p.display_name} (${team.short_name})`);
+  }
   return {
     teams: ((must(teams, "teams") as any[]) ?? []).map((t) => ({ id: t.id, label: t.name })),
     competitions: ((must(comps, "competitions") as any[]) ?? []).map((c) => ({ id: c.id, label: c.name })),
+    players: [...players].map(([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label)),
+  };
+}
+
+/** AI Newsroom state for the editor and the news list: mode, model and today's usage. */
+export async function newsAiStatus() {
+  const { admin, db } = await adminDb();
+  const day = startOfWatDay();
+  const [mine, site, month] = await Promise.all([
+    db.from("news_ai_usage").select("id", { count: "exact", head: true }).eq("admin_id", admin.id).gte("created_at", day),
+    db.from("news_ai_usage").select("id", { count: "exact", head: true }).gte("created_at", day),
+    db.from("news_ai_usage").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()),
+  ]);
+  return {
+    mode: aiMode(),
+    model: GEMINI_MODEL,
+    usedToday: mine.count ?? 0,
+    adminDailyLimit: PER_DAY_ADMIN,
+    siteToday: site.count ?? 0,
+    siteDailyLimit: PER_DAY_SITE,
+    last30Days: month.count ?? 0,
   };
 }

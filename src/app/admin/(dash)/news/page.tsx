@@ -1,21 +1,38 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, btn, Card, Empty, PageTitle } from "@/components/admin/ui";
-import { listNewsPosts } from "@/lib/admin/data/news";
+import { listNewsPosts, newsAiStatus } from "@/lib/admin/data/news";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "News" };
 
 export default async function AdminNewsPage() {
-  const posts = await listNewsPosts();
+  const [posts, ai] = await Promise.all([listNewsPosts(), newsAiStatus()]);
   const now = serverNow();
   return (
     <>
       <PageTitle
         title="News"
         description="Sports News published from the dashboard. Stories published in code also appear on the site."
-        actions={<Link href="/admin/news/new" className={btn.primary}>New story</Link>}
+        actions={<Link href="/admin/news/new" className={btn.primary}>✦ New story (AI Newsroom)</Link>}
       />
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+        <span className="font-bold">AI Newsroom</span>
+        {ai.mode === "off" ? (
+          <span className="text-ink-muted">Not set up (no GEMINI_API_KEY). Manual stories work as usual.</span>
+        ) : (
+          <>
+            <span>{ai.mode === "mock" ? "Mock mode (test stand-in)" : `Gemini · ${ai.model}`}</span>
+            <span>
+              You today: <b>{ai.usedToday}</b>/{ai.adminDailyLimit}
+            </span>
+            <span>
+              Site today: <b>{ai.siteToday}</b>/{ai.siteDailyLimit}
+            </span>
+            <span className="text-ink-muted">Last 30 days: {ai.last30Days} requests</span>
+          </>
+        )}
+      </div>
       <Card>
         {posts.length === 0 ? (
           <Empty title="No stories yet" action={<Link href="/admin/news/new" className={btn.primary}>Write the first story</Link>} />

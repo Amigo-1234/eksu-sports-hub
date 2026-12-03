@@ -72,6 +72,9 @@ function fields(fd: FormData, existingPublishedAt: string | null) {
     images: photos(fd),
     team_ids: teamIds(fd),
     competition_id: optionalId(fd, "competition_id"),
+    seo_title: text(fd, "seo_title", { label: "SEO title", max: 70 }) || null,
+    seo_description: text(fd, "seo_description", { label: "Meta description", max: 160 }) || null,
+    player_ids: playerIds(fd),
   };
 }
 
@@ -85,6 +88,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function teamIds(fd: FormData) {
   const ids = [...new Set(fd.getAll("team_ids").map(String).filter((v) => UUID.test(v)))];
   if (ids.length > 10) throw new Invalid("Link at most 10 teams to one story.");
+  return ids;
+}
+
+function playerIds(fd: FormData) {
+  const ids = [...new Set(fd.getAll("player_ids").map(String).filter((v) => UUID.test(v)))];
+  if (ids.length > 20) throw new Invalid("Link at most 20 players to one story.");
   return ids;
 }
 

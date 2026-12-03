@@ -27,6 +27,9 @@ export interface Story {
   /** Dashboard stories: teams and competition the story is about (shown on their pages). */
   teamIds?: string[];
   competitionId?: string | null;
+  /** Dashboard stories: optional search/preview title and description. */
+  seoTitle?: string | null;
+  seoDescription?: string | null;
 }
 
 const DIR = "/news/2026-11-15-downfall-school-gate";

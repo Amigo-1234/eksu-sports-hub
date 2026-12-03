@@ -21,19 +21,21 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">): Pro
   const s = await findStory((await params).id);
   if (!s) return { title: "Story not found" };
   const img = s.image;
+  const title = s.seoTitle || s.headline;
+  const description = s.seoDescription || s.summary;
   return {
-    title: s.headline,
-    description: s.summary,
+    title,
+    description,
     alternates: { canonical: `/news/${s.id}` },
     openGraph: {
       type: "article",
       url: `/news/${s.id}`,
-      title: s.headline,
-      description: s.summary,
+      title,
+      description,
       publishedTime: s.publishedAt,
       ...(img ? { images: [{ url: img.src, width: img.width, height: img.height, alt: img.alt }] } : {}),
     },
-    twitter: { card: img ? "summary_large_image" : "summary", title: s.headline, description: s.summary, ...(img ? { images: [img.src] } : {}) },
+    twitter: { card: img ? "summary_large_image" : "summary", title, description, ...(img ? { images: [img.src] } : {}) },
   };
 }
 

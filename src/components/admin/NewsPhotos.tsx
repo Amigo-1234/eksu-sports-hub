@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { createContext, useContext, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { NEWS_MEDIA_MAX_BYTES, NEWS_MEDIA_MAX_PHOTOS, newsImageUrl, type NewsImage } from "@/lib/news/media";
 import { inputCls } from "./ui";
 
@@ -22,13 +22,28 @@ function dimensions(file: File): Promise<{ width: number; height: number }> {
   });
 }
 
+type PhotosState = [NewsImage[], Dispatch<SetStateAction<NewsImage[]>>];
+const PhotosContext = createContext<PhotosState | null>(null);
+
+/** Shares the story's photo list between the photo editor and the AI assistant. */
+export function NewsPhotosProvider({ initial, children }: { initial: NewsImage[]; children: ReactNode }) {
+  const state = useState<NewsImage[]>(initial);
+  return <PhotosContext.Provider value={state}>{children}</PhotosContext.Provider>;
+}
+
+export function useNewsPhotos(): PhotosState {
+  const s = useContext(PhotosContext);
+  if (!s) throw new Error("useNewsPhotos needs NewsPhotosProvider");
+  return s;
+}
+
 /**
  * Story photos: upload several, describe each (alt text, required), add an
  * optional caption, reorder (the first is the lead photo) or remove. The list
  * is submitted with the story form as JSON in a hidden field.
  */
-export function NewsPhotos({ initial, slugHint }: { initial: NewsImage[]; slugHint: string }) {
-  const [photos, setPhotos] = useState<NewsImage[]>(initial);
+export function NewsPhotos({ slugHint }: { slugHint: string }) {
+  const [photos, setPhotos] = useNewsPhotos();
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -118,7 +133,7 @@ export function NewsPhotos({ initial, slugHint }: { initial: NewsImage[]; slugHi
       {photos.length < NEWS_MEDIA_MAX_PHOTOS && (
         <label className="inline-flex h-11 cursor-pointer items-center rounded-lg border-2 border-dashed border-line-strong px-4 text-sm font-bold hover:bg-subtle">
           {busy > 0 ? `Uploading ${busy}…` : "+ Add photos"}
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => void add(e.target.files)} />
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" aria-label="Add photos" onChange={(e) => void add(e.target.files)} />
         </label>
       )}
     </fieldset>
