@@ -139,11 +139,36 @@ const SDMEET = "/news/2026-12-02-sports-directors-meet";
 
 const TELWU = "/news/2026-12-05-telu-warm-up";
 
+const GALDECWU = "/news/2026-12-05-galacticos-warm-up";
+
 export const STORIES: Story[] = [
+  {
+    id: "eksu-galacticos-warm-up-ahead-of-telu-fc-clash",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-05T15:36:00+01:00",
+    headline: "EKSU Galacticos warm up ahead of Telu FC clash",
+    summary:
+      "EKSU Galacticos players are warming up on the pitch ahead of Saturday's NLO Cup match against Telu FC.",
+    body: [
+      "EKSU Galacticos FC players have taken to the pitch for their warm-up ahead of the NLO Cup meeting with Telu FC.",
+      "The group jogged across the turf as preparations continued before the scheduled 16:00 WAT kick-off.",
+      "Follow EKSU Galacticos FC v Telu FC live on EKSU Sports Hub.",
+    ],
+    image: { src: `${GALDECWU}/lead.jpg`, alt: "EKSU Galacticos players jogging during their pre-match warm-up", width: 1536, height: 1152 },
+    gallery: [
+      { src: `${GALDECWU}/run.jpg`, alt: "EKSU Galacticos players jogging together across the pitch", width: 1536, height: 1152 },
+      { src: `${GALDECWU}/warm-up.jpg`, alt: "The Galacticos squad warming up before the Telu FC match", width: 1536, height: 1152 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "0969369f-59f0-452b-ab15-e01c89b16c22",
+  },
   {
     id: "telu-fc-warm-up-ahead-of-eksu-galacticos-clash",
     published: true,
-    featured: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-05T15:28:00+01:00",
