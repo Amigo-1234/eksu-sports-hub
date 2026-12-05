@@ -13,10 +13,9 @@ export interface FeaturedMatchConfig {
 }
 
 export const FEATURED_MATCH: FeaturedMatchConfig | null = {
-  matchId: "697df93b-5cd8-4be1-bc69-9130c7c0b52e", // F8 Ballers FC v EKSU Galacticos FC, NLO Cup, Sat 28 Nov 2026 11:00
-  kicker: "EKSU Galacticos — Representing EKSU",
-  storyId: "eksu-galacticos-v-f8-ballers-nlo-cup-preview",
-  hideAfterHours: 6,
+  matchId: "0969369f-59f0-452b-ab15-e01c89b16c22", // EKSU Galacticos FC v Telu FC, NLO Cup, Sat 5 Dec 2026 16:00 WAT
+  kicker: "EKSU Galacticos — Matchday Countdown",
+  hideAfterHours: 4,
 };
 
 /** Whether the banner should still show at `now` for a match kicking off at `kickoffAt`. */
