@@ -141,6 +141,8 @@ const TELWU = "/news/2026-12-05-telu-warm-up";
 
 const GALDECWU = "/news/2026-12-05-galacticos-warm-up";
 
+const GALTELKO = "/news/2026-12-05-galacticos-telu-kick-off";
+
 export const STORIES: Story[] = [
   {
     "id": "eksu-galacticos-v-telu-fc-kick-off",
@@ -157,9 +159,13 @@ export const STORIES: Story[] = [
       "The Galacticos come into the fixture following a 3–0 victory over F8 Ballers, while their previous meeting with Telu FC ended in a 1–1 draw.",
       "Follow EKSU Sports Hub for live scores and match updates."
     ],
-    "image": null,
-    "gallery": [],
-    "imageCredit": null,
+    "image": { src: `${GALTELKO}/lead.jpg`, alt: "EKSU Galacticos and Telu players greeting the match officials before kick-off", width: 1536, height: 1152 },
+    "gallery": [
+      { src: `${GALTELKO}/handshakes.jpg`, alt: "Players shaking hands before the Galacticos versus Telu match", width: 1536, height: 1152 },
+      { src: `${GALTELKO}/walkout.jpg`, alt: "Both teams walking onto the pitch", width: 1536, height: 1152 },
+      { src: `${GALTELKO}/lineup.jpg`, alt: "Teams lined up with match officials before kick-off", width: 1536, height: 1152 },
+    ],
+    "imageCredit": "EKSU Sports Hub",
     "matchId": "0969369f-59f0-452b-ab15-e01c89b16c22"
   },
   {
