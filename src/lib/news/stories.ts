@@ -143,6 +143,26 @@ const GALDECWU = "/news/2026-12-05-galacticos-warm-up";
 
 export const STORIES: Story[] = [
   {
+    "id": "eksu-galacticos-v-telu-fc-kick-off",
+    "published": true,
+    "featured": true,
+    "category": "MATCH_REPORT",
+    "kind": "report",
+    "publishedAt": "2026-12-05T16:03:00+01:00",
+    "headline": "Kick-off: EKSU Galacticos take on Telu FC in the NLO Cup",
+    "summary": "The NLO Cup clash between EKSU Galacticos FC and Telu FC is under way.",
+    "body": [
+      "The NLO Cup meeting between EKSU Galacticos FC and Telu FC has kicked off.",
+      "Both teams made their way onto the pitch and exchanged pre-match greetings with the match officials before taking their positions.",
+      "The Galacticos come into the fixture following a 3–0 victory over F8 Ballers, while their previous meeting with Telu FC ended in a 1–1 draw.",
+      "Follow EKSU Sports Hub for live scores and match updates."
+    ],
+    "image": null,
+    "gallery": [],
+    "imageCredit": null,
+    "matchId": "0969369f-59f0-452b-ab15-e01c89b16c22"
+  },
+  {
     id: "eksu-galacticos-warm-up-ahead-of-telu-fc-clash",
     published: true,
     featured: true,
