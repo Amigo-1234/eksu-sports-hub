@@ -137,11 +137,35 @@ const GALCO = "/news/2026-12-02-galacticos-coach";
 const GALBL = "/news/2026-12-02-galacticos-blues-lead";
 const SDMEET = "/news/2026-12-02-sports-directors-meet";
 
+const TELWU = "/news/2026-12-05-telu-warm-up";
+
 export const STORIES: Story[] = [
+  {
+    id: "telu-fc-warm-up-ahead-of-eksu-galacticos-clash",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-05T15:28:00+01:00",
+    headline: "Telu FC warm up ahead of EKSU Galacticos clash",
+    summary:
+      "Telu FC players were seen warming up on the pitch ahead of their NLO Cup meeting with EKSU Galacticos FC on Saturday.",
+    body: [
+      "Telu FC players took to the pitch for their warm-up ahead of Saturday's NLO Cup meeting with EKSU Galacticos FC.",
+      "The squad moved together across the turf near the goal as preparations continued before kick-off. The match is scheduled for 16:00 WAT.",
+      "Follow EKSU Galacticos FC v Telu FC live on EKSU Sports Hub.",
+    ],
+    image: { src: `${TELWU}/lead.jpg`, alt: "Telu FC players warming up together on the pitch", width: 1536, height: 1152 },
+    gallery: [
+      { src: `${TELWU}/warm-up.jpg`, alt: "Telu FC players moving across the pitch during their warm-up", width: 1536, height: 1152 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "0969369f-59f0-452b-ab15-e01c89b16c22",
+  },
   {
     id: "sports-directors-meet-faculty-counterparts-ahead-of-vc-match",
     published: true,
-    featured: true,
+    featured: false,
     category: "COMPETITION",
     kind: "report",
     publishedAt: "2026-12-02T19:27:00+01:00",
