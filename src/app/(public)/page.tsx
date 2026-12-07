@@ -20,8 +20,8 @@ import { CalendarIcon, ChevronRightIcon, ClockIcon, TrophyIcon } from "@/compone
 import { LiveScoresProvider } from "@/components/realtime/LiveScores";
 import { NewsSection } from "@/components/news/NewsSection";
 import { FeaturedMatchBanner } from "@/components/match/FeaturedMatchBanner";
-import { FEATURED_MATCH, featuredMatchVisible } from "@/lib/featured-match";
-import { DATA_SOURCE_KIND, getCompetitions, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
+import { featuredMatchVisible, resolveFeatured } from "@/lib/featured-match";
+import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
 import { dateKey, formatKickoff, formatLongDate } from "@/lib/format";
 import { matchHref } from "@/lib/match";
 import { isLive } from "@/lib/status";
@@ -39,12 +39,13 @@ export default async function HomePage() {
   const now = await getNow();
   const today = dateKey(now);
 
-  const [live, todays, upcoming, results, competitions] = await Promise.all([
+  const [live, todays, upcoming, results, competitions, featuredSetting] = await Promise.all([
     getMatches({ scope: "live" }),
     getMatches({ date: today }),
     getMatches({ scope: "upcoming" }),
     getMatches({ scope: "results" }),
     getCompetitions(),
+    getFeaturedMatchSetting(),
   ]);
 
   const todayOther = todays.filter((m) => !isLive(m.status));
@@ -57,7 +58,7 @@ export default async function HomePage() {
 
   // My Teams: every team with a public match, grouped by competition for the picker.
   const allMatches = [...live, ...upcoming, ...results];
-  const featuredCfg = FEATURED_MATCH;
+  const featuredCfg = resolveFeatured(featuredSetting);
   const featuredMatch = featuredCfg ? allMatches.find((m) => m.id === featuredCfg.matchId) : undefined;
   const showFeatured =
     featuredCfg && featuredMatch && featuredMatchVisible(featuredMatch.kickoffAt, now, featuredCfg.hideAfterHours)
@@ -67,7 +68,7 @@ export default async function HomePage() {
   const groupMap = new Map<string, Set<string>>();
   for (const m of allMatches) {
     for (const t of [m.homeTeam, m.awayTeam]) {
-      pickerTeams.set(t.id, { id: t.id, name: t.name, shortName: t.shortName, code: t.code, colors: t.colors });
+      pickerTeams.set(t.id, { id: t.id, name: t.name, shortName: t.shortName, code: t.code, colors: t.colors, crest: t.crest });
       const g = groupMap.get(m.competition.name) ?? new Set<string>();
       g.add(t.id);
       groupMap.set(m.competition.name, g);
@@ -78,7 +79,7 @@ export default async function HomePage() {
   const registeredOnly = new Set<string>();
   for (const t of allTeams) {
     if (!registered.includes(t.id) || pickerTeams.has(t.id) || /\(test\)/i.test(t.name)) continue;
-    pickerTeams.set(t.id, { id: t.id, name: t.name, shortName: t.shortName, code: t.code, colors: t.colors });
+    pickerTeams.set(t.id, { id: t.id, name: t.name, shortName: t.shortName, code: t.code, colors: t.colors, crest: t.crest });
     registeredOnly.add(t.id);
   }
   if (registeredOnly.size) groupMap.set("Registered teams", registeredOnly);

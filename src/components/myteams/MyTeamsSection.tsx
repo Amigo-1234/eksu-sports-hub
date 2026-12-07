@@ -10,7 +10,7 @@ import type { MatchSummary, Team } from "@/lib/types";
 import { MyTeamStar } from "./MyTeamStar";
 import { useMyTeams } from "./my-teams";
 
-export type PickerTeam = Pick<Team, "id" | "name" | "shortName" | "code" | "colors">;
+export type PickerTeam = Pick<Team, "id" | "name" | "shortName" | "code" | "colors" | "crest">;
 
 /**
  * Home page "My Teams": each starred team's live, next or last match, first

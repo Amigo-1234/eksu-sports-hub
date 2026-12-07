@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { crestFor } from "@/lib/crests";
+import { crestOf } from "@/lib/crests";
 import type { Team } from "@/lib/types";
 
 const SIZES = {
@@ -22,12 +22,12 @@ export function TeamCrest({
   size = "md",
   className = "",
 }: {
-  team: Pick<Team, "code" | "colors" | "name"> & { id?: string };
+  team: Pick<Team, "code" | "colors" | "name"> & { id?: string; crest?: string };
   size?: CrestSize;
   className?: string;
 }) {
   const px = SIZES[size];
-  const crest = crestFor(team.id);
+  const crest = crestOf(team);
   if (crest) {
     return (
       <Image

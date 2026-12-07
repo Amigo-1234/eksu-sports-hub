@@ -1,7 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { crestFor } from "@/lib/crests";
+import { crestOf } from "@/lib/crests";
 import { scorersFor } from "@/lib/events";
 import { formatLongDate, formatTime } from "@/lib/format";
 import { isFinished, isLive, showsScore, statusLongLabel } from "@/lib/status";
@@ -39,6 +39,18 @@ async function fileDataUri(publicPath: string, type: string) {
   }
 }
 
+/** An uploaded crest (Supabase Storage), inlined for Satori. */
+async function remoteDataUri(url: string) {
+  try {
+    const res = await fetch(url, { next: { revalidate: 86400 } });
+    if (!res.ok) return null;
+    const type = res.headers.get("content-type") ?? "image/png";
+    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
@@ -47,9 +59,9 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
  * on top by Satori with the card's own font (see teamBlock).
  */
 async function crestUri(team: Team): Promise<{ uri: string; official: boolean }> {
-  const file = crestFor(team.id);
+  const file = crestOf(team);
   if (file) {
-    const uri = await fileDataUri(file, "image/png");
+    const uri = /^https:/.test(file) ? await remoteDataUri(file) : await fileDataUri(file, "image/png");
     if (uri) return { uri, official: true };
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112"><path d="M50 3 92 16v38c0 28-19 46-42 55C27 100 8 82 8 54V16Z" fill="${esc(team.colors.primary)}" stroke="${esc(team.colors.secondary)}" stroke-width="5"/></svg>`;

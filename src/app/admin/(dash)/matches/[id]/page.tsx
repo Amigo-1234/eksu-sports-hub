@@ -19,6 +19,9 @@ import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { getMatchAudience, getMatchRow, inspectMatch, listEventTypes, type TeamLineupSummary } from "@/lib/admin/data/matches";
 import { AudiencePanel } from "@/components/admin/AudiencePanel";
 import { listVenues } from "@/lib/admin/data/reference";
+import { getFeaturedSetting } from "@/lib/admin/data/site";
+import { setFeaturedMatch } from "@/lib/admin/actions/site";
+import { FEATURED_KICKER_MAX } from "@/lib/featured-match";
 import { listAssignableOperators } from "@/lib/admin/data/staff";
 import { listTeamRefs, squadsForMatch } from "@/lib/admin/data/teams";
 import { EventAssistForm, EventPlayerForm, ReplacePlaceholderForm } from "@/components/admin/EventPlayerForms";
@@ -37,7 +40,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
   const created = (await searchParams).created === "1";
   const row = await getMatchRow(id);
   if (!row) notFound();
-  const [detail, operators, eventTypes, squads, competitions, teams, venues, audience] = await Promise.all([
+  const [detail, operators, eventTypes, squads, competitions, teams, venues, audience, featuredState] = await Promise.all([
     inspectMatch(id),
     listAssignableOperators(),
     listEventTypes(),
@@ -46,6 +49,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
     listTeamRefs(),
     listVenues(),
     getMatchAudience(id),
+    getFeaturedSetting(),
   ]);
   const now = serverNow();
   const m = detail.state.match;
@@ -378,6 +382,45 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
         </div>
 
         <div className="min-w-0 space-y-6">
+          {featuredState.ready && (
+            <Card
+              title="Homepage countdown"
+              id="homepage"
+              description="The big banner at the top of the home page, with a countdown to kick-off. One match at a time; it hides itself 4 hours after kick-off."
+            >
+              {featuredState.featured?.matchId === id ? (
+                <>
+                  <p className="mb-3 text-sm">
+                    <Badge tone="ok">On the homepage</Badge> <span className="font-semibold">{featuredState.featured.kicker}</span>
+                  </p>
+                  <ActionForm action={setFeaturedMatch} className="flex flex-wrap items-end gap-3">
+                    <input type="hidden" name="match_id" value={id} />
+                    <Field label="Banner title" className="min-w-56 flex-1">
+                      <input name="kicker" maxLength={FEATURED_KICKER_MAX} defaultValue={featuredState.featured.kicker} className={inputCls} />
+                    </Field>
+                    <Submit className={btn.secondary}>Update title</Submit>
+                  </ActionForm>
+                  <ActionForm action={setFeaturedMatch} className="mt-3">
+                    <input type="hidden" name="off" value="1" />
+                    <Submit className={btn.small}>Remove from homepage</Submit>
+                  </ActionForm>
+                </>
+              ) : (
+                <ActionForm action={setFeaturedMatch} className="flex flex-wrap items-end gap-3">
+                  <input type="hidden" name="match_id" value={id} />
+                  <Field label="Banner title" hint="Short line above the teams." className="min-w-56 flex-1">
+                    <input
+                      name="kicker"
+                      maxLength={FEATURED_KICKER_MAX}
+                      defaultValue={`${row.competition.name.replace(/\s*\(.*\)\s*$/, "")} — Matchday Countdown`.slice(0, FEATURED_KICKER_MAX)}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Submit className={btn.primary}>{featuredState.featured ? "Feature this match instead" : "Feature on homepage"}</Submit>
+                </ActionForm>
+              )}
+            </Card>
+          )}
           <Card title="Audience" id="audience" description="Private engagement figures for this match page.">
             <AudiencePanel matchId={id} initial={audience} live={LIVE.has(status)} />
           </Card>

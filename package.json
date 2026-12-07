@@ -25,7 +25,8 @@
     "test:seo": "node --experimental-strip-types --no-warnings --test tests/team-profile.test.ts",
     "test:matchday": "node --experimental-strip-types --no-warnings --test tests/matchday-v2.test.ts",
     "test:newscms": "node --experimental-strip-types --no-warnings --test tests/news-cms.test.ts",
-    "test:newsai": "node --experimental-strip-types --no-warnings --test tests/news-ai.test.ts"
+    "test:newsai": "node --experimental-strip-types --no-warnings --test tests/news-ai.test.ts",
+    "test:site": "node --experimental-strip-types --no-warnings --test tests/featured-match.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

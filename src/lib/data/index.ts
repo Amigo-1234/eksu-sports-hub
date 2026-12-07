@@ -4,7 +4,7 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit } from "./supabase";
+import { featuredMatchSetting, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit } from "./supabase";
 
 export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
 
@@ -130,4 +130,10 @@ export async function getTeamFollowerCount(teamId: string): Promise<number | nul
 export async function getTopAssists(competitionId: string) {
   await connection();
   return config.kind === "supabase" ? topAssists(competitionId).catch(() => []) : [];
+}
+
+/** The homepage countdown setting from the admin dashboard (see src/lib/featured-match.ts). */
+export async function getFeaturedMatchSetting(): Promise<unknown> {
+  await connection();
+  return config.kind === "supabase" ? featuredMatchSetting().catch(() => undefined) : undefined;
 }

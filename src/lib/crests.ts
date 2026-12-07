@@ -28,3 +28,6 @@ export const CRESTS: Record<string, string> = {
 };
 
 export const crestFor = (teamId: string | undefined): string | undefined => (teamId ? CRESTS[teamId] : undefined);
+
+/** The team's crest: one uploaded from the admin dashboard first, else a built-in file. */
+export const crestOf = (team: { id?: string; crest?: string }): string | undefined => team.crest ?? crestFor(team.id);

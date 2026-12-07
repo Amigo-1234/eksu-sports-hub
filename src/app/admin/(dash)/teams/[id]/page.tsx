@@ -3,12 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { ConfirmAction } from "@/components/admin/ConfirmAction";
+import { CrestUpload } from "@/components/admin/CrestUpload";
+import { crestFor } from "@/lib/crests";
+import { newsImageUrl } from "@/lib/news/media";
 import { ShareWelcomeLink } from "@/components/admin/ShareWelcomeLink";
 import { TeamFields } from "@/components/admin/TeamFields";
 import { Badge, btn, Card, Field, PageTitle, selectCls } from "@/components/admin/ui";
 import { createSquad, setTeamActive, updateTeam } from "@/lib/admin/actions/teams";
 import { listFaculties, listSeasons, listSports } from "@/lib/admin/data/reference";
-import { getTeam, listSquads } from "@/lib/admin/data/teams";
+import { getTeam, getTeamCrestPath, listSquads } from "@/lib/admin/data/teams";
 import { siteOrigin, welcomePath } from "@/lib/site-url";
 
 export const metadata: Metadata = { title: "Team" };
@@ -16,7 +19,7 @@ export const metadata: Metadata = { title: "Team" };
 export default async function TeamPage({ params, searchParams }: PageProps<"/admin/teams/[id]">) {
   const { id } = await params;
   const created = (await searchParams).created === "1";
-  const [team, squads, seasons, faculties, sports] = await Promise.all([getTeam(id), listSquads(id), listSeasons(), listFaculties(), listSports()]);
+  const [team, squads, seasons, faculties, sports, crestPath] = await Promise.all([getTeam(id), listSquads(id), listSeasons(), listFaculties(), listSports(), getTeamCrestPath(id)]);
   if (!team) notFound();
   const welcomeUrl = `${await siteOrigin()}${welcomePath(team.id)}`;
   const missing = seasons.filter((s) => !s.archived_at && !squads.some((q) => q.season.id === s.id));
@@ -51,6 +54,9 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/adm
       {created && <p className="mb-4 rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold text-win">Team created. Send the captain their welcome link below, then create a squad and add screened players.</p>}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
+          <Card title="Crest" description="The team's badge on fixtures, tables, the team page and share cards.">
+            <CrestUpload teamId={team.id} teamName={team.name} current={crestPath ? newsImageUrl(crestPath) : null} builtIn={crestFor(team.id) ?? null} />
+          </Card>
           <Card
             title="Welcome link"
             description={
@@ -112,7 +118,6 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/adm
             <TeamFields t={team} faculties={faculties} sports={sports} />
             <Submit className={`${btn.primary} mt-4`}>Save team</Submit>
           </ActionForm>
-          <p className="mt-4 text-xs text-ink-muted">Crest upload is not available yet: file storage is not set up for this project.</p>
         </Card>
       </div>
     </>

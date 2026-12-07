@@ -62,6 +62,8 @@ export interface Team {
   slug?: string;
   /** False for retired/test teams: kept for history, hidden from search engines. */
   active?: boolean;
+  /** Crest uploaded from the admin dashboard (public image URL). */
+  crest?: string;
 }
 
 /**

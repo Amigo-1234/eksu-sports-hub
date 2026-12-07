@@ -1,5 +1,7 @@
 /**
- * Homepage featured-match banner. One match at a time; set to null to hide.
+ * Homepage featured-match banner. One match at a time. Chosen in the admin
+ * dashboard (Admin → match → "Homepage countdown", stored in site_settings);
+ * FEATURED_MATCH below is only used until that has been set once.
  * The banner shows from now until `hideAfterHours` after kick-off (or once the
  * match is finished and that window has passed).
  */
@@ -22,3 +24,28 @@ export const FEATURED_MATCH: FeaturedMatchConfig | null = {
 export function featuredMatchVisible(kickoffAt: string, now: number, hideAfterHours: number): boolean {
   return now < Date.parse(kickoffAt) + hideAfterHours * 3_600_000;
 }
+
+export const FEATURED_KICKER_MAX = 60;
+export const FEATURED_DEFAULT_HOURS = 4;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Cleans the stored admin setting: a config, or null when switched off or unusable. */
+export function parseFeaturedSetting(v: unknown): FeaturedMatchConfig | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const matchId = String(r.matchId ?? "");
+  const kicker = String(r.kicker ?? "").trim().slice(0, FEATURED_KICKER_MAX);
+  const storyId = String(r.storyId ?? "").trim();
+  const hours = Number(r.hideAfterHours);
+  if (!UUID.test(matchId)) return null;
+  return {
+    matchId,
+    kicker: kicker || "Matchday Countdown",
+    ...(/^[a-z0-9-]{1,120}$/i.test(storyId) ? { storyId } : {}),
+    hideAfterHours: Number.isFinite(hours) && hours >= 1 && hours <= 48 ? hours : FEATURED_DEFAULT_HOURS,
+  };
+}
+
+/** The admin setting wins once it exists; before that, the built-in FEATURED_MATCH. */
+export const resolveFeatured = (setting: unknown): FeaturedMatchConfig | null =>
+  setting === undefined ? FEATURED_MATCH : parseFeaturedSetting(setting);

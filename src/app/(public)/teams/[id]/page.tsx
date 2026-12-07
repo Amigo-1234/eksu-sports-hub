@@ -18,7 +18,7 @@ import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getCompetitions, getMatches, getNow, getSquad, getStandings, getTeam, getTeamFollowerCount, getTopScorers } from "@/lib/data";
-import { crestFor } from "@/lib/crests";
+import { crestOf } from "@/lib/crests";
 import { outcomeFor } from "@/lib/match";
 import { absoluteUrl, breadcrumbLd, isIndexableTeam, SITE_NAME, teamPath } from "@/lib/seo";
 import { recordSentences, teamRecord } from "@/lib/team-profile";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Pr
       : `${team.name} — EKSU football team profile.`;
   const description = `${lead} Fixtures, results, squad and stats on EKSU Sports Hub.`;
   const title = `${team.name} — EKSU football team: fixtures, results & squad`;
-  const crest = crestFor(team.id);
+  const crest = crestOf(team);
   return {
     title: { absolute: `${title} | ${SITE_NAME}` },
     description,
@@ -109,7 +109,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
             alternateName: team.shortName !== team.name ? team.shortName : undefined,
             sport: "Football",
             url: absoluteUrl(teamPath(team)),
-            logo: crestFor(team.id) ? absoluteUrl(crestFor(team.id)!) : undefined,
+            logo: crestOf(team) ? absoluteUrl(crestOf(team)!) : undefined,
             description: recordSentences(team.name, record)[0] ?? `${team.name} is an EKSU football team.`,
             location: { "@type": "Place", name: "Ekiti State University, Ado-Ekiti, Nigeria" },
             memberOf: teamCompetitions.map((c) => ({ "@type": "SportsOrganization", name: c.name, url: absoluteUrl(`/competitions/${c.id}`) })),

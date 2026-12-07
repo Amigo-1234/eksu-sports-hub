@@ -89,3 +89,10 @@ export async function squadsForMatch(matchId: string) {
   };
   return { home: of(m.home_team_id), away: of(m.away_team_id) };
 }
+
+/** The team's uploaded crest path, or null (also null before the crest column exists). */
+export async function getTeamCrestPath(id: string): Promise<string | null> {
+  const { db } = await adminDb();
+  const res = await db.from("teams").select("crest_path").eq("id", id).maybeSingle();
+  return res.error ? null : ((res.data as { crest_path: string | null } | null)?.crest_path ?? null);
+}

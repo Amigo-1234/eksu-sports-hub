@@ -24,6 +24,7 @@ import { PUBLIC_DATA_TAG } from "../cacheTags";
 import type { MatchQuery, SportsDataSource } from "../source";
 import { sortEvents, toEvent, toLineups, toOfficials, toPublicClock, toPublicStatus, toStats } from "./map";
 import { parseRegulations, parseSpecialRules } from "../../rules/special";
+import { newsImageUrl } from "../../news/media";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
 
@@ -61,6 +62,7 @@ function toTeam(t: any): Team {
     colors: { primary: t.color_primary, secondary: t.color_secondary },
     slug: t.slug ?? undefined,
     active: t.active !== false,
+    ...(t.crest_path ? { crest: newsImageUrl(t.crest_path) } : {}),
   };
 }
 
@@ -133,14 +135,17 @@ function toSummary(m: any, refs: Refs): MatchSummary | null {
 // ── reference data (cached) ──────────────────────────────────────────────────
 async function loadRefs(): Promise<Refs> {
   const db = client(REFERENCE_TTL);
-  const [teams, competitions, venues] = await Promise.all([
-    db.from("teams").select("id, name, short_name, code, kind, category, color_primary, color_secondary, slug, active").order("name"),
+  const TEAM_COLS = "id, name, short_name, code, kind, category, color_primary, color_secondary, slug, active";
+  const [teamsWithCrests, competitions, venues] = await Promise.all([
+    db.from("teams").select(`${TEAM_COLS}, crest_path`).order("name"),
     db
       .from("competitions")
       .select("id, sport_id, name, short_name, format, category, description, created_at, half_seconds, special_rules, season:seasons(name), competition_entries(team_id)")
       .order("created_at"),
     db.from("venues").select("id, name, short_name").order("name"),
   ]);
+  // Databases without the crest column yet (42703) still load every team.
+  const teams = teamsWithCrests.error?.code === "42703" ? await db.from("teams").select(TEAM_COLS).order("name") : teamsWithCrests;
   return {
     teams: new Map((must(teams, "teams") as any[]).map((t) => [t.id, toTeam(t)])),
     competitions: new Map((must(competitions, "competitions") as any[]).map((c) => [c.id, toCompetition(c)])),
@@ -386,6 +391,13 @@ export async function teamFollowerCount(teamId: string): Promise<number | null> 
   if (!UUID.test(teamId)) return null;
   const res = await client(LIST_TTL).rpc("public_team_followers", { p_team_id: teamId });
   return res.error ? null : Number(res.data ?? 0);
+}
+
+/** Homepage countdown chosen in the admin dashboard: undefined when none was ever set (or the table is missing), null when switched off. */
+export async function featuredMatchSetting(): Promise<unknown> {
+  const res = await client(LIST_TTL).from("site_settings").select("value").eq("key", "featured_match").maybeSingle();
+  if (res.error || !res.data) return undefined;
+  return (res.data as { value: unknown }).value;
 }
 
 /** Identified assisters in a competition (open-play goals only). Empty on older databases. */
