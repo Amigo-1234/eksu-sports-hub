@@ -1,5 +1,5 @@
 import "server-only";
-import { ApiError, GoogleGenAI } from "@google/genai";
+import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getMatch } from "@/lib/data";
 import { halfTimeScore } from "@/lib/events";
@@ -27,7 +27,9 @@ export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flas
  */
 const FALLBACK = process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.5-flash-lite";
 const MODELS = [...new Set([GEMINI_MODEL, ...(FALLBACK === "none" ? [] : [FALLBACK])])];
-const TIMEOUT_MS = 60_000;
+/** Main model gets 75 s; the lighter fallback 45 s, so a full try stays near two minutes. */
+const TIMEOUT_MS = 75_000;
+const FALLBACK_TIMEOUT_MS = 45_000;
 const PER_MINUTE = 6;
 export const PER_DAY_ADMIN = Number(process.env.NEWS_AI_ADMIN_DAILY_LIMIT) || 60;
 export const PER_DAY_SITE = Number(process.env.NEWS_AI_DAILY_LIMIT) || 150;
@@ -202,7 +204,9 @@ type CallOpts = {
 type CallResult = { text: string; inputTokens: number | null; outputTokens: number | null; model: string };
 
 /** Overloaded or out of this model's free requests: worth one try on the fallback model. */
-const retryable = (e: unknown) => e instanceof ApiError && [429, 500, 503].includes(e.status);
+const retryable = (e: unknown) =>
+  (e instanceof ApiError && [429, 500, 503, 504].includes(e.status)) ||
+  (e instanceof Error && !(e instanceof AiFailure) && (e.name === "AbortError" || /abort|timed? ?out|timeout/i.test(e.message)));
 
 /**
  * Structured-output request on the main model; if Google reports it overloaded
@@ -212,20 +216,20 @@ export async function callGemini(opts: CallOpts): Promise<CallResult> {
   let last: unknown;
   for (const model of MODELS) {
     try {
-      return await callModel(model, opts);
+      return await callModel(model, opts, model === MODELS[0] ? TIMEOUT_MS : FALLBACK_TIMEOUT_MS);
     } catch (e) {
       last = e;
       if (!retryable(e)) break;
-      console.error(`[news-ai] ${model} unavailable (${(e as ApiError).status}); ${model === MODELS[MODELS.length - 1] ? "no more models" : "trying fallback"}`);
+      console.error(`[news-ai] ${model} unavailable (${e instanceof ApiError ? e.status : "timeout"}); ${model === MODELS[MODELS.length - 1] ? "no more models" : "trying fallback"}`);
     }
   }
   throw toFailure(last);
 }
 
-async function callModel(model: string, opts: CallOpts): Promise<CallResult> {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!.trim(), httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 1 } } });
+async function callModel(model: string, opts: CallOpts, timeoutMs: number): Promise<CallResult> {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY!.trim(), httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } } });
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS + 2_000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs + 2_000);
   try {
     const res = await ai.models.generateContent({
       model,
@@ -236,6 +240,8 @@ async function callModel(model: string, opts: CallOpts): Promise<CallResult> {
         responseJsonSchema: opts.schema,
         temperature: 0.4,
         maxOutputTokens: opts.maxOutputTokens,
+        // A news draft needs little reasoning; deep thinking made Google hit its deadline (504).
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         abortSignal: ctrl.signal,
       },
     });
@@ -263,6 +269,7 @@ function toFailure(e: unknown): AiFailure {
     if (e.status === 401 || e.status === 403) return new AiFailure("AUTH", "The Gemini API key was rejected. Check GEMINI_API_KEY on Render.");
     if (e.status === 404) return new AiFailure("MODEL", `The Gemini model "${GEMINI_MODEL}" is not available to this key. Check GEMINI_MODEL on Render.`);
     if (e.status === 400 && /safety|blocked/i.test(msg)) return new AiFailure("BLOCKED", "Gemini declined to work with these photos or notes.");
+    if (e.status === 504) return new AiFailure("TIMEOUT", "Gemini took too long to answer. Try again, perhaps with fewer photos or shorter notes.");
     if (e.status === 503 || e.status === 500) return new AiFailure("UNAVAILABLE", "Google's Gemini models are overloaded right now (high demand on Google's side). Try again in a few minutes, or write the story manually.");
     return new AiFailure("UNAVAILABLE", "Gemini is not responding properly right now. Try again in a minute, or write the story manually.");
   }

@@ -301,7 +301,7 @@ export function NewsAssistantPanel({ matchField }: { matchField?: ReactNode }) {
           <button type="button" onClick={() => void generate(type, length)} disabled={busy !== null} className={`${btn.primary} h-12 w-full text-base`}>
             {writing ? (
               <>
-                <Spinner /> Writing… (up to a minute)
+                <Spinner /> Writing… (up to two minutes)
               </>
             ) : (
               `✦ Write the story${photos.length ? ` from ${Math.min(photos.length, NEWS_AI_MAX_PHOTOS)} photo${photos.length === 1 ? "" : "s"}` : ""}`

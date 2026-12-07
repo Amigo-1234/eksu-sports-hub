@@ -24,7 +24,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * request is logged in news_ai_usage (the usage counter on Admin → News).
  */
 export const dynamic = "force-dynamic";
-export const maxDuration = 90;
+export const maxDuration = 150;
 
 const fail = (error: string, status = 400, extra: Record<string, unknown> = {}) => NextResponse.json({ ok: false, error, ...extra }, { status });
 
