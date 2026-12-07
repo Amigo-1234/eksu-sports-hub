@@ -14,7 +14,7 @@ export default async function NewNewsPage() {
       <PageTitle
         title="New story"
         back={{ href: "/admin/news", label: "News" }}
-        description="Add photos, pick the match or teams, let the AI Newsroom draft it, then review and publish. The AI never publishes on its own."
+        description="Add photos, say what happened, and let the AI write it. Check it, then press Publish."
       />
       <Card>
         <ActionForm action={createNews}>

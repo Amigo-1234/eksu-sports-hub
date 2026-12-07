@@ -223,13 +223,14 @@ const FIELD_LABEL: Record<TransformField, string> = { title: "Headline", summary
 
 /* ------------------------------- panel ------------------------------- */
 
-const STEPS = ["Photos", "Details", "Type", "Generate", "Review", "Publish"];
-
-/** The AI Newsroom card: notes, article type, length, Generate, and what came back. */
-export function NewsAssistantPanel() {
+/**
+ * "Write with AI": photos above, then one box — what happened, which match,
+ * one button. Article type and length are optional (folded away).
+ */
+export function NewsAssistantPanel({ matchField }: { matchField?: ReactNode }) {
   const { status, busy, usedToday, notes, setNotes, error, generate, result, info, undo, undoLast, root } = useAi();
   const [photos] = useNewsPhotos();
-  const [type, setType] = useState<ArticleType>("GENERAL");
+  const [type, setType] = useState<ArticleType>("AUTO");
   const [length, setLength] = useState<ArticleLength>("standard");
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const openPreview = () => {
@@ -242,41 +243,42 @@ export function NewsAssistantPanel() {
   };
   const off = status.mode === "off";
   const draft = result?.draft;
+  const writing = busy === "Writing the draft…";
 
   return (
-    <section aria-labelledby="ai-newsroom" className="overflow-hidden rounded-xl border-2 border-brand-700/30 bg-brand-50/40">
-      <div className="flex flex-wrap items-center gap-2 border-b border-brand-700/20 bg-brand-700 px-3 py-2 text-white">
-        <h2 id="ai-newsroom" className="font-display text-lg font-extrabold tracking-wide uppercase">AI Newsroom</h2>
-        <span className="rounded bg-white/15 px-1.5 py-0.5 text-[11px] font-bold">{status.mode === "mock" ? "MOCK MODE" : status.mode === "live" ? `Gemini · ${status.model}` : "Not set up"}</span>
-        <span className="ml-auto text-xs font-semibold text-white/85">
-          {usedToday}/{status.adminDailyLimit} today
-        </span>
+    <section aria-labelledby="ai-newsroom" className="rounded-xl border-2 border-brand-700/25 bg-brand-50/50 p-3 sm:p-4">
+      <div className="flex items-center gap-2">
+        <h2 id="ai-newsroom" className="font-display text-xl font-extrabold uppercase">✦ Write with AI</h2>
+        {status.mode === "mock" && <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-bold text-white">TEST MODE</span>}
+        {!off && <span className="ml-auto text-xs font-semibold text-ink-muted">{usedToday}/{status.adminDailyLimit} today</span>}
       </div>
-      <ol className="flex flex-wrap gap-x-1 gap-y-1 px-3 pt-3 text-[11px] font-bold text-ink-muted" aria-label="Steps">
-        {STEPS.map((s, i) => (
-          <li key={s} className="flex items-center gap-1">
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-brand-700 text-[10px] text-white">{i + 1}</span>
-            {s}
-            {i < STEPS.length - 1 && <span aria-hidden="true">→</span>}
-          </li>
-        ))}
-      </ol>
-      <div className="grid gap-3 p-3">
-        {off ? (
-          <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm">
-            The AI assistant is not set up yet (no Gemini API key on the server). Write the story manually below; everything else works as usual.
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-ink-muted">
-              {photos.length
-                ? `${Math.min(photos.length, NEWS_AI_MAX_PHOTOS)} photo${photos.length === 1 ? "" : "s"} will be sent${photos.length > NEWS_AI_MAX_PHOTOS ? ` (the first ${NEWS_AI_MAX_PHOTOS})` : ""}.`
-                : "Add photos above (optional)."}{" "}
-              Set the match, teams and players above so the AI uses the official record.
+
+      {off ? (
+        <p className="mt-2 text-sm text-ink-muted">The AI isn&apos;t set up on the server yet. Write the story yourself below.</p>
+      ) : (
+        <div className="mt-3 grid gap-3">
+          <div>
+            <label htmlFor="ai-notes" className="mb-1 block text-sm font-bold">What happened?</label>
+            <textarea
+              id="ai-notes"
+              rows={3}
+              value={notes}
+              maxLength={NEWS_AI_NOTES_MAX}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Galacticos beat Telu FC 2–0 at the Sports Complex. Kehinde Jegede scored twice."
+              className={`${inputCls} h-auto py-2 text-base`}
+              aria-describedby="ai-notes-hint"
+            />
+            <p id="ai-notes-hint" className="mt-1 text-xs text-ink-muted">
+              A sentence or two is enough. The AI only uses names, scores and quotes you write here or that are in the match record.
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
+          </div>
+          {matchField}
+          <details className="text-sm">
+            <summary className="cursor-pointer font-semibold text-brand-700">More options (story type, length)</summary>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="ai-type" className="mb-1 block text-sm font-bold">Article type</label>
+                <label htmlFor="ai-type" className="mb-1 block text-sm font-bold">Story type</label>
                 <select id="ai-type" value={type} onChange={(e) => setType(e.target.value as ArticleType)} className={selectCls}>
                   {Object.entries(ARTICLE_TYPES).map(([k, v]) => (
                     <option key={k} value={k}>{v.label}</option>
@@ -295,47 +297,30 @@ export function NewsAssistantPanel() {
                 </div>
               </fieldset>
             </div>
-            <div>
-              <label htmlFor="ai-notes" className="mb-1 block text-sm font-bold">Notes for the AI</label>
-              <textarea
-                id="ai-notes"
-                rows={3}
-                value={notes}
-                maxLength={NEWS_AI_NOTES_MAX}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. EKSU Galacticos warming up at the Sports Complex before Friday's VC Cup opener against Engineering. Coach Ade said: “We are ready.”"
-                className={`${inputCls} h-auto py-2`}
-                aria-describedby="ai-notes-hint"
-              />
-              <p id="ai-notes-hint" className="mt-1 text-xs text-ink-muted">
-                Who, what, when, where. Names and quotes are used only if you write them here or they are in the match record. Not saved with the story.
-              </p>
-            </div>
-            <button type="button" onClick={() => void generate(type, length)} disabled={busy !== null} className={`${btn.primary} h-12 w-full text-base`}>
-              {busy === "Writing the draft…" ? (
-                <>
-                  <Spinner /> Writing the draft…
-                </>
-              ) : (
-                "✦ Generate news with AI"
-              )}
-            </button>
-          </>
-        )}
-
-        <div aria-live="polite" className="grid gap-2">
-          {busy && busy !== "Writing the draft…" && (
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <Spinner /> {busy}
-            </p>
-          )}
-          {error && <p role="alert" className="rounded-lg border border-loss/40 bg-live-soft px-3 py-2 text-sm font-semibold text-loss">{error}</p>}
-          {info && <p className="rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold">{info}</p>}
+          </details>
+          <button type="button" onClick={() => void generate(type, length)} disabled={busy !== null} className={`${btn.primary} h-12 w-full text-base`}>
+            {writing ? (
+              <>
+                <Spinner /> Writing… (up to a minute)
+              </>
+            ) : (
+              `✦ Write the story${photos.length ? ` from ${Math.min(photos.length, NEWS_AI_MAX_PHOTOS)} photo${photos.length === 1 ? "" : "s"}` : ""}`
+            )}
+          </button>
         </div>
+      )}
 
+      <div aria-live="polite" className="mt-3 grid gap-2 empty:hidden">
+        {busy && !writing && (
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <Spinner /> {busy}
+          </p>
+        )}
+        {error && <p role="alert" className="rounded-lg border border-loss/40 bg-live-soft px-3 py-2 text-sm font-semibold text-loss">{error}</p>}
+        {info && <p className="rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold">{info}</p>}
         {draft?.needsInfo && draft.questions.length > 0 && (
           <div className="rounded-lg border border-accent-300 bg-accent-100 px-3 py-2 text-sm">
-            <p className="font-bold">The AI needs to know:</p>
+            <p className="font-bold">Add this to “What happened?”, then press Write again:</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-5">
               {draft.questions.map((q) => (
                 <li key={q}>{q}</li>
@@ -343,54 +328,40 @@ export function NewsAssistantPanel() {
             </ul>
           </div>
         )}
-        {draft && !draft.needsInfo && (draft.factsUsed.length > 0 || draft.toConfirm.length > 0) && (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {draft.factsUsed.length > 0 && (
-              <div className="rounded-lg border border-line bg-surface px-3 py-2 text-sm">
-                <p className="font-bold text-win">Facts the draft relies on</p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink-muted">
-                  {draft.factsUsed.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {draft.toConfirm.length > 0 && (
-              <div className="rounded-lg border border-accent-300 bg-accent-100/60 px-3 py-2 text-sm">
-                <p className="font-bold">Check or add before publishing</p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                  {draft.toConfirm.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+        {draft && !draft.needsInfo && draft.toConfirm.length > 0 && (
+          <div className="rounded-lg border border-accent-300 bg-accent-100/60 px-3 py-2 text-sm">
+            <p className="font-bold">Check before publishing</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {draft.toConfirm.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          {undo && (
-            <button type="button" onClick={undoLast} disabled={busy !== null} className={btn.small}>
-              ↶ Undo {undo.label}
+        {(undo || draft) && (
+          <div className="flex flex-wrap gap-2">
+            {undo && (
+              <button type="button" onClick={undoLast} disabled={busy !== null} className={btn.small}>
+                ↶ Undo {undo.label}
+              </button>
+            )}
+            <button type="button" onClick={openPreview} className={btn.small}>
+              Preview
             </button>
-          )}
-          <button type="button" onClick={openPreview} className={btn.small}>
-            Quick preview
-          </button>
-        </div>
-
-        {!off && (
-          <details className="text-xs text-ink-muted">
-            <summary className="cursor-pointer font-semibold">What is sent to Gemini?</summary>
-            <p className="mt-1">
-              Up to {NEWS_AI_MAX_PHOTOS} of this story&apos;s photos, your notes, the current headline/summary/story (for rewrites), and public facts from the official record:
-              the linked match (teams, competition, date, venue, score, recorded scorers and cards), the names of linked teams and players, and the public list of team,
-              competition and fixture names used for link suggestions. Matriculation numbers, registration records and contact details are never sent. On Google&apos;s free
-              tier, Google may use what is sent to improve its products, so don&apos;t include private information in notes or photos.
-            </p>
-          </details>
+          </div>
         )}
       </div>
+
+      {!off && (
+        <details className="mt-3 text-xs text-ink-muted">
+          <summary className="cursor-pointer">What is sent to Google Gemini?</summary>
+          <p className="mt-1">
+            Up to {NEWS_AI_MAX_PHOTOS} of this story&apos;s photos, your notes, the current story text (for rewrites) and public facts from the linked match (teams,
+            date, venue, score, scorers). Never matric numbers or contact details. On Google&apos;s free tier Google may use this to improve its products, so keep
+            private information out of notes and photos. The AI never publishes: you review and press Publish.
+          </p>
+        </details>
+      )}
       {preview && <QuickPreview data={preview} onClose={() => setPreview(null)} />}
     </section>
   );
@@ -400,10 +371,10 @@ export function NewsAssistantPanel() {
 export function AiFieldTools({ field }: { field: TransformField }) {
   const { status, busy, transform } = useAi();
   if (status.mode === "off") return null;
-  const ops: TransformOp[] = field === "title" ? ["improve", "regenerate"] : field === "summary" ? ["regenerate", "shorten"] : ["rewrite", "shorten", "expand", "regenerate"];
-  const label = (op: TransformOp) => (field === "title" && op === "improve" ? "Improve headline" : OP_LABEL[op]);
+  const ops: TransformOp[] = field === "title" ? ["improve"] : field === "summary" ? ["regenerate"] : ["rewrite", "shorten", "expand"];
+  const label = (op: TransformOp) => (field === "title" ? "Better headline" : field === "summary" ? "Write summary" : OP_LABEL[op]);
   return (
-    <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={`AI tools for the ${FIELD_LABEL[field].toLowerCase()}`}>
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label={`AI tools for the ${FIELD_LABEL[field].toLowerCase()}`}>
       {ops.map((op) => (
         <button key={op} type="button" disabled={busy !== null} onClick={() => void transform(field, op)} className="inline-flex h-8 items-center rounded-full border border-brand-700/30 bg-brand-50 px-3 text-xs font-bold text-brand-700 hover:bg-brand-100 disabled:opacity-50">
           ✦ {label(op)}

@@ -15,6 +15,7 @@ export const NEWS_AI_MAX_PHOTOS = 4;
 export const NEWS_AI_NOTES_MAX = 2000;
 
 export const ARTICLE_TYPES = {
+  AUTO: { label: "Let the AI decide", category: "UPDATE", guide: "Choose the most suitable news format for the photos, notes and facts (for example a match preview, full-time report, training update or general news), then write it in that format. If it is a full-time report, the final score must be in the facts or notes." },
   BREAKING: { label: "Breaking news", category: "UPDATE", guide: "Lead with the single new development in the first sentence. Short paragraphs. No background padding." },
   PREVIEW: { label: "Match preview", category: "COMPETITION", guide: "Who plays whom, when and where, what is at stake and recent form only if it appears in the facts. Future tense." },
   REPORT: { label: "Full-time match report", category: "MATCH_REPORT", guide: "Lead with the result and the decisive moment. Goals in order with minutes from the record. Past tense. Needs the final score." },
@@ -201,7 +202,7 @@ export function generatePrompt(input: GenerateInput, facts: AiFacts, cand: AiCan
     `VERIFIED FACTS (from EKSU Sports Hub official records):\n${factsBlock(facts)}`,
     `EDITOR NOTES (written by the news editor; you may treat them as facts):\n${input.notes.trim() || "(none)"}`,
     `LINK SUGGESTIONS — only suggest a key when the story is clearly about it:\n${candidatesBlock(cand) || "(none)"}`,
-    `Suggested category for this type: ${t.category}.`,
+    input.type === "AUTO" ? "Choose the category that best fits the story." : `Suggested category for this type: ${t.category}.`,
   ].join("\n\n");
 }
 
