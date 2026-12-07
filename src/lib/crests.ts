@@ -1,5 +1,6 @@
 /** Official club crests supplied by the teams, keyed by team id (files in /public/crests). */
 export const CRESTS: Record<string, string> = {
+  "ba491626-54fc-40a8-8817-d3f2eb7e04a1": "/crests/irpm-titans-fc.png", // IRPM Titans FC
   "d597851c-1e9f-482b-b395-10f8b13b61ff": "/crests/elite-rovers-fc.png", // Elite Rovers FC
   "8ea17ace-b6e7-4062-871b-c34a656d466b": "/crests/cem-fc.png", // CEM FC (200L)
   "d6dcf7f9-a862-44d7-8e1c-17c310d2e55f": "/crests/levator-fc.png", // Levator FC
