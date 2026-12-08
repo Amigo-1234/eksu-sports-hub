@@ -1,9 +1,13 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
 import type { ActionState } from "../types";
+import type { SquadMemberRow } from "../data/players";
+import { describeDbError } from "../errors";
+import { SQUAD_PASTE_MAX, squadPasteIssues, type PastedPlayer } from "../squad-paste";
 import { adminAction, bool, check, date, id, int, Invalid, ok, oneOf, optionalId, text } from "./util";
 
 /*
@@ -153,5 +157,80 @@ export async function setSquadPlayerActive(_: ActionState, fd: FormData): Promis
       }),
     );
     return done(active ? "Membership reactivated." : "Player removed from the active squad (history kept).");
+  });
+}
+
+/**
+ * Import a pasted team sheet (rows already tidied in the browser, checked
+ * again here). Each player goes through the same audited RPCs as the single
+ * forms: admin_register_player, then admin_add_squad_player. A player without
+ * a matric number gets a clearly marked stand-in ("TBC-<team>-…") to replace
+ * on their player page later. Names already in the squad are skipped.
+ */
+export async function importSquadList(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const squadId = id(fd, "squad_id", "Squad");
+    const teamId = id(fd, "team_id", "Team");
+    const seasonId = id(fd, "season_id", "Season");
+    let raw: unknown;
+    try {
+      raw = JSON.parse(String(fd.get("rows") ?? "[]"));
+    } catch {
+      throw new Invalid("The list could not be read. Paste it again.");
+    }
+    if (!Array.isArray(raw) || raw.length === 0) throw new Invalid("There are no players to add.");
+    if (raw.length > SQUAD_PASTE_MAX) throw new Invalid(`Add at most ${SQUAD_PASTE_MAX} players at a time.`);
+    const rows: PastedPlayer[] = raw.map((r) => {
+      const o = (r ?? {}) as Record<string, unknown>;
+      const name = String(o.name ?? "").trim().replace(/\s+/g, " ");
+      const shirt = Number(o.shirt);
+      const position = POSITIONS.includes(o.position as never) ? (o.position as PastedPlayer["position"]) : null;
+      const matric = String(o.matric ?? "").trim().slice(0, 40) || null;
+      if (name.length < 2 || name.length > 80) throw new Invalid(`"${name || "?"}" is not a valid player name.`);
+      if (!Number.isInteger(shirt) || shirt < 1 || shirt > 99) throw new Invalid(`${name} needs a shirt number from 1 to 99.`);
+      return { name, shirt, position, captain: o.captain === true, matric };
+    });
+
+    const squad = check(await db.rpc("admin_squad", { p_team_id: teamId, p_season_id: seasonId })) as { squad: { id: string } | null; members: SquadMemberRow[] };
+    if (squad.squad?.id !== squadId) throw new Invalid("That squad no longer matches this team and season. Reload the page.");
+    const active = squad.members.filter((m) => m.active);
+    const issues = squadPasteIssues(rows, active.map((m) => m.shirt_number));
+    if (issues.length) throw new Invalid(issues[0]);
+    const team = check(await db.from("teams").select("code").eq("id", teamId).single()) as { code: string };
+    const existing = new Set(active.map((m) => (m.name ?? "").toLowerCase()));
+
+    let added = 0;
+    const skipped: string[] = [];
+    for (const r of rows) {
+      if (existing.has(r.name.toLowerCase())) {
+        skipped.push(`${r.name} (already in the squad)`);
+        continue;
+      }
+      const reg = await db.rpc("admin_register_player", {
+        p_display_name: r.name,
+        p_student_id: r.matric ?? `TBC-${team.code}-${randomBytes(3).toString("hex").toUpperCase()}`,
+        p_faculty_id: null,
+        p_department_id: null,
+        p_team_id: teamId,
+        p_season_id: seasonId,
+        p_competition_id: null,
+        p_notes: r.matric ? "Added from a pasted team list." : "Added from a pasted team list. Matric number still needed.",
+      });
+      if (reg.error) {
+        skipped.push(`${r.name} (${describeDbError(reg.error)})`);
+        continue;
+      }
+      const sq = await db.rpc("admin_add_squad_player", {
+        p_squad_id: squadId,
+        p_player_id: (reg.data as { player_id: string }).player_id,
+        p_shirt_number: r.shirt,
+        p_position: r.position,
+        p_is_captain: r.captain,
+      });
+      if (sq.error) skipped.push(`${r.name} (registered, but not added to the squad: ${describeDbError(sq.error)})`);
+      else added++;
+    }
+    if (!added && skipped.length) throw new Invalid(`No players were added: ${skipped.slice(0, 3).join("; ")}`);
+    return done(`${added} player${added === 1 ? "" : "s"} added to the squad.${skipped.length ? ` Skipped: ${skipped.join("; ")}.` : ""}`);
   });
 }

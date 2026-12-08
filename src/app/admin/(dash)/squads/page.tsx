@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
+import { SquadPaste } from "@/components/admin/SquadPaste";
 import { SquadEditor } from "@/components/admin/SquadEditor";
 import { btn, Card, Empty, Field, PageTitle, selectCls } from "@/components/admin/ui";
 import { createSquad } from "@/lib/admin/actions/teams";
@@ -67,6 +68,9 @@ export default async function SquadsPage({ searchParams }: PageProps<"/admin/squ
             </Link>
           }
         >
+          <div className="mb-4">
+            <SquadPaste squadId={data.squad.id} teamId={team.id} seasonId={season.id} takenShirts={data.members.filter((m) => m.active).map((m) => m.shirt_number)} />
+          </div>
           <SquadEditor squadId={data.squad.id} members={data.members} candidates={data.candidates} scopeLabel={scope} />
         </Card>
       ) : (

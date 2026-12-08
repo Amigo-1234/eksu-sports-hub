@@ -78,9 +78,9 @@ export function FormMessage({ state }: { state: ActionState }) {
 }
 
 /** Submit button that shows progress while its form is pending. */
-export function Submit({ children, pendingLabel = "Saving…", className, name, value }: { children: ReactNode; pendingLabel?: string; className: string; name?: string; value?: string }) {
+export function Submit({ children, pendingLabel = "Saving…", className, name, value, disabled }: { children: ReactNode; pendingLabel?: string; className: string; name?: string; value?: string; disabled?: boolean }) {
   return (
-    <button type="submit" className={className} name={name} value={value}>
+    <button type="submit" className={className} name={name} value={value} disabled={disabled}>
       <span className="[fieldset:disabled_&]:hidden">{children}</span>
       <span className="hidden [fieldset:disabled_&]:inline" aria-hidden="true">
         {pendingLabel}

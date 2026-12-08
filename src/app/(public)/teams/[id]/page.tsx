@@ -170,7 +170,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
 
       <div className="mt-5 grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-5">
-          <TeamRecordCard team={team} record={record} sentences={recordSentences(team.name, record)} competitions={teamCompetitions} />
+          {/* Matches first, then the players, then stats and news. */}
           {live.length > 0 && (
             <section aria-labelledby="t-live">
               <SectionHeader id="t-live" title="Playing now" />
@@ -185,6 +185,31 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
               <EmptyState compact title="No upcoming fixture" description="The next match will appear once it is scheduled." />
             )}
           </section>
+          <section aria-labelledby="t-results">
+            <SectionHeader id="t-results" title="Recent results" />
+            {results.length > 0 ? (
+              <MatchCardList matches={results.slice(0, 6)} serverNow={now} />
+            ) : (
+              <EmptyState compact title="No results yet" />
+            )}
+          </section>
+          <section aria-labelledby="t-squad">
+            <SectionHeader id="t-squad" title="Squad" />
+            {squad.length > 0 ? (
+              <SquadList players={squad} accent={team.colors.primary} />
+            ) : (
+              <EmptyState compact title="Squad details coming soon" description="Players will appear here once the team's squad has been confirmed." />
+            )}
+          </section>
+          <section aria-labelledby="t-scorers">
+            <SectionHeader id="t-scorers" title="Goal scorers" />
+            {scorers.length > 0 ? (
+              <TeamScorers groups={scorers} squad={squad} accent={team.colors.primary} />
+            ) : (
+              <EmptyState compact title="No goals yet" description="Players who score for this team will be listed here." />
+            )}
+          </section>
+          <TeamRecordCard team={team} record={record} sentences={recordSentences(team.name, record)} competitions={teamCompetitions} />
           {news.length > 0 && (
             <section aria-labelledby="t-news">
               <SectionHeader id="t-news" title="Team news" href="/news" linkLabel="All news" />
@@ -197,30 +222,6 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
               </ul>
             </section>
           )}
-          <section aria-labelledby="t-results">
-            <SectionHeader id="t-results" title="Recent results" />
-            {results.length > 0 ? (
-              <MatchCardList matches={results.slice(0, 6)} serverNow={now} />
-            ) : (
-              <EmptyState compact title="No results yet" />
-            )}
-          </section>
-          <section aria-labelledby="t-scorers">
-            <SectionHeader id="t-scorers" title="Goal scorers" />
-            {scorers.length > 0 ? (
-              <TeamScorers groups={scorers} squad={squad} accent={team.colors.primary} />
-            ) : (
-              <EmptyState compact title="No goals yet" description="Players who score for this team will be listed here." />
-            )}
-          </section>
-          <section aria-labelledby="t-squad">
-            <SectionHeader id="t-squad" title="Squad" />
-            {squad.length > 0 ? (
-              <SquadList players={squad} accent={team.colors.primary} />
-            ) : (
-              <EmptyState compact title="Squad details coming soon" description="Players will appear here once the team's squad has been confirmed." />
-            )}
-          </section>
         </div>
         {league && window.length > 0 && (
           <aside aria-labelledby="t-table" className="min-w-0">
