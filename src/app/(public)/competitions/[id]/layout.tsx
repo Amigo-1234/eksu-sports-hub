@@ -14,6 +14,7 @@ export default async function CompetitionLayout({ children, params }: LayoutProp
   const all = await getMatches({ competitionId: competition.id }).catch(() => []);
   const tabs = [
     { href: base, label: "Overview" },
+    { href: `${base}/fans`, label: "Fan Zone" },
     { href: `${base}/fixtures`, label: "Fixtures" },
     { href: `${base}/results`, label: "Results" },
     ...(competition.format === "league" ? [{ href: `${base}/table`, label: "Table" }] : []),

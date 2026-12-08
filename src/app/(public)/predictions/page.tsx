@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KickoffCountdown } from "@/components/match/KickoffCountdown";
+import { FacultyPicker } from "@/components/predictions/FacultyPicker";
+import { FacultyTable } from "@/components/predictions/FacultyTable";
 import { JoinLeague } from "@/components/predictions/JoinLeague";
+import { PollCard } from "@/components/predictions/PollCard";
 import { LeagueTable } from "@/components/predictions/LeagueTable";
 import { PredictCards, type PredictItem } from "@/components/predictions/PredictCards";
 import { PredictionHistory } from "@/components/predictions/PredictionHistory";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TrophyIcon } from "@/components/ui/icons";
 import { DATA_SOURCE_KIND, getCompetitions, getMatches, getNow } from "@/lib/data";
-import { accuracy, isVcCup, PREDICTION_RULES, VC_CUP, type LeagueBoard, type LeagueTab, type PredictBoard } from "@/lib/fan/league";
+import { accuracy, FACULTY_RULES, isVcCup, PREDICTION_RULES, VC_CUP, type FacultyBoard, type FanPoll, type LeagueBoard, type LeagueTab, type PredictBoard } from "@/lib/fan/league";
 import { formatKickoff } from "@/lib/format";
 import { deviceToken } from "@/lib/notifications/server";
 import { serviceClient } from "@/lib/registration/server";
@@ -39,12 +42,14 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
     deviceToken(),
   ]);
   const vc = competitions.find(isVcCup) ?? null;
-  const tab: LeagueTab = sp.tab === "all" ? "all" : sp.tab === "week" ? "week" : vc ? "vc" : "week";
+  const tab: LeagueTab = sp.tab === "all" ? "all" : sp.tab === "week" ? "week" : sp.tab === "faculty" ? "faculty" : vc ? "vc" : "week";
   const compId = tab === "vc" && vc ? vc.id : null;
 
-  const [boardRaw, league] = await Promise.all([
+  const [boardRaw, league, faculty, polls] = await Promise.all([
     rpc<PredictBoard>("service_fan_predict_board", { p_token: token, p_competition_id: compId }),
     rpc<LeagueBoard>("service_fan_leaderboard", { p_period: tab === "week" ? "week" : "all", p_competition_id: compId, p_token: token, p_limit: 50 }),
+    tab === "faculty" ? rpc<FacultyBoard>("service_fan_faculty_board", { p_token: token, p_competition_id: null }) : Promise.resolve(null),
+    rpc<FanPoll[]>("service_fan_polls", { p_token: token, p_competition_id: vc?.id ?? null }),
   ]);
 
   // Before the board function exists (or if it fails), open matches still come from public fixtures.
@@ -91,7 +96,7 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
   const vcCountdown = Date.parse(VC_CUP.startsAt) > serverNow;
   const acc = stats ? accuracy(stats.correct, stats.settled) : null;
 
-  const tabs: { id: LeagueTab; label: string }[] = [...(vc ? [{ id: "vc" as const, label: "🏆 VC Cup" }] : []), { id: "week", label: "This week" }, { id: "all", label: "All time" }];
+  const tabs: { id: LeagueTab; label: string }[] = [...(vc ? [{ id: "vc" as const, label: "🏆 VC Cup" }] : []), { id: "week", label: "This week" }, { id: "all", label: "All time" }, { id: "faculty", label: "🎓 My faculty" }];
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -173,9 +178,40 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
             )}
           </Section>
 
-          <Section title={tab === "vc" ? "VC Cup table" : tab === "week" ? "This week's table" : "All-time table"} note={`${league.players} ${league.players === 1 ? "player" : "players"}`}>
-            <LeagueTable data={league} emptyAction={items.length ? <CTA href="#top">Make your first prediction ↑</CTA> : undefined} />
-          </Section>
+          {tab === "faculty" ? (
+            faculty ? (
+              <>
+                <Section title="Faculty Supporters" note="Fans' prediction points, not football results">
+                  <div className="space-y-3">
+                    <FacultyPicker faculties={faculty.faculties} me={faculty.me} signedIn={signedIn} />
+                    <FacultyTable rows={faculty.rows} mine={faculty.me?.faculty_id ?? null} />
+                    <p className="px-1 text-xs text-ink-faint">{FACULTY_RULES}</p>
+                  </div>
+                </Section>
+                {faculty.me && (
+                  <Section title={`Top ${faculty.me.name} fans`} note="Points earned for the faculty">
+                    <LeagueTable data={{ period: "all", rows: faculty.my_faculty_fans, me: null, players: faculty.my_faculty_fans.length }} />
+                  </Section>
+                )}
+              </>
+            ) : (
+              <Empty emoji="🎓" title="Faculty Supporters is coming soon" text="Check back shortly." />
+            )
+          ) : (
+            <Section title={tab === "vc" ? "VC Cup table" : tab === "week" ? "This week's table" : "All-time table"} note={`${league.players} ${league.players === 1 ? "player" : "players"}`}>
+              <LeagueTable data={league} emptyAction={items.length ? <CTA href="#top">Make your first prediction ↑</CTA> : undefined} />
+            </Section>
+          )}
+
+          {polls && polls.length > 0 && (
+            <Section title="Fan polls" note="Opinion only">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {polls.map((p) => (
+                  <PollCard key={p.id} poll={p} />
+                ))}
+              </div>
+            </Section>
+          )}
 
           {history.length > 0 && (
             <Section title="Your predictions" note="You vs the final score">

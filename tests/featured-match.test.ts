@@ -27,3 +27,11 @@ test("uploaded crest beats the built-in file", () => {
   assert.equal(crestOf({ id: galacticos, crest: "https://x.supabase.co/a.png" }), "https://x.supabase.co/a.png");
   assert.equal(crestOf({ id: "00000000-0000-0000-0000-000000000000" }), undefined);
 });
+
+test("poll percentages always add up to 100", async () => {
+  const { percentages } = await import("../src/lib/fan/league.ts");
+  assert.deepEqual(percentages([1, 1, 1]), [34, 33, 33]);
+  assert.deepEqual(percentages([0, 0]), [0, 0]);
+  assert.deepEqual(percentages([3, 1]), [75, 25]);
+  assert.equal(percentages([7, 5, 2, 9]).reduce((a, b) => a + b, 0), 100);
+});

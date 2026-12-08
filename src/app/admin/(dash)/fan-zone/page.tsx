@@ -28,6 +28,11 @@ export default async function FanZoneAdmin({ searchParams }: PageProps<"/admin/f
       <PageTitle
         title="Fan Zone"
         description="Comments fans leave on matches and news. A comment is hidden automatically after three reports from different devices; you can hide or restore any comment here."
+        actions={
+          <Link href="/admin/fan-zone/league" className={btn.primary}>
+            Polls &amp; Prediction League →
+          </Link>
+        }
       />
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-2">

@@ -57,7 +57,7 @@ export interface LeagueBoard {
   players: number;
 }
 
-export type LeagueTab = "vc" | "week" | "all";
+export type LeagueTab = "vc" | "week" | "all" | "faculty";
 
 /**
  * The VC Cup's advertised opening (EKSU Inter-Faculty Football Championship).
@@ -111,3 +111,52 @@ export const PREDICTION_RULES: string[] = [
   "Your streak is how many finished matches in a row you earned points on.",
   "Just for fun: no money, no stakes, no betting.",
 ];
+
+// ── Phase 2: faculty supporters and polls ─────────────────────────────────
+export interface FacultyRow {
+  rank: number;
+  faculty_id: string;
+  name: string;
+  code: string;
+  supporters: number;
+  active: number;
+  points: number;
+  avg: number;
+  accuracy: number | null;
+  score: number;
+}
+export interface FacultyBoard {
+  rows: FacultyRow[];
+  me: { faculty_id: string; name: string; since: string; can_switch_at: string } | null;
+  my_faculty_fans: LeagueRow[];
+  faculties: { id: string; name: string; code: string }[];
+}
+export interface FanPoll {
+  id: string;
+  question: string;
+  status: "OPEN" | "CLOSED";
+  competition_id: string | null;
+  created_at: string;
+  total: number;
+  mine: string | null;
+  options: { id: string; label: string; votes: number }[];
+}
+
+/** Whole-number percentages that add up to 100 (largest remainder). */
+export function percentages(votes: number[]): number[] {
+  const total = votes.reduce((a, b) => a + b, 0);
+  if (!total) return votes.map(() => 0);
+  const raw = votes.map((v) => (v * 100) / total);
+  const out = raw.map(Math.floor);
+  let left = 100 - out.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]);
+  for (const [, i] of order) {
+    if (left <= 0) break;
+    out[i]++;
+    left--;
+  }
+  return out;
+}
+
+export const FACULTY_RULES =
+  "Support any faculty: you don't have to be a student there. Your prediction points count for your faculty from the day you join it. You can switch once every 14 days, and points don't move with you. Faculties are ranked by average points per active fan, so bigger faculties don't win just by size.";
