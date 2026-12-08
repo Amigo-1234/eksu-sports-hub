@@ -142,8 +142,66 @@ const TELWU = "/news/2026-12-05-telu-warm-up";
 const GALDECWU = "/news/2026-12-05-galacticos-warm-up";
 
 const GALTELKO = "/news/2026-12-05-galacticos-telu-kick-off";
+const GALNR = "/news/2026-12-08-galacticos-training";
+const GALTU = "/news/2026-12-08-galacticos-training-underway";
 
 export const STORIES: Story[] = [
+  {
+    id: "galacticos-training-under-way",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-08T16:53:00+01:00",
+    headline: "Training under way: coach keeps a close eye on the Galacticos",
+    summary:
+      "EKSU Galacticos FC's training session is under way, with the coach watching every move as the squad prepares for Saturday's NLO Cup trip to Na Royal FC.",
+    body: [
+      "Training is under way for EKSU Galacticos FC.",
+      "Ball at his feet and whistle around his neck, the coach watched closely from the side as the players went through their work on the pitch.",
+      "The squad worked hard in the session, with players pausing to catch their breath and regroup between drills before going again.",
+      "Every session counts this week. The Galacticos travel to Na Royal FC in the NLO Cup on Saturday 12 December, with kick-off at 4:00 PM.",
+      "Follow Na Royal FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+    ],
+    image: { src: `${GALTU}/lead.jpg`, alt: "The Galacticos coach stands on the pitch with his foot on the ball as a player jogs past", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${GALTU}/coach-smile.jpg`, alt: "The Galacticos coach smiles on the sideline with a ball at his feet", width: 1600, height: 1200 },
+      { src: `${GALTU}/coach-ball.jpg`, alt: "The Galacticos coach looks down at the ball during the session", width: 1200, height: 1600 },
+      { src: `${GALTU}/coach-watch.jpg`, alt: "The Galacticos coach watches the session with his foot on the ball", width: 1600, height: 1200 },
+      { src: `${GALTU}/together.jpg`, alt: "Two Galacticos players walk across the pitch together", width: 1200, height: 1600 },
+      { src: `${GALTU}/laces.jpg`, alt: "Galacticos players get ready near the goal", width: 1200, height: 1600 },
+      { src: `${GALTU}/breather.jpg`, alt: "A Galacticos player catches his breath during training", width: 1200, height: 1600 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
+  },
+  {
+    id: "galacticos-back-to-work-ahead-of-na-royal",
+    published: true,
+    featured: false,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-08T16:34:00+01:00",
+    headline: "Galacticos back to work ahead of Na Royal FC trip",
+    summary:
+      "Fresh from their 6–1 win over Telu FC, EKSU Galacticos FC have returned to training as they prepare to face Na Royal FC in the NLO Cup on Saturday.",
+    body: [
+      "There was no time to dwell on the big win. Days after beating Telu FC 6–1, EKSU Galacticos FC were back on the training pitch.",
+      "The session focused on the basics: ball control, passing drills and plenty of touches, with players working in small groups across the pitch before stretching it out together.",
+      "The mood was relaxed but focused, with a few laughs between drills as the squad built towards the next challenge.",
+      "Next up is an away trip to Na Royal FC in the NLO Cup on Saturday 12 December, with kick-off at 4:00 PM.",
+      "Follow Na Royal FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+    ],
+    image: { src: `${GALNR}/lead.jpg`, alt: "A Galacticos player controls the ball on his chest at training", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${GALNR}/drills.jpg`, alt: "Galacticos players work with the ball during a training drill", width: 1600, height: 1200 },
+      { src: `${GALNR}/focus.jpg`, alt: "A Galacticos player keeps the ball under control at training", width: 1600, height: 1200 },
+      { src: `${GALNR}/stretch.jpg`, alt: "Galacticos players stretch and share a laugh during the session", width: 1600, height: 1200 },
+      { src: `${GALNR}/passing.jpg`, alt: "Galacticos players take part in a passing drill", width: 1600, height: 1200 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
+  },
   {
     "id": "eksu-galacticos-v-telu-fc-kick-off",
     "published": true,
@@ -171,7 +229,7 @@ export const STORIES: Story[] = [
   {
     id: "eksu-galacticos-warm-up-ahead-of-telu-fc-clash",
     published: true,
-    featured: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-05T15:36:00+01:00",
