@@ -40,7 +40,8 @@ function summaryLine(p: PlayerProfileData, team: Team | undefined): string {
   if (t.appearances === 0) return `${who}. No match appearances have been recorded on EKSU Sports Hub yet.`;
   const bits = [plural(t.appearances, "recorded appearance"), plural(t.goals, "goal")];
   if (t.assists) bits.push(plural(t.assists, "assist"));
-  return `${who}, with ${bits.join(", ")} on EKSU Sports Hub.`;
+  const list = bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}` : bits[0];
+  return `${who}, with ${list} on EKSU Sports Hub.`;
 }
 
 export async function generateMetadata({ params }: PageProps<"/players/[slug]">): Promise<Metadata> {

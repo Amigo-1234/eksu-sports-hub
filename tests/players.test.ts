@@ -50,7 +50,7 @@ test("a player in two squads has one profile", () => {
 test("news mentions: full, unique names only; first mention linked", () => {
   const dir = buildDirectory([p(A, "Emmanuel Olorunfemi"), p(B, "Kante"), p(C, "John Ade"), p("99999999-0000-4000-8000-000000000009", "John Ade", "t2")]);
   const m = mentionedPlayers(dir, "Emmanuel Olorunfemi scored; Kante and John Ade also played. Emmanuel Olorunfemi again.");
-  assert.deepEqual(m.map((x) => x.name), ["emmanuel olorunfemi"]);
+  assert.deepEqual(m.map((x) => x.name), ["Emmanuel Olorunfemi"]);
   const used = new Set<string>();
   const parts = linkMentions("Goal by Emmanuel Olorunfemi (pen).", m, used);
   assert.equal(parts.length, 3);

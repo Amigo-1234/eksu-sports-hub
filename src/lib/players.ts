@@ -103,17 +103,19 @@ export function findByIdKey(dir: PlayerDirectory, key: string) {
  */
 export function mentionedPlayers(dir: PlayerDirectory, text: string): { name: string; href: string }[] {
   const owners = new Map<string, Set<string>>();
+  const display = new Map<string, string>();
   for (const e of dir.byId.values()) {
     const n = normalName(e.player.name);
     if (n.split(" ").length < 2 || n.length < 6) continue;
     owners.set(n, (owners.get(n) ?? new Set()).add(e.path));
+    display.set(n, e.player.name.trim().replace(/\s+/g, " "));
   }
   const hay = ` ${normalName(text).replace(/[^\p{L}\p{N}' ]+/gu, " ")} `;
   const out: { name: string; href: string }[] = [];
   for (const [n, paths] of owners) {
     if (paths.size !== 1) continue;
     const clean = n.replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim();
-    if (clean && hay.includes(` ${clean} `)) out.push({ name: n, href: [...paths][0] });
+    if (clean && hay.includes(` ${clean} `)) out.push({ name: display.get(n) ?? n, href: [...paths][0] });
   }
   return out;
 }
