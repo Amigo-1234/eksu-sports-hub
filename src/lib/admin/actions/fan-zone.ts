@@ -41,3 +41,22 @@ export async function closeFanPoll(_: ActionState, fd: FormData): Promise<Action
     return ok("Poll closed. Results stay visible for 30 days.");
   });
 }
+
+// ── Prediction League controls (audited; predictions and points are never edited) ──
+export async function setPredictionsPaused(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const paused = oneOf(fd, "op", ["pause", "resume"] as const, "action") === "pause";
+    check(await db.rpc("admin_set_predictions_paused", { p_competition_id: id(fd, "competition_id", "Competition"), p_paused: paused }));
+    revalidatePath("/admin/fan-zone/league");
+    return ok(paused ? "Predictions paused. Saved picks and points are kept." : "Predictions are open again.");
+  });
+}
+
+export async function renameFan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const name = text(fd, "name", { label: "Name", required: true, max: 40 });
+    check(await db.rpc("admin_fan_rename", { p_device_id: id(fd, "device_id", "Fan"), p_name: name }));
+    revalidatePath("/admin/fan-zone/league");
+    return ok(`Renamed to “${name}”. Their points are unchanged.`);
+  });
+}

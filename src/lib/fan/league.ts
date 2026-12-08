@@ -160,3 +160,117 @@ export function percentages(votes: number[]): number[] {
 
 export const FACULTY_RULES =
   "Support any faculty: you don't have to be a student there. Your prediction points count for your faculty from the day you join it. You can switch once every 14 days, and points don't move with you. Faculties are ranked by average points per active fan, so bigger faculties don't win just by size.";
+
+// ── Phase 3: badges, rank movement, sharing ───────────────────────────────
+/** Facts from the database (service_fan_extras); every badge is derived from official results. */
+export interface BadgeFacts {
+  submitted: number;
+  settled: number;
+  correct: number;
+  exact: number;
+  best_streak: number;
+  vc_predictions: number;
+  rank_all: number | null;
+  champion_of: string[];
+}
+export interface FanExtras {
+  paused: string[];
+  badges: BadgeFacts | null;
+}
+export interface Badge {
+  id: string;
+  emoji: string;
+  name: string;
+  how: string;
+  earned: boolean;
+  /** Progress towards a locked badge, e.g. "2/3". */
+  progress?: string;
+}
+
+const prog = (n: number, of: number) => `${Math.min(n, of)}/${of}`;
+
+/** The badge shelf, earned first. Pure: the same facts always give the same badges. */
+export function badgesFrom(f: BadgeFacts): Badge[] {
+  const list: Badge[] = [
+    {
+      id: "first",
+      emoji: "🎯",
+      name: "First Prediction",
+      how: "Make your first prediction",
+      earned: f.submitted >= 1,
+    },
+    {
+      id: "exact",
+      emoji: "⭐",
+      name: "Perfect Score",
+      how: "Call an exact score",
+      earned: f.exact >= 1,
+    },
+    {
+      id: "hat-trick",
+      emoji: "🎩",
+      name: "Hat-trick",
+      how: "Get 3 results right",
+      earned: f.correct >= 3,
+      progress: prog(f.correct, 3),
+    },
+    {
+      id: "on-fire",
+      emoji: "🔥",
+      name: "On Fire",
+      how: "Score points on 5 matches in a row",
+      earned: f.best_streak >= 5,
+      progress: prog(f.best_streak, 5),
+    },
+    {
+      id: "vc-cup",
+      emoji: "🏆",
+      name: "VC Cup Predictor",
+      how: "Predict a VC Cup match",
+      earned: f.vc_predictions >= 1,
+    },
+    {
+      id: "top-10",
+      emoji: "📈",
+      name: "Top 10",
+      how: "Reach the all-time top 10",
+      earned: f.rank_all != null && f.rank_all <= 10 && f.correct >= 1,
+    },
+    {
+      id: "champion",
+      emoji: "👑",
+      name: "Champion",
+      how: "Finish #1 in a competition's prediction table",
+      earned: f.champion_of.length > 0,
+    },
+  ];
+  for (const b of list) if (b.earned) delete b.progress;
+  return [...list.filter((b) => b.earned), ...list.filter((b) => !b.earned)];
+}
+
+/** Rank movement since the last visit: positive = climbed. */
+export function rankMove(
+  prev: number | null,
+  now: number | null,
+): number | null {
+  if (prev == null || now == null || prev === now)
+    return prev != null && now != null ? 0 : null;
+  return prev - now;
+}
+
+/** WhatsApp/share text built only from the fan's real stats. */
+export function shareText(o: {
+  rank: number | null;
+  points: number;
+  participants: number;
+  vc: boolean;
+  url: string;
+}): string {
+  const where = o.vc
+    ? "the EKSU VC Cup Prediction Challenge"
+    : "the EKSU Sports Hub Prediction League";
+  const me = o.rank
+    ? `I'm #${o.rank} of ${o.participants} in ${where} with ${o.points} ${o.points === 1 ? "point" : "points"}.`
+    : `I'm playing ${where}.`;
+  return `${me} Think you can call the scores better? ${o.url}`;
+}

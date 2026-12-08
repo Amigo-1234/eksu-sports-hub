@@ -30,7 +30,7 @@ export async function cardFonts() {
   ];
 }
 
-async function fileDataUri(publicPath: string, type: string) {
+export async function fileDataUri(publicPath: string, type: string) {
   try {
     const buf = await readFile(join(ROOT, "public", publicPath));
     return `data:${type};base64,${buf.toString("base64")}`;
@@ -75,7 +75,7 @@ function headline(m: MatchDetail): { label: string; tone: "live" | "ft" | "pre" 
   return { label: statusLongLabel(m.status).toUpperCase(), tone: "off" };
 }
 
-const BRAND = { deep: "#3d0d1e", mid: "#6b1530", gold: "#f2b631", live: "#ff3b4a" };
+export const BRAND = { deep: "#3d0d1e", mid: "#6b1530", gold: "#f2b631", live: "#ff3b4a" };
 
 export async function MatchCard({ match: m, format }: { match: MatchDetail; format: CardFormat }) {
   const tall = format === "status";

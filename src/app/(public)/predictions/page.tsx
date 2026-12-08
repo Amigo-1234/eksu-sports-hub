@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KickoffCountdown } from "@/components/match/KickoffCountdown";
+import { BadgeShelf } from "@/components/predictions/BadgeShelf";
+import { ExactCelebration } from "@/components/predictions/ExactCelebration";
 import { FacultyPicker } from "@/components/predictions/FacultyPicker";
 import { FacultyTable } from "@/components/predictions/FacultyTable";
 import { JoinLeague } from "@/components/predictions/JoinLeague";
@@ -9,13 +11,30 @@ import { PollCard } from "@/components/predictions/PollCard";
 import { LeagueTable } from "@/components/predictions/LeagueTable";
 import { PredictCards, type PredictItem } from "@/components/predictions/PredictCards";
 import { PredictionHistory } from "@/components/predictions/PredictionHistory";
+import { RankMove } from "@/components/predictions/RankMove";
+import { ShareLeague } from "@/components/predictions/ShareLeague";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TrophyIcon } from "@/components/ui/icons";
-import { DATA_SOURCE_KIND, getCompetitions, getMatches, getNow } from "@/lib/data";
-import { accuracy, FACULTY_RULES, isVcCup, PREDICTION_RULES, VC_CUP, type FacultyBoard, type FanPoll, type LeagueBoard, type LeagueTab, type PredictBoard } from "@/lib/fan/league";
+import { getCompetitions, getMatches, getNow } from "@/lib/data";
+import {
+  accuracy,
+  badgesFrom,
+  FACULTY_RULES,
+  isVcCup,
+  PREDICTION_RULES,
+  shareText,
+  VC_CUP,
+  type FacultyBoard,
+  type FanExtras,
+  type FanPoll,
+  type LeagueBoard,
+  type LeagueTab,
+  type PredictBoard,
+} from "@/lib/fan/league";
+import { fanRpc as rpc } from "@/lib/fan/server";
 import { formatKickoff } from "@/lib/format";
 import { deviceToken } from "@/lib/notifications/server";
-import { serviceClient } from "@/lib/registration/server";
+import { absoluteUrl } from "@/lib/seo";
 import type { MatchSummary } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -23,13 +42,6 @@ export const metadata: Metadata = {
   description: "Predict EKSU match scores before kick-off, earn points, keep your streak and climb the leaderboard. VC Cup Prediction Challenge.",
   alternates: { canonical: "/predictions" },
 };
-
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
-  const db = DATA_SOURCE_KIND === "live" ? serviceClient() : null;
-  if (!db) return null;
-  const { data, error } = await db.rpc(fn, args);
-  return error ? null : (data as T);
-}
 
 /** Prediction League V2: predict upcoming matches, see your stats, history and the tables. */
 export default async function PredictionsPage({ searchParams }: PageProps<"/predictions">) {
@@ -45,12 +57,14 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
   const tab: LeagueTab = sp.tab === "all" ? "all" : sp.tab === "week" ? "week" : sp.tab === "faculty" ? "faculty" : vc ? "vc" : "week";
   const compId = tab === "vc" && vc ? vc.id : null;
 
-  const [boardRaw, league, faculty, polls] = await Promise.all([
+  const [boardRaw, league, faculty, polls, extras] = await Promise.all([
     rpc<PredictBoard>("service_fan_predict_board", { p_token: token, p_competition_id: compId }),
     rpc<LeagueBoard>("service_fan_leaderboard", { p_period: tab === "week" ? "week" : "all", p_competition_id: compId, p_token: token, p_limit: 50 }),
     tab === "faculty" ? rpc<FacultyBoard>("service_fan_faculty_board", { p_token: token, p_competition_id: null }) : Promise.resolve(null),
     rpc<FanPoll[]>("service_fan_polls", { p_token: token, p_competition_id: vc?.id ?? null }),
+    rpc<FanExtras>("service_fan_extras", { p_token: token }),
   ]);
+  const paused = new Set(extras?.paused ?? []);
 
   // Before the board function exists (or if it fails), open matches still come from public fixtures.
   const board: PredictBoard | null =
@@ -73,7 +87,7 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
   const team = (t: MatchSummary["homeTeam"]) => ({ id: t.id, name: t.name, shortName: t.shortName, code: t.code, colors: t.colors, crest: t.crest });
   const items: PredictItem[] = (board?.open ?? []).flatMap((o) => {
     const m = byId.get(o.match_id);
-    if (!m) return [];
+    if (!m || paused.has(m.competitionId)) return [];
     return [
       {
         matchId: m.id,
@@ -95,6 +109,12 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
   const vcTheme = tab === "vc";
   const vcCountdown = Date.parse(VC_CUP.startsAt) > serverNow;
   const acc = stats ? accuracy(stats.correct, stats.settled) : null;
+  const badges = extras?.badges ? badgesFrom(extras.badges) : null;
+  const exactHits = history
+    .filter(({ h }) => h.state === "settled" && h.points === 3 && serverNow - Date.parse(h.kickoff) < 7 * 86_400_000)
+    .map(({ h, m }) => ({ matchId: h.match_id, title: `${m.homeTeam.shortName} ${h.final_home}–${h.final_away} ${m.awayTeam.shortName}` }));
+  const inviteUrl = absoluteUrl(vcTheme ? "/predictions?tab=vc" : "/predictions");
+  const pausedHere = compId ? paused.has(compId) : false;
 
   const tabs: { id: LeagueTab; label: string }[] = [...(vc ? [{ id: "vc" as const, label: "🏆 VC Cup" }] : []), { id: "week", label: "This week" }, { id: "all", label: "All time" }, { id: "faculty", label: "🎓 My faculty" }];
 
@@ -145,11 +165,23 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
         <EmptyState icon={<TrophyIcon size={18} />} title="The Prediction League is not available right now" description="Try again in a moment." />
       ) : (
         <div className="space-y-7">
+          {signedIn && exactHits.length > 0 && <ExactCelebration hits={exactHits} />}
+
           {signedIn && stats ? (
             <section aria-label="Your league stats">
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 <Stat label="Points" value={stats.points} big />
-                <Stat label="Rank" value={stats.rank ? `#${stats.rank}` : "—"} sub={stats.participants ? `of ${stats.participants}` : "not ranked yet"} big />
+                <Stat
+                  label="Rank"
+                  value={
+                    <>
+                      {stats.rank ? `#${stats.rank}` : "—"}
+                      <RankMove scope={tab === "faculty" ? "all" : tab} rank={stats.rank} />
+                    </>
+                  }
+                  sub={stats.participants ? `of ${stats.participants}` : "not ranked yet"}
+                  big
+                />
                 <Stat label="Accuracy" value={acc != null ? `${acc}%` : "—"} sub={`${stats.correct}/${stats.settled} correct`} />
                 <Stat label="Streak" value={stats.streak ? `🔥${stats.streak}` : "0"} />
                 <Stat label="Predicted" value={stats.submitted} sub={`${stats.exact} exact`} />
@@ -158,13 +190,22 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
               <p className="mt-2 text-xs text-ink-faint">
                 Playing as <b className="text-ink-muted">{board.name}</b>
               </p>
+              <div className="mt-3">
+                <ShareLeague
+                  text={shareText({ rank: stats.rank, points: stats.points, participants: stats.participants, vc: vcTheme, url: inviteUrl })}
+                  url={inviteUrl}
+                  cardHref={stats.submitted > 0 ? `/predictions/card${vcTheme ? "?vc=1" : ""}` : null}
+                />
+              </div>
             </section>
           ) : (
             <JoinLeague />
           )}
 
           <Section title={vcTheme ? "Predict the VC Cup" : "Predict now"} note={items.length ? `${items.length} open` : undefined}>
-            {items.length > 0 ? (
+            {pausedHere ? (
+              <Empty emoji="⏸️" title="Predictions are paused" text="The organisers have paused predictions for this competition. Your points and picks are safe." />
+            ) : items.length > 0 ? (
               <PredictCards items={items} serverNow={serverNow} signedIn={signedIn} />
             ) : vcTheme ? (
               <Empty
@@ -210,6 +251,12 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
                   <PollCard key={p.id} poll={p} />
                 ))}
               </div>
+            </Section>
+          )}
+
+          {signedIn && badges && (
+            <Section title="Your badges" note={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
+              <BadgeShelf badges={badges} />
             </Section>
           )}
 
