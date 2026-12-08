@@ -409,3 +409,58 @@ export async function topAssists(competitionId: string): Promise<{ rank: number;
     rank: Number(r.rank), playerName: r.player_name ?? null, teamShortName: r.team_short_name, assists: Number(r.assists),
   }));
 }
+
+/** Every player with a public profile (same rule as public squad lists). Empty until the database has the function. */
+export async function playerIndex(): Promise<import("../../players").PublicPlayer[]> {
+  const res = await client(LIST_TTL).rpc("public_player_index");
+  if (res.error) return [];
+  return ((res.data ?? []) as any[]).map((r) => ({
+    id: r.player_id,
+    name: r.player_name,
+    teamId: r.team_id,
+    shirtNumber: r.shirt_number == null ? null : Number(r.shirt_number),
+    position: r.player_position ?? null,
+    captain: Boolean(r.is_captain),
+    lastActivityAt: r.last_activity_at ?? null,
+  }));
+}
+
+export interface PlayerProfileData {
+  id: string;
+  name: string;
+  teams: { teamId: string; shirtNumber: number | null; position: string | null; captain: boolean }[];
+  totals: { appearances: number; starts: number; subAppearances: number; goals: number; penaltyGoals: number; assists: number; yellowCards: number; redCards: number };
+  byCompetition: { competitionId: string; appearances: number; goals: number; assists: number; yellowCards: number; redCards: number }[];
+  matches: {
+    matchId: string; competitionId: string; kickoffAt: string; status: string; teamId: string | null;
+    homeTeamId: string; awayTeamId: string; homeScore: number | null; awayScore: number | null;
+    started: boolean; cameOn: boolean; goals: number; assists: number; yellowCards: number; redCards: number;
+  }[];
+}
+
+/** One public player's profile and recorded statistics, or null (not public / unknown). */
+export async function playerProfile(playerId: string): Promise<PlayerProfileData | null> {
+  if (!UUID.test(playerId)) return null;
+  const res = await client(LIST_TTL).rpc("public_player_profile", { p_player_id: playerId });
+  if (res.error || !res.data) return null;
+  const d = res.data as any;
+  const n = (v: unknown) => Number(v ?? 0);
+  return {
+    id: d.player_id,
+    name: d.name,
+    teams: ((d.teams ?? []) as any[]).map((t) => ({ teamId: t.team_id, shirtNumber: t.shirt_number ?? null, position: t.position ?? null, captain: Boolean(t.is_captain) })),
+    totals: {
+      appearances: n(d.totals?.appearances), starts: n(d.totals?.starts), subAppearances: n(d.totals?.sub_appearances),
+      goals: n(d.totals?.goals), penaltyGoals: n(d.totals?.penalty_goals), assists: n(d.totals?.assists),
+      yellowCards: n(d.totals?.yellow_cards), redCards: n(d.totals?.red_cards),
+    },
+    byCompetition: ((d.by_competition ?? []) as any[]).map((c) => ({
+      competitionId: c.competition_id, appearances: n(c.appearances), goals: n(c.goals), assists: n(c.assists), yellowCards: n(c.yellow_cards), redCards: n(c.red_cards),
+    })),
+    matches: ((d.matches ?? []) as any[]).map((m) => ({
+      matchId: m.match_id, competitionId: m.competition_id, kickoffAt: m.kickoff_at, status: m.status, teamId: m.team_id ?? null,
+      homeTeamId: m.home_team_id, awayTeamId: m.away_team_id, homeScore: m.home_score ?? null, awayScore: m.away_score ?? null,
+      started: Boolean(m.started), cameOn: Boolean(m.came_on), goals: n(m.goals), assists: n(m.assists), yellowCards: n(m.yellow_cards), redCards: n(m.red_cards),
+    })),
+  };
+}

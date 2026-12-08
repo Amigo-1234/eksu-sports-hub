@@ -12,7 +12,9 @@ import { ShareMatchCard } from "@/components/share/ShareMatchCard";
 import { AudienceTracker } from "@/components/audience/AudienceTracker";
 import { BackLink } from "@/components/ui/BackLink";
 import { DemoNotice } from "@/components/ui/DemoNotice";
-import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getStandings } from "@/lib/data";
+import Link from "next/link";
+import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getPlayerDirectory, getStandings } from "@/lib/data";
+import { playerHref } from "@/lib/players";
 import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
 import type { FormResult, MatchDetail, PublicLineup, StandingRow, Team } from "@/lib/types";
@@ -168,6 +170,22 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     wantPredicted && !confirmed.has(match.awayTeamId) ? predictedLineup(match.awayTeamId, match.id).catch(() => null) : null,
   ]);
   const predicted = [predHome, predAway].filter((l): l is PublicLineup => l !== null);
+  // Crawlable links to the public profiles of players named in this match
+  // (official line-ups and recorded events only; never demo or predicted sheets).
+  const players = match.isDemo ? null : await getPlayerDirectory();
+  const named = new Map<string, { teamId: string; name: string; href: string }>();
+  const addNamed = (teamId: string | undefined, name: string | null | undefined) => {
+    const href = playerHref(players, teamId, name);
+    if (href && name && teamId) named.set(href, { teamId, name, href });
+  };
+  (match.lineups ?? []).filter((l) => !l.demo && !l.predicted).forEach((l) => l.players.forEach((pl) => addNamed(l.teamId, pl.name)));
+  (match.events ?? []).forEach((e) => {
+    if (e.type === "OWN_GOAL") return;
+    addNamed(e.teamId, e.player?.name);
+    addNamed(e.teamId, e.playerIn?.name);
+    addNamed(e.teamId, e.assist?.name);
+  });
+  const namedBySide = [match.homeTeam, match.awayTeam].map((team) => ({ team, players: [...named.values()].filter((n) => n.teamId === team.id) })).filter((g) => g.players.length > 0);
 
   const pre = (team: Team, form: FormResult[]): PreMatchTeam => ({
     team,
@@ -253,6 +271,22 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           ]}
         />
       </div>
+      {namedBySide.length > 0 && (
+        <section aria-labelledby="match-players-h" className="mt-5 rounded-card border border-line bg-surface p-3">
+          <h2 id="match-players-h" className="text-[12px] font-bold tracking-[0.02em] text-ink-muted uppercase">Player profiles</h2>
+          {namedBySide.map((g) => (
+            <p key={g.team.id} className="mt-1.5 text-sm">
+              <span className="font-semibold">{g.team.name}:</span>{" "}
+              {g.players.map((n, i) => (
+                <span key={n.href}>
+                  {i > 0 && ", "}
+                  <Link href={n.href} className="text-brand-fg hover:underline">{n.name}</Link>
+                </span>
+              ))}
+            </p>
+          ))}
+        </section>
+      )}
       <DemoNotice />
       {DATA_SOURCE_KIND === "live" && <AudienceTracker matchId={match.id} />}
     </div>

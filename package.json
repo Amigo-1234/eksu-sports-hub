@@ -22,7 +22,7 @@
     "test:live": "node --experimental-strip-types --no-warnings --test tests/live-alerts.test.ts tests/live-table.test.ts",
     "test:fan": "node --experimental-strip-types --no-warnings --test tests/fan-zone.test.ts",
     "test:practice": "node --experimental-strip-types --no-warnings --test tests/operator-practice.test.ts",
-    "test:seo": "node --experimental-strip-types --no-warnings --test tests/team-profile.test.ts",
+    "test:seo": "node --experimental-strip-types --no-warnings --test tests/team-profile.test.ts tests/players.test.ts",
     "test:matchday": "node --experimental-strip-types --no-warnings --test tests/matchday-v2.test.ts",
     "test:newscms": "node --experimental-strip-types --no-warnings --test tests/news-cms.test.ts",
     "test:newsai": "node --experimental-strip-types --no-warnings --test tests/news-ai.test.ts",

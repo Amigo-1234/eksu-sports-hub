@@ -22,14 +22,31 @@ export const organizationLd = () => ({
   name: SITE_NAME,
   url: SITE_URL,
   logo: absoluteUrl("/brand/eksu-crest-192.png"),
-  description: "Live scores, fixtures, results, tables and sports news for Ekiti State University (EKSU).",
+  description:
+    "EKSU Sports Hub publishes live scores, fixtures, results, tables, team and player profiles and sports news for Ekiti State University (EKSU) football. It is an independent site, not an official university website.",
+});
+
+/** The installable web app (PWA). Runs in the browser; not listed in app stores. */
+export const webApplicationLd = () => ({
+  "@type": "WebApplication",
+  "@id": `${SITE_URL}/#app`,
+  name: SITE_NAME,
+  alternateName: ["EKSU Sports Hub app", "EKSU live scores", "EKSU Sports"],
+  url: SITE_URL,
+  applicationCategory: "SportsApplication",
+  operatingSystem: "Any (web browser; installable on Android, iPhone and desktop)",
+  browserRequirements: "Requires a modern web browser with JavaScript.",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "NGN" },
+  description: "EKSU football live scores, fixtures, results, league tables, team and player profiles, and match alerts — installable from the browser.",
+  publisher: { "@id": `${SITE_URL}/#organization` },
 });
 
 export const websiteLd = () => ({
   "@type": "WebSite",
   "@id": `${SITE_URL}/#website`,
   name: SITE_NAME,
-  alternateName: ["EKSU Sports", "Ekiti State University Sports Hub"],
+  alternateName: ["EKSU Sports", "EKSU Sports Hub live scores", "Ekiti State University Sports Hub"],
+  description: "EKSU football live scores, fixtures, results, teams and players.",
   url: SITE_URL,
   inLanguage: "en-NG",
   publisher: { "@id": `${SITE_URL}/#organization` },

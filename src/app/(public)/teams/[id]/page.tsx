@@ -17,7 +17,8 @@ import { TeamCrest } from "@/components/team/TeamCrest";
 import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { getCompetitions, getMatches, getNow, getSquad, getStandings, getTeam, getTeamFollowerCount, getTopScorers } from "@/lib/data";
+import { getCompetitions, getMatches, getNow, getPlayerDirectory, getSquad, getStandings, getTeam, getTeamFollowerCount, getTopScorers } from "@/lib/data";
+import { playerHref } from "@/lib/players";
 import { crestOf } from "@/lib/crests";
 import { outcomeFor } from "@/lib/match";
 import { absoluteUrl, breadcrumbLd, isIndexableTeam, SITE_NAME, teamPath } from "@/lib/seo";
@@ -65,6 +66,8 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
     getMatches({ scope: "results", teamId: id }),
     getSquad(id).catch(() => []), // the squad list must never take the team page down
   ]);
+  const players = await getPlayerDirectory();
+  const hrefFor = (name: string) => playerHref(players, id, name);
   const teamCompetitions = competitions.filter((c) => c.teamIds.includes(id));
   const league = teamCompetitions.find((c) => c.format === "league");
   const [standings, scorerLists] = await Promise.all([
@@ -113,7 +116,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
             description: recordSentences(team.name, record)[0] ?? `${team.name} is an EKSU football team.`,
             location: { "@type": "Place", name: "Ekiti State University, Ado-Ekiti, Nigeria" },
             memberOf: teamCompetitions.map((c) => ({ "@type": "SportsOrganization", name: c.name, url: absoluteUrl(`/competitions/${c.id}`) })),
-            athlete: squad.map((p) => ({ "@type": "Person", name: p.name })),
+            athlete: squad.map((p) => ({ "@type": "Person", name: p.name, ...(hrefFor(p.name) ? { url: absoluteUrl(hrefFor(p.name)!) } : {}) })),
           },
           breadcrumbLd([
             { name: "Home", path: "/" },
@@ -196,7 +199,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
           <section aria-labelledby="t-squad">
             <SectionHeader id="t-squad" title="Squad" />
             {squad.length > 0 ? (
-              <SquadList players={squad} accent={team.colors.primary} />
+              <SquadList players={squad} accent={team.colors.primary} hrefFor={hrefFor} />
             ) : (
               <EmptyState compact title="Squad details coming soon" description="Players will appear here once the team's squad has been confirmed." />
             )}
@@ -204,7 +207,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
           <section aria-labelledby="t-scorers">
             <SectionHeader id="t-scorers" title="Goal scorers" />
             {scorers.length > 0 ? (
-              <TeamScorers groups={scorers} squad={squad} accent={team.colors.primary} />
+              <TeamScorers groups={scorers} squad={squad} accent={team.colors.primary} hrefFor={hrefFor} />
             ) : (
               <EmptyState compact title="No goals yet" description="Players who score for this team will be listed here." />
             )}

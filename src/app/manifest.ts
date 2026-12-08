@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "EKSU Sports Hub",
     short_name: "EKSU Sports",
-    description: "Live scores, fixtures, results and tables for Ekiti State University sport.",
+    description: "EKSU football live scores, fixtures, results, tables, teams and players for Ekiti State University sport.",
     start_url: "/",
     scope: "/",
     display: "standalone",

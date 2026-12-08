@@ -13,7 +13,7 @@ export interface TeamScorerGroup {
  * matches; own goals excluded, as in each competition's Golden Boot list),
  * with where each player's goals came from.
  */
-export function TeamScorers({ groups, squad, accent }: { groups: TeamScorerGroup[]; squad: SquadPlayer[]; accent: string }) {
+export function TeamScorers({ groups, squad, accent, hrefFor }: { groups: TeamScorerGroup[]; squad: SquadPlayer[]; accent: string; hrefFor?: (name: string) => string | undefined }) {
   const shirt = new Map(squad.map((p) => [p.name, p.shirtNumber]));
   const byPlayer = new Map<string, { name: string | null; goals: number; parts: { name: string; goals: number }[] }>();
   groups.forEach((g) =>
@@ -55,7 +55,11 @@ export function TeamScorers({ groups, squad, accent }: { groups: TeamScorerGroup
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">
-                  {p.name ?? "Unnamed player"}
+                  {p.name && hrefFor?.(p.name) ? (
+                    <Link href={hrefFor(p.name)!} className="hover:text-brand-fg hover:underline">{p.name}</Link>
+                  ) : (
+                    (p.name ?? "Unnamed player")
+                  )}
                   {no !== undefined && <span className="sr-only">, shirt {no}</span>}
                 </span>
                 {!single && (

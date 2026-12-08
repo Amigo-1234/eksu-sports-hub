@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { SquadPlayer } from "@/lib/types";
 
 const GROUPS: { key: string; label: string }[] = [
@@ -9,7 +10,7 @@ const GROUPS: { key: string; label: string }[] = [
 ];
 
 /** Public squad list grouped by position. Names, shirt numbers and positions only. */
-export function SquadList({ players, accent }: { players: SquadPlayer[]; accent: string }) {
+export function SquadList({ players, accent, hrefFor }: { players: SquadPlayer[]; accent: string; hrefFor?: (name: string) => string | undefined }) {
   const groups = GROUPS.map((g) => ({
     ...g,
     players: players.filter((p) => (p.position ?? "") === g.key || (!g.key && !["GK", "DF", "MF", "FW"].includes(p.position ?? ""))),
@@ -29,7 +30,13 @@ export function SquadList({ players, accent }: { players: SquadPlayer[]; accent:
                 >
                   {p.shirtNumber}
                 </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                {hrefFor?.(p.name) ? (
+                  <Link href={hrefFor(p.name)!} className="min-w-0 flex-1 truncate font-semibold hover:text-brand-fg hover:underline">
+                    {p.name}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                )}
                 {p.captain && (
                   <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700" title="Captain">
                     C

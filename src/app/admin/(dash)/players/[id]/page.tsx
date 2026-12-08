@@ -5,7 +5,8 @@ import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { Disclosure } from "@/components/admin/Disclosure";
 import { EligibilityBadge, ScreeningActions, ScreeningBadge } from "@/components/admin/Screening";
 import { Badge, btn, Card, Empty, Field, inputCls, PageTitle, selectCls } from "@/components/admin/ui";
-import { openScreening, updatePlayer } from "@/lib/admin/actions/players";
+import { openScreening, setPlayerPublicProfile, updatePlayer } from "@/lib/admin/actions/players";
+import { getPlayerDirectory } from "@/lib/data";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { getPlayerDetail } from "@/lib/admin/data/players";
 import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
@@ -35,6 +36,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
     listCompetitionOptions(),
   ]);
   if (!detail) notFound();
+  const publicProfile = (await getPlayerDirectory().catch(() => null))?.byId.get(id) ?? null;
   const { player, screenings, squads, lineups } = detail;
   const name = player.name ?? "Unnamed player";
   const activeSquad = squads.find((s) => s.active);
@@ -76,6 +78,32 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-6">
+          <Card title="Public profile" id="public-profile" description="Searchable profile page: name, team, position, shirt number and recorded match stats. Never matric numbers, phone numbers or screening details.">
+            {publicProfile ? (
+              <p className="text-sm">
+                Visible at{" "}
+                <Link href={publicProfile.path} className="font-semibold text-brand-fg underline" target="_blank">
+                  {publicProfile.path}
+                </Link>
+              </p>
+            ) : (
+              <p className="text-sm text-ink-muted">
+                Not public. Profiles show only for cleared players in an active squad of the current season (never placeholders), unless hidden here.
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <ActionForm action={setPlayerPublicProfile}>
+                <input type="hidden" name="player_id" value={id} />
+                <input type="hidden" name="public" value="0" />
+                <Submit className={btn.secondary}>Hide public profile</Submit>
+              </ActionForm>
+              <ActionForm action={setPlayerPublicProfile}>
+                <input type="hidden" name="player_id" value={id} />
+                <input type="hidden" name="public" value="1" />
+                <Submit className={btn.secondary}>Allow public profile</Submit>
+              </ActionForm>
+            </div>
+          </Card>
           <Card title="Screening" id="screening" description="One decision per team and season (optionally one competition). History is never overwritten.">
             {screenings.length === 0 ? (
               <Empty title="No screening yet" />

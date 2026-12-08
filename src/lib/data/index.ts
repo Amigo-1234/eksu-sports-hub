@@ -4,7 +4,8 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { featuredMatchSetting, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit } from "./supabase";
+import { featuredMatchSetting, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit, type PlayerProfileData } from "./supabase";
+import { buildDirectory, type PlayerDirectory } from "../players";
 
 export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
 
@@ -136,4 +137,23 @@ export async function getTopAssists(competitionId: string) {
 export async function getFeaturedMatchSetting(): Promise<unknown> {
   await connection();
   return config.kind === "supabase" ? featuredMatchSetting().catch(() => undefined) : undefined;
+}
+
+export type { PlayerProfileData };
+
+/** Public players (profile pages, sitemap, name links). Empty for the mock source or an older database. */
+export async function getPlayerIndex() {
+  await connection();
+  return config.kind === "supabase" ? playerIndex().catch(() => []) : [];
+}
+
+/** Name → profile links for squads, scorers and line-ups. Never throws. */
+export async function getPlayerDirectory(): Promise<PlayerDirectory> {
+  return buildDirectory(await getPlayerIndex());
+}
+
+/** One public player's profile, or null. */
+export async function getPlayerProfile(playerId: string): Promise<PlayerProfileData | null> {
+  await connection();
+  return config.kind === "supabase" ? playerProfile(playerId).catch(() => null) : null;
 }
