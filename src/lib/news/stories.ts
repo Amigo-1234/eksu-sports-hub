@@ -145,12 +145,39 @@ const GALTELKO = "/news/2026-12-05-galacticos-telu-kick-off";
 const GALNR = "/news/2026-12-08-galacticos-training";
 const GALTU = "/news/2026-12-08-galacticos-training-underway";
 const SURAR = "/news/2026-12-09-surprise-fc-arrive";
+const GALSP = "/news/2026-12-09-galacticos-surprise-prep";
 
 export const STORIES: Story[] = [
   {
-    id: "surprise-fc-arrive-for-eksu-galacticos-friendly",
+    id: "galacticos-go-through-their-paces-before-surprise-fc",
     published: true,
     featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-09T15:59:00+01:00",
+    headline: "Galacticos go through their paces before Surprise FC friendly",
+    summary:
+      "EKSU Galacticos FC put in the work on the pitch, from laps and ball work to a team huddle, as they got ready for today's friendly against Surprise FC.",
+    body: [
+      "EKSU Galacticos FC were out on the pitch getting ready for today's friendly against Surprise FC.",
+      "The players ran laps in a line around the pitch, worked with the ball in small groups and stopped to listen to instructions on the touchline.",
+      "Then the squad came together in a tight huddle, arms around each other, before getting back to work.",
+      "Follow EKSU Galacticos FC v Surprise FC live on EKSU Sports Hub.",
+    ],
+    image: { src: `${GALSP}/lead.jpg`, alt: "EKSU Galacticos players in a team huddle on the pitch", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${GALSP}/jog.jpg`, alt: "EKSU Galacticos players jog across the pitch", width: 1600, height: 1200 },
+      { src: `${GALSP}/ball.jpg`, alt: "EKSU Galacticos players work with the ball while teammates jog past", width: 1600, height: 1200 },
+      { src: `${GALSP}/laps.jpg`, alt: "EKSU Galacticos players run in a line around the pitch", width: 1600, height: 1200 },
+      { src: `${GALSP}/listen.jpg`, alt: "EKSU Galacticos players listen to instructions on the touchline", width: 1600, height: 1200 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "dea13f04-4a78-42ed-a8c1-8f96c93424d8",
+  },
+  {
+    id: "surprise-fc-arrive-for-eksu-galacticos-friendly",
+    published: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-09T15:35:00+01:00",
