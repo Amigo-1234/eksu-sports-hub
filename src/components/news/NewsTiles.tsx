@@ -53,7 +53,7 @@ export function NewsHero({ item }: { item: NewsItem }) {
   return (
     <article className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       <HeroLink item={item} />
-      <FanBar id={item.id} href={item.url} />
+      <FanBar id={item.id} href={item.url} composer={false} />
     </article>
   );
 }
@@ -120,7 +120,7 @@ export function NewsTile({ item }: { item: NewsItem }) {
           </time>
         </span>
       </StoryLink>
-      {isLocal(item) && <FanBar id={item.id} href={item.url} />}
+      {isLocal(item) && <FanBar id={item.id} href={item.url} composer={false} />}
     </article>
   );
 }
