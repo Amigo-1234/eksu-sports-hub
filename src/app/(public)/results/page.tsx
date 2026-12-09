@@ -24,6 +24,7 @@ export default async function ResultsPage({ searchParams }: PageProps<"/results"
   const competitions = await getCompetitions();
   const selected = competitions.find((c) => c.id === competitionParam);
   const allResults = await getMatches({ scope: "results", competitionId: selected?.id });
+  const chipMatches = selected ? await getMatches({ scope: "results" }) : allResults;
   // Matchday picker: Africa/Lagos dates with matches; ?date= narrows the list to that day.
   const days = [...new Set(allResults.map((m) => dateKey(m.kickoffAt)))].sort((a, b) => b.localeCompare(a));
   const day = dateParam && days.includes(dateParam) ? dateParam : null;
@@ -35,7 +36,7 @@ export default async function ResultsPage({ searchParams }: PageProps<"/results"
       <div className="mb-3">
         <LinkTabs label="Matches" tabs={[{ href: "/fixtures", label: "Fixtures" }, { href: "/results", label: "Results" }]} />
       </div>
-      <FilterChips label="Filter by competition" options={competitionChips("/results", competitions, selected?.id)} />
+      <FilterChips label="Filter by competition" options={competitionChips("/results", competitions, selected?.id, chipMatches)} />
       <div className="mt-3">
         <DateStrip base="/results" days={days.slice(0, 30)} selected={day} today={dateKey(now)} extra={selected ? `competition=${selected.id}` : ""} />
       </div>

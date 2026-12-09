@@ -37,7 +37,7 @@ export function CompetitionMatchGroup({
         >
           <CompetitionBadge competition={group.competition} size={24} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] leading-tight font-bold tracking-[0.02em] text-ink uppercase">
+            <span className="line-clamp-2 text-[13.5px] leading-tight font-bold text-ink">
               {group.competition.name}
             </span>
             {rounds && <span className="block truncate text-[11px] leading-tight font-medium text-ink-faint">{rounds}</span>}

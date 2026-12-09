@@ -7,6 +7,7 @@ import { LiveDot } from "@/components/match/MatchStatusLabel";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { CompetitionLinkList } from "@/components/competition/CompetitionLinkList";
 import { LeagueStrip } from "@/components/competition/LeagueStrip";
+import { relevantCompetitions } from "@/lib/competition-summary";
 import { MyTeamsSection, type PickerTeam } from "@/components/myteams/MyTeamsSection";
 import { OpenOnboardingButton } from "@/components/onboarding/Onboarding";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -53,7 +54,8 @@ export default async function HomePage() {
   const recentResults = results.filter((m) => dateKey(m.kickoffAt) < today).slice(0, PREVIEW_LIMIT);
   const nextUp = upcoming.find((m) => m.status === "SCHEDULED");
 
-  const featured = competitions.find((c) => c.format === "league");
+  const relevant = relevantCompetitions(competitions, [...live, ...upcoming, ...results], now);
+  const featured = relevant.find((c) => c.format === "league") ?? competitions.find((c) => c.format === "league");
   const table = featured ? (await getStandings(featured.id)).slice(0, PREVIEW_LIMIT) : [];
 
   // My Teams: every team with a public match, grouped by competition for the picker.
@@ -108,7 +110,7 @@ export default async function HomePage() {
           serverNow={now}
         />
       )}
-      <LeagueStrip competitions={competitions} />
+      <LeagueStrip competitions={relevant.length ? relevant : competitions} />
       {pickerTeams.size > 0 && (
         <MyTeamsSection teams={[...pickerTeams.values()]} groups={pickerGroups} matches={allMatches} serverNow={now} />
       )}
@@ -239,7 +241,7 @@ export default async function HomePage() {
             </Link>
             <section aria-labelledby="competitions">
               <SectionHeader id="competitions" title="Competitions" href="/competitions" linkLabel="All" />
-              <CompetitionLinkList competitions={competitions} />
+              <CompetitionLinkList competitions={relevant.length ? relevant : competitions} />
             </section>
             <OpenOnboardingButton className="flex w-full items-center gap-3 rounded-card border border-line bg-surface px-3 py-3 text-left shadow-card transition-colors hover:bg-subtle">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-fg" aria-hidden="true">
