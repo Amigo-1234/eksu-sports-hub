@@ -144,12 +144,39 @@ const GALDECWU = "/news/2026-12-05-galacticos-warm-up";
 const GALTELKO = "/news/2026-12-05-galacticos-telu-kick-off";
 const GALNR = "/news/2026-12-08-galacticos-training";
 const GALTU = "/news/2026-12-08-galacticos-training-underway";
+const SURAR = "/news/2026-12-09-surprise-fc-arrive";
 
 export const STORIES: Story[] = [
   {
-    id: "galacticos-training-under-way",
+    id: "surprise-fc-arrive-for-eksu-galacticos-friendly",
     published: true,
     featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-09T15:35:00+01:00",
+    headline: "Surprise FC arrive for today's friendly against EKSU Galacticos",
+    summary:
+      "The visitors are here. Surprise FC have arrived ahead of this afternoon's friendly against EKSU Galacticos FC, with kick-off at 3:40 PM.",
+    body: [
+      "The visitors are in town. Surprise FC have arrived for this afternoon's friendly against EKSU Galacticos FC.",
+      "Players and officials stepped off the team bus with their kit bags and boots in hand, taking a first look around before getting ready for the game.",
+      "Kick-off is at 3:40 PM.",
+      "Follow EKSU Galacticos FC v Surprise FC live on EKSU Sports Hub.",
+    ],
+    image: { src: `${SURAR}/lead.jpg`, alt: "Surprise FC players and officials beside their team bus after arriving", width: 1600, height: 1200 },
+    gallery: [
+      { src: `${SURAR}/bus.jpg`, alt: "Surprise FC players gather beside their team bus on arrival", width: 1600, height: 1200 },
+      { src: `${SURAR}/arrival.jpg`, alt: "Surprise FC players and officials step off the bus", width: 1600, height: 1200 },
+      { src: `${SURAR}/gather.jpg`, alt: "Surprise FC players and officials talk next to the bus", width: 1600, height: 1200 },
+      { src: `${SURAR}/unload.jpg`, alt: "Surprise FC players get ready after arriving for the match", width: 1600, height: 1200 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "dea13f04-4a78-42ed-a8c1-8f96c93424d8",
+  },
+  {
+    id: "galacticos-training-under-way",
+    published: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-08T16:53:00+01:00",
