@@ -365,7 +365,7 @@ export async function sitemapMatches(): Promise<{ id: string; updatedAt: string 
     .select("id, updated_at")
     .order("scheduled_at", { ascending: false })
     .limit(5000);
-  if (res.error) return [];
+  if (res.error) throw new Error(`Could not load matches for the sitemap: ${res.error.message}`);
   return ((res.data ?? []) as { id: string; updated_at: string }[]).map((m) => ({ id: m.id, updatedAt: m.updated_at }));
 }
 
@@ -410,10 +410,17 @@ export async function topAssists(competitionId: string): Promise<{ rank: number;
   }));
 }
 
-/** Every player with a public profile (same rule as public squad lists). Empty until the database has the function. */
+import { isMissingFunction as missingFunction } from "../../player-gate";
+
+/**
+ * Every player with a public profile (same rule as public squad lists).
+ * Empty only when the database has no such function yet; any other failure
+ * throws, so callers never mistake an outage for "no players".
+ */
 export async function playerIndex(): Promise<import("../../players").PublicPlayer[]> {
   const res = await client(LIST_TTL).rpc("public_player_index");
-  if (res.error) return [];
+  if (missingFunction(res.error)) return [];
+  if (res.error) throw new Error(`Could not load public players: ${res.error.message}`);
   return ((res.data ?? []) as any[]).map((r) => ({
     id: r.player_id,
     name: r.player_name,
@@ -438,11 +445,13 @@ export interface PlayerProfileData {
   }[];
 }
 
-/** One public player's profile and recorded statistics, or null (not public / unknown). */
+/** One public player's profile and recorded statistics; null only when the player is not public or unknown. Throws on failure. */
 export async function playerProfile(playerId: string): Promise<PlayerProfileData | null> {
   if (!UUID.test(playerId)) return null;
   const res = await client(LIST_TTL).rpc("public_player_profile", { p_player_id: playerId });
-  if (res.error || !res.data) return null;
+  if (missingFunction(res.error)) return null;
+  if (res.error) throw new Error(`Could not load player profile: ${res.error.message}`);
+  if (!res.data) return null;
   const d = res.data as any;
   const n = (v: unknown) => Number(v ?? 0);
   return {

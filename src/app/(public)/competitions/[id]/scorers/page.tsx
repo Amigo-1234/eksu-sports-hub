@@ -4,7 +4,7 @@ import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BallIcon } from "@/components/ui/icons";
 import Link from "next/link";
-import { getCompetition, getPlayerDirectory, getTopAssists, getTopScorers } from "@/lib/data";
+import { getCompetition, getPlayerLinks, getTopAssists, getTopScorers } from "@/lib/data";
 import { playerHref } from "@/lib/players";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/scorers">): Promise<Metadata> {
@@ -22,7 +22,7 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
   const { id } = await params;
   const competition = await getCompetition(id);
   if (!competition) notFound();
-  const [rows, assists, players] = await Promise.all([getTopScorers(id), getTopAssists(id), getPlayerDirectory()]);
+  const [rows, assists, players] = await Promise.all([getTopScorers(id), getTopAssists(id), getPlayerLinks()]);
   const leaders = rows.filter((r) => r.rank === 1);
 
   return (

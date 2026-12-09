@@ -17,7 +17,7 @@ import { TeamCrest } from "@/components/team/TeamCrest";
 import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { getCompetitions, getMatches, getNow, getPlayerDirectory, getSquad, getStandings, getTeam, getTeamFollowerCount, getTopScorers } from "@/lib/data";
+import { getCompetitions, getMatches, getNow, getPlayerLinks, getSquad, getStandings, getTeam, getTeamFollowerCount, getTopScorers } from "@/lib/data";
 import { playerHref } from "@/lib/players";
 import { crestOf } from "@/lib/crests";
 import { outcomeFor } from "@/lib/match";
@@ -66,7 +66,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
     getMatches({ scope: "results", teamId: id }),
     getSquad(id).catch(() => []), // the squad list must never take the team page down
   ]);
-  const players = await getPlayerDirectory();
+  const players = await getPlayerLinks();
   const hrefFor = (name: string) => playerHref(players, id, name);
   const teamCompetitions = competitions.filter((c) => c.teamIds.includes(id));
   const league = teamCompetitions.find((c) => c.format === "league");

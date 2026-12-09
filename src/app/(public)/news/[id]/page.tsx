@@ -16,7 +16,7 @@ import { storyItem } from "@/lib/news/source";
 import { siteOrigin } from "@/lib/site-url";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { getPlayerDirectory } from "@/lib/data";
+import { getPlayerLinks } from "@/lib/data";
 import { mentionedPlayers } from "@/lib/players";
 
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
@@ -91,7 +91,7 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
     .sort((a, b) => Number(b.matchId === s.matchId && !!s.matchId) - Number(a.matchId === s.matchId && !!s.matchId))
     .slice(0, 3)
     .map(storyItem);
-  const mentions = mentionedPlayers(await getPlayerDirectory().catch(() => ({ byId: new Map(), byTeamName: new Map() })), [s.headline, s.summary, ...s.body].join(" "));
+  const mentions = mentionedPlayers(await getPlayerLinks(), [s.headline, s.summary, ...s.body].join(" "));
 
   return (
     <div className="sm:pt-4">

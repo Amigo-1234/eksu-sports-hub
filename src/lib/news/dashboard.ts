@@ -60,7 +60,7 @@ function client() {
   });
 }
 
-async function dashboardStories(): Promise<Story[]> {
+async function dashboardStories(strict = false): Promise<Story[]> {
   const db = client();
   if (!db) return [];
   try {
@@ -71,16 +71,17 @@ async function dashboardStories(): Promise<Story[]> {
     if (error) throw error;
     return (data ?? []).map(toStory);
   } catch (e) {
+    if (strict) throw e instanceof Error ? e : new Error(String(e));
     console.error("[news] dashboard stories unavailable:", e instanceof Error ? e.message : e);
     return [];
   }
 }
 
 /** Every published story, newest first. A code story wins if an id is ever shared. */
-export async function allStories(): Promise<Story[]> {
+export async function allStories(opts: { strict?: boolean } = {}): Promise<Story[]> {
   const code = publishedStories();
   const ids = new Set(code.map((s) => s.id));
-  const dash = (await dashboardStories()).filter((s) => !ids.has(s.id));
+  const dash = (await dashboardStories(opts.strict)).filter((s) => !ids.has(s.id));
   return [...code, ...dash].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 }
 

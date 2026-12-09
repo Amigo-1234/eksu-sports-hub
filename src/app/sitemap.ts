@@ -11,14 +11,18 @@ import { absoluteUrl, isIndexableTeam, teamPath } from "@/lib/seo";
  * retired or test teams, placeholder or hidden players, and all staff/private
  * areas. lastModified is only set where a real change date is known.
  * News photos and team crests are listed as images (Google Images).
+ * Always rendered on request (never prerendered at build time).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // No fallbacks: if any source fails the sitemap answers 500 and search
+  // engines retry later, keeping the URLs they already know. A partial
+  // sitemap would instead tell them hundreds of pages had gone.
   const [competitions, teams, matches, stories, players] = await Promise.all([
-    getCompetitions().catch(() => []),
-    getTeams().catch(() => []),
-    getSitemapMatches().catch(() => []),
-    allStories().catch(() => []),
-    getPlayerDirectory().catch(() => null),
+    getCompetitions(),
+    getTeams(),
+    getSitemapMatches(),
+    allStories({ strict: true }),
+    getPlayerDirectory(),
   ]);
   const page = (
     path: string,
@@ -54,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(c.format === "league" || c.regulations ? [page(`/competitions/${c.id}/scorers`, 0.5, "daily")] : []),
     ]),
     ...teams.filter(isIndexableTeam).map((t) => page(teamPath(t), 0.9, "daily", null, crestOf(t) ? [crestOf(t)!] : [])),
-    ...[...(players?.byId.values() ?? [])]
+    ...[...players.byId.values()]
       .filter((e) => e.teams.some((t) => indexableTeamIds.has(t.teamId)))
       .map((e) => page(e.path, 0.7, "weekly", e.player.lastActivityAt)),
     ...matches.map((m) => page(`/matches/${m.id}`, 0.6, "daily", m.updatedAt)),

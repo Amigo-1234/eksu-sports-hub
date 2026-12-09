@@ -141,19 +141,36 @@ export async function getFeaturedMatchSetting(): Promise<unknown> {
 
 export type { PlayerProfileData };
 
-/** Public players (profile pages, sitemap, name links). Empty for the mock source or an older database. */
+/** Public players (profile pages, sitemap). Empty for the mock source or an older database; throws when the database fails. */
 export async function getPlayerIndex() {
   await connection();
-  return config.kind === "supabase" ? playerIndex().catch(() => []) : [];
+  return config.kind === "supabase" ? playerIndex() : [];
 }
 
-/** Name → profile links for squads, scorers and line-ups. Never throws. */
+/**
+ * Every public player profile. Throws on a database failure: profile pages
+ * and the sitemap must fail visibly (5xx, retried later) rather than report
+ * hundreds of players as missing.
+ */
 export async function getPlayerDirectory(): Promise<PlayerDirectory> {
   return buildDirectory(await getPlayerIndex());
 }
 
-/** One public player's profile, or null. */
+/**
+ * Name → profile links for squads, scorers, line-ups and news. Never throws:
+ * if players can't be loaded the names simply show without links.
+ */
+export async function getPlayerLinks(): Promise<PlayerDirectory> {
+  try {
+    return await getPlayerDirectory();
+  } catch (e) {
+    console.error("[players] profile links unavailable:", e instanceof Error ? e.message : e);
+    return buildDirectory([]);
+  }
+}
+
+/** One public player's profile; null only when the player isn't public. Throws on a database failure. */
 export async function getPlayerProfile(playerId: string): Promise<PlayerProfileData | null> {
   await connection();
-  return config.kind === "supabase" ? playerProfile(playerId).catch(() => null) : null;
+  return config.kind === "supabase" ? playerProfile(playerId) : null;
 }

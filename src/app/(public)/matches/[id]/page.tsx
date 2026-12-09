@@ -13,7 +13,7 @@ import { AudienceTracker } from "@/components/audience/AudienceTracker";
 import { BackLink } from "@/components/ui/BackLink";
 import { DemoNotice } from "@/components/ui/DemoNotice";
 import Link from "next/link";
-import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getPlayerDirectory, getStandings } from "@/lib/data";
+import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getPlayerLinks, getStandings } from "@/lib/data";
 import { playerHref } from "@/lib/players";
 import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
@@ -172,7 +172,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const predicted = [predHome, predAway].filter((l): l is PublicLineup => l !== null);
   // Crawlable links to the public profiles of players named in this match
   // (official line-ups and recorded events only; never demo or predicted sheets).
-  const players = match.isDemo ? null : await getPlayerDirectory();
+  const players = match.isDemo ? null : await getPlayerLinks();
   const named = new Map<string, { teamId: string; name: string; href: string }>();
   const addNamed = (teamId: string | undefined, name: string | null | undefined) => {
     const href = playerHref(players, teamId, name);

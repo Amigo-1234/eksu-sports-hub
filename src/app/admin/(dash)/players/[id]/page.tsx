@@ -6,7 +6,7 @@ import { Disclosure } from "@/components/admin/Disclosure";
 import { EligibilityBadge, ScreeningActions, ScreeningBadge } from "@/components/admin/Screening";
 import { Badge, btn, Card, Empty, Field, inputCls, PageTitle, selectCls } from "@/components/admin/ui";
 import { openScreening, setPlayerPublicProfile, updatePlayer } from "@/lib/admin/actions/players";
-import { getPlayerDirectory } from "@/lib/data";
+import { getPlayerLinks } from "@/lib/data";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { getPlayerDetail } from "@/lib/admin/data/players";
 import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
@@ -36,7 +36,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
     listCompetitionOptions(),
   ]);
   if (!detail) notFound();
-  const publicProfile = (await getPlayerDirectory().catch(() => null))?.byId.get(id) ?? null;
+  const publicProfile = (await getPlayerLinks()).byId.get(id) ?? null;
   const { player, screenings, squads, lineups } = detail;
   const name = player.name ?? "Unnamed player";
   const activeSquad = squads.find((s) => s.active);
