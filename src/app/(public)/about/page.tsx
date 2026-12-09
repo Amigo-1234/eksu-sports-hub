@@ -51,7 +51,7 @@ export default function AboutPage() {
         </ul>
         <h2 className="pt-2 font-display text-xl font-extrabold uppercase">Is there an EKSU live-score app?</h2>
         <p>
-          Yes — EKSU Sports Hub is an installable web app (a PWA). Open <a href={SITE_URL} className="text-brand-fg hover:underline">eksusportshub.com.ng</a> in
+          Yes — EKSU Sports Hub is an installable web app (a PWA). See <Link href="/install" className="text-brand-fg hover:underline">how to install it</Link>. Open <a href={SITE_URL} className="text-brand-fg hover:underline">eksusportshub.com.ng</a> in
           your phone&apos;s browser and choose <em>Add to Home Screen</em> (iPhone) or <em>Install app</em> (Android/Chrome). It then opens like an app and
           can send match alerts. It is not listed on the Google Play Store or Apple App Store, and it is free to use.
         </p>

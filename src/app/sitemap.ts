@@ -47,6 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/competitions", 0.7, "weekly"),
     page("/news", 0.8, "daily"),
     page("/players", 0.8, "daily"),
+    page("/install", 0.6, "monthly"),
     page("/about", 0.5, "monthly"),
     page("/predictions", 0.4, "daily"),
     ...competitions.flatMap((c) => [

@@ -34,10 +34,25 @@ export const webApplicationLd = () => ({
   alternateName: ["EKSU Sports Hub app", "EKSU live scores", "EKSU Sports"],
   url: SITE_URL,
   applicationCategory: "SportsApplication",
-  operatingSystem: "Any (web browser; installable on Android, iPhone and desktop)",
-  browserRequirements: "Requires a modern web browser with JavaScript.",
+  applicationSubCategory: "Live scores",
+  operatingSystem: "Android, iOS, iPadOS, Windows, macOS (runs in the web browser)",
+  browserRequirements: "Requires a modern web browser with JavaScript. Install from Chrome, Edge or Samsung Internet on Android, or Safari on iPhone.",
+  installUrl: absoluteUrl("/install"),
+  image: absoluteUrl("/brand/app-icon-512.png"),
+  isAccessibleForFree: true,
+  inLanguage: "en-NG",
   offers: { "@type": "Offer", price: "0", priceCurrency: "NGN" },
-  description: "EKSU football live scores, fixtures, results, league tables, team and player profiles, and match alerts — installable from the browser.",
+  featureList: [
+    "Live football scores from EKSU matches",
+    "Fixtures and results",
+    "League tables and top scorers",
+    "Team profiles and squads",
+    "Player profiles and statistics",
+    "EKSU sports news",
+    "Match notifications",
+  ],
+  description:
+    "EKSU Sports Hub is a free, installable web app (PWA) for Ekiti State University football: live scores, fixtures, results, league tables, team profiles, player statistics, sports news and match alerts. Install it from the website; it is not distributed through app stores.",
   publisher: { "@id": `${SITE_URL}/#organization` },
 });
 

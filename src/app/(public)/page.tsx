@@ -94,7 +94,7 @@ export default async function HomePage() {
     <LiveScoresProvider enabled={DATA_SOURCE_KIND === "live"} renderedLiveIds={live.map((m) => m.id)}>
     <div className="pt-3 sm:pt-4">
       <JsonLd data={[organizationLd(), websiteLd(), webApplicationLd()]} />
-      <h1 className="sr-only">EKSU Sports — live scores, fixtures and results</h1>
+      <h1 className="sr-only">EKSU Sports Hub — EKSU football live scores app: fixtures, results, teams and players</h1>
       <p className="mb-2.5 flex items-center gap-2 px-1 text-[11px] font-bold tracking-[0.1em] text-ink-faint uppercase">
         <time dateTime={today}>{formatLongDate(new Date(now).toISOString())}</time>
         <span aria-hidden="true">·</span>
@@ -256,6 +256,18 @@ export default async function HomePage() {
         </div>
       )}
 
+      <section aria-labelledby="about-app" className="mt-6 rounded-card border border-line bg-surface p-4">
+        <h2 id="about-app" className="font-display text-lg font-extrabold uppercase">EKSU Sports Hub — the EKSU live score app</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+          Free, installable web app for Ekiti State University football: live scores, fixtures, results, league tables, team profiles, player
+          statistics and sports news. Install it from your browser on iPhone or Android — no app store needed.
+        </p>
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
+          <Link href="/install" className="text-brand-fg hover:underline">Install the app</Link>
+          <Link href="/players" className="text-brand-fg hover:underline">Player profiles</Link>
+          <Link href="/about" className="text-brand-fg hover:underline">About EKSU Sports Hub</Link>
+        </p>
+      </section>
       <DemoNotice />
     </div>
     </LiveScoresProvider>
