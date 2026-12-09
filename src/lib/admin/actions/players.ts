@@ -234,3 +234,12 @@ export async function importSquadList(_: ActionState, fd: FormData): Promise<Act
     return done(`${added} player${added === 1 ? "" : "s"} added to the squad.${skipped.length ? ` Skipped: ${skipped.join("; ")}.` : ""}`);
   });
 }
+
+/** Show or hide a player's public profile page (consent / safeguarding). Squad lists are unchanged. */
+export async function setPlayerPublicProfile(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const show = fd.get("public") === "1";
+    check(await db.rpc("admin_set_player_public_profile", { p_player_id: id(fd, "player_id", "Player"), p_public: show }));
+    return done(show ? "Public profile shown." : "Public profile hidden. It disappears from the site and sitemap within a minute.");
+  });
+}

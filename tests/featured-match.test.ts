@@ -35,3 +35,17 @@ test("poll percentages always add up to 100", async () => {
   assert.deepEqual(percentages([3, 1]), [75, 25]);
   assert.equal(percentages([7, 5, 2, 9]).reduce((a, b) => a + b, 0), 100);
 });
+
+test("banner heading follows the recorded match status", async () => {
+  const { featuredHeading } = await import("../src/lib/featured-match.ts");
+  const k = "EKSU Galacticos — Matchday Countdown";
+  assert.equal(featuredHeading("SCHEDULED", k), k);
+  assert.equal(featuredHeading("LIVE_FIRST_HALF", k), "EKSU Galacticos — LIVE NOW");
+  assert.equal(featuredHeading("LIVE_SECOND_HALF", k), "EKSU Galacticos — LIVE NOW");
+  assert.equal(featuredHeading("HALF_TIME", k), "EKSU Galacticos — HALF-TIME");
+  assert.equal(featuredHeading("FULL_TIME", k), "EKSU Galacticos — FULL-TIME RESULT");
+  assert.equal(featuredHeading("POSTPONED", k), "EKSU Galacticos — MATCH POSTPONED");
+  assert.equal(featuredHeading("CANCELLED", k), "EKSU Galacticos — MATCH CANCELLED");
+  // A kicker without a team prefix: just the status.
+  assert.equal(featuredHeading("FULL_TIME", "Matchday Countdown"), "FULL-TIME RESULT");
+});

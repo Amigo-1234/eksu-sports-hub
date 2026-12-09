@@ -4,7 +4,8 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { featuredMatchSetting, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit } from "./supabase";
+import { featuredMatchSetting, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit, type PlayerProfileData } from "./supabase";
+import { buildDirectory, type PlayerDirectory } from "../players";
 
 export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
 
@@ -136,4 +137,40 @@ export async function getTopAssists(competitionId: string) {
 export async function getFeaturedMatchSetting(): Promise<unknown> {
   await connection();
   return config.kind === "supabase" ? featuredMatchSetting().catch(() => undefined) : undefined;
+}
+
+export type { PlayerProfileData };
+
+/** Public players (profile pages, sitemap). Empty for the mock source or an older database; throws when the database fails. */
+export async function getPlayerIndex() {
+  await connection();
+  return config.kind === "supabase" ? playerIndex() : [];
+}
+
+/**
+ * Every public player profile. Throws on a database failure: profile pages
+ * and the sitemap must fail visibly (5xx, retried later) rather than report
+ * hundreds of players as missing.
+ */
+export async function getPlayerDirectory(): Promise<PlayerDirectory> {
+  return buildDirectory(await getPlayerIndex());
+}
+
+/**
+ * Name → profile links for squads, scorers, line-ups and news. Never throws:
+ * if players can't be loaded the names simply show without links.
+ */
+export async function getPlayerLinks(): Promise<PlayerDirectory> {
+  try {
+    return await getPlayerDirectory();
+  } catch (e) {
+    console.error("[players] profile links unavailable:", e instanceof Error ? e.message : e);
+    return buildDirectory([]);
+  }
+}
+
+/** One public player's profile; null only when the player isn't public. Throws on a database failure. */
+export async function getPlayerProfile(playerId: string): Promise<PlayerProfileData | null> {
+  await connection();
+  return config.kind === "supabase" ? playerProfile(playerId) : null;
 }

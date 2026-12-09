@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { organizationLd, websiteLd } from "@/lib/seo";
+import { organizationLd, webApplicationLd, websiteLd } from "@/lib/seo";
 import { MatchesByCompetition, MatchesByDate } from "@/components/match/MatchList";
 import { LiveDot } from "@/components/match/MatchStatusLabel";
 import { StandingsTable } from "@/components/standings/StandingsTable";
@@ -22,7 +22,7 @@ import { LiveScoresProvider } from "@/components/realtime/LiveScores";
 import { NewsSection } from "@/components/news/NewsSection";
 import { FeaturedMatchBanner } from "@/components/match/FeaturedMatchBanner";
 import { featuredMatchVisible, resolveFeatured } from "@/lib/featured-match";
-import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
+import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatch, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
 import { dateKey, formatKickoff, formatLongDate } from "@/lib/format";
 import { matchHref } from "@/lib/match";
 import { isLive } from "@/lib/status";
@@ -30,9 +30,9 @@ import { isLive } from "@/lib/status";
 const PREVIEW_LIMIT = 5;
 
 export const metadata: Metadata = {
-  title: { absolute: "EKSU Sports Hub — Live scores, fixtures, results & tables" },
+  title: { absolute: "EKSU Sports Hub — EKSU Football Live Scores, Fixtures, Results, Teams & Players" },
   description:
-    "Official home of Ekiti State University (EKSU) football: live scores, fixtures, results, league tables, team profiles, squads and sports news.",
+    "EKSU Sports Hub is a live-score web app for Ekiti State University (EKSU) football: live scores, fixtures, results, league tables, team and player profiles, squads and sports news. Install it from your browser.",
   alternates: { canonical: "/" },
 };
 
@@ -61,7 +61,10 @@ export default async function HomePage() {
   // My Teams: every team with a public match, grouped by competition for the picker.
   const allMatches = [...live, ...upcoming, ...results];
   const featuredCfg = resolveFeatured(featuredSetting);
-  const featuredMatch = featuredCfg ? allMatches.find((m) => m.id === featuredCfg.matchId) : undefined;
+  // Postponed or cancelled matches are not in the lists above: read the featured match directly.
+  const featuredMatch = featuredCfg
+    ? (allMatches.find((m) => m.id === featuredCfg.matchId) ?? (await getMatch(featuredCfg.matchId).catch(() => null)) ?? undefined)
+    : undefined;
   const showFeatured =
     featuredCfg && featuredMatch && featuredMatchVisible(featuredMatch.kickoffAt, now, featuredCfg.hideAfterHours)
       ? { cfg: featuredCfg, match: featuredMatch }
@@ -95,8 +98,8 @@ export default async function HomePage() {
   return (
     <LiveScoresProvider enabled={DATA_SOURCE_KIND === "live"} renderedLiveIds={live.map((m) => m.id)}>
     <div className="pt-3 sm:pt-4">
-      <JsonLd data={[organizationLd(), websiteLd()]} />
-      <h1 className="sr-only">EKSU Sports — live scores, fixtures and results</h1>
+      <JsonLd data={[organizationLd(), websiteLd(), webApplicationLd()]} />
+      <h1 className="sr-only">EKSU Sports Hub — EKSU football live scores app: fixtures, results, teams and players</h1>
       <p className="mb-2.5 flex items-center gap-2 px-1 text-[11px] font-bold tracking-[0.1em] text-ink-faint uppercase">
         <time dateTime={today}>{formatLongDate(new Date(now).toISOString())}</time>
         <span aria-hidden="true">·</span>
@@ -258,6 +261,18 @@ export default async function HomePage() {
         </div>
       )}
 
+      <section aria-labelledby="about-app" className="mt-6 rounded-card border border-line bg-surface p-4">
+        <h2 id="about-app" className="font-display text-lg font-extrabold uppercase">EKSU Sports Hub — the EKSU live score app</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+          Free, installable web app for Ekiti State University football: live scores, fixtures, results, league tables, team profiles, player
+          statistics and sports news. Install it from your browser on iPhone or Android — no app store needed.
+        </p>
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
+          <Link href="/install" className="text-brand-fg hover:underline">Install the app</Link>
+          <Link href="/players" className="text-brand-fg hover:underline">Player profiles</Link>
+          <Link href="/about" className="text-brand-fg hover:underline">About EKSU Sports Hub</Link>
+        </p>
+      </section>
       <DemoNotice />
     </div>
     </LiveScoresProvider>

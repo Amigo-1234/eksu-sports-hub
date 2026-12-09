@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BallIcon } from "@/components/ui/icons";
-import { getCompetition, getTopAssists, getTopScorers } from "@/lib/data";
+import Link from "next/link";
+import { getCompetition, getPlayerLinks, getTopAssists, getTopScorers } from "@/lib/data";
+import { playerHref } from "@/lib/players";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/scorers">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
@@ -20,7 +22,7 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
   const { id } = await params;
   const competition = await getCompetition(id);
   if (!competition) notFound();
-  const [rows, assists] = await Promise.all([getTopScorers(id), getTopAssists(id)]);
+  const [rows, assists, players] = await Promise.all([getTopScorers(id), getTopAssists(id), getPlayerLinks()]);
   const leaders = rows.filter((r) => r.rank === 1);
 
   return (
@@ -59,7 +61,13 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
                         {tied ? `=${r.rank}` : r.rank}
                       </span>
                     </td>
-                    <td className="px-2 py-2 font-semibold">{r.playerName ?? "Unnamed player"}</td>
+                    <td className="px-2 py-2 font-semibold">
+                      {playerHref(players, r.teamId, r.playerName) ? (
+                        <Link href={playerHref(players, r.teamId, r.playerName)!} className="hover:text-brand-fg hover:underline">{r.playerName}</Link>
+                      ) : (
+                        (r.playerName ?? "Unnamed player")
+                      )}
+                    </td>
                     <td className="px-2 py-2 text-ink-muted">{r.teamShortName}</td>
                     <td className="px-3 py-2 text-right font-display text-[18px] font-extrabold tabular-nums">{r.goals}</td>
                   </tr>

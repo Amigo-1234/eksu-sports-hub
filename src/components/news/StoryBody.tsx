@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { linkMentions } from "@/lib/players";
 import { useState } from "react";
 
 /**
@@ -7,15 +9,28 @@ import { useState } from "react";
  * The full text stays in the page (for search engines and screen readers);
  * "See more" just unfolds it. Short stories are shown in full.
  */
-export function StoryBody({ paragraphs }: { paragraphs: string[] }) {
+export function StoryBody({ paragraphs, mentions = [] }: { paragraphs: string[]; mentions?: { name: string; href: string }[] }) {
+  // First mention of each player with a public profile links to it.
+  const used = new Set<string>();
+  const linked = paragraphs.map((p) => linkMentions(p, mentions, used));
   const words = paragraphs.join(" ").split(/\s+/).length;
   const foldable = words > 90 && paragraphs.length > 1;
   const [open, setOpen] = useState(!foldable);
   return (
     <div className="mt-5">
       <div id="story-text" className={`relative space-y-5 text-[17px] leading-[1.75] text-ink ${open ? "" : "max-h-[13.5rem] overflow-hidden"}`}>
-        {paragraphs.map((p) => (
-          <p key={p}>{p}</p>
+        {paragraphs.map((p, i) => (
+          <p key={p}>
+            {linked[i].map((part, j) =>
+              typeof part === "string" ? (
+                part
+              ) : (
+                <Link key={j} href={part.href} className="font-semibold text-brand-fg underline decoration-brand-fg/30 underline-offset-2 hover:decoration-brand-fg">
+                  {part.text}
+                </Link>
+              ),
+            )}
+          </p>
         ))}
         {!open && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-canvas to-transparent" />}
       </div>

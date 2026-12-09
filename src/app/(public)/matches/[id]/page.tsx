@@ -12,7 +12,9 @@ import { ShareMatchCard } from "@/components/share/ShareMatchCard";
 import { AudienceTracker } from "@/components/audience/AudienceTracker";
 import { BackLink } from "@/components/ui/BackLink";
 import { DemoNotice } from "@/components/ui/DemoNotice";
-import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getStandings } from "@/lib/data";
+import Link from "next/link";
+import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getPlayerLinks, getStandings } from "@/lib/data";
+import { playerHref } from "@/lib/players";
 import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
 import type { FormResult, MatchDetail, PublicLineup, StandingRow, Team } from "@/lib/types";
@@ -26,6 +28,16 @@ import { absoluteUrl, breadcrumbLd, teamPath } from "@/lib/seo";
 const WAT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 const WAT_TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lagos" });
 
+const WAT_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
+
+/** Recorded goals with named scorers, e.g. "Akerele Joshua 19', Ogungbemi Desmond 51'". Unnamed scorers are left out, never guessed. */
+function goalLine(m: MatchDetail): string {
+  const goals = (m.events ?? [])
+    .filter((e) => (e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL") && e.player?.name)
+    .map((e) => `${e.player.name}${e.type === "PENALTY_GOAL" ? " (pen)" : e.type === "OWN_GOAL" ? " (og)" : ""} ${e.minute}${e.addedTime ? `+${e.addedTime}` : ""}'`);
+  return goals.join(", ");
+}
+
 /** The venue's name, unless it is still a placeholder. */
 const venueName = (m: MatchDetail) => (m.venue?.name && !/to be confirmed|\btbc\b|\btba\b/i.test(m.venue.name) ? m.venue.name : null);
 
@@ -34,7 +46,8 @@ function matchSummary(m: MatchDetail, now: number): string {
   const day = WAT_DAY.format(new Date(m.kickoffAt));
   const at = venueName(m) ? ` at ${venueName(m)}` : "";
   if (m.status === "FULL_TIME" && m.score) {
-    return `Full-time: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name} (${m.round}) on ${day}${at}. Goals, line-ups and match stats.`;
+    const goals = goalLine(m);
+    return `Full-time: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name} (${m.round}) on ${day}${at}.${goals ? ` Goals: ${goals}.` : ""} Line-ups and match stats.`;
   }
   if (isLive(m.status) && m.score) {
     return `Live: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name}${at}. Follow the live score, goals and line-ups.`;
@@ -53,7 +66,8 @@ export async function generateMetadata({ params }: PageProps<"/matches/[id]">): 
   if (!m) return { title: "Match not found", robots: { index: false } };
   const now = await getNow();
   const mid = showsScore(m.status) && m.score ? `${m.score.home}–${m.score.away}` : "v";
-  const title = `${m.homeTeam.name} ${mid} ${m.awayTeam.name} — ${m.competition.name}`;
+  // The date makes each meeting of the same two teams distinct in search results.
+  const title = `${m.homeTeam.name} ${mid} ${m.awayTeam.name} — ${WAT_DATE.format(new Date(m.kickoffAt))} · ${m.competition.name}`;
   const description = matchSummary(m, now);
   const image = { url: `/matches/${m.id}/card?format=wide`, width: 1200, height: 630, alt: title };
   return {
@@ -168,6 +182,22 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     wantPredicted && !confirmed.has(match.awayTeamId) ? predictedLineup(match.awayTeamId, match.id).catch(() => null) : null,
   ]);
   const predicted = [predHome, predAway].filter((l): l is PublicLineup => l !== null);
+  // Crawlable links to the public profiles of players named in this match
+  // (official line-ups and recorded events only; never demo or predicted sheets).
+  const players = match.isDemo ? null : await getPlayerLinks();
+  const named = new Map<string, { teamId: string; name: string; href: string }>();
+  const addNamed = (teamId: string | undefined, name: string | null | undefined) => {
+    const href = playerHref(players, teamId, name);
+    if (href && name && teamId) named.set(href, { teamId, name, href });
+  };
+  (match.lineups ?? []).filter((l) => !l.demo && !l.predicted).forEach((l) => l.players.forEach((pl) => addNamed(l.teamId, pl.name)));
+  (match.events ?? []).forEach((e) => {
+    if (e.type === "OWN_GOAL") return;
+    addNamed(e.teamId, e.player?.name);
+    addNamed(e.teamId, e.playerIn?.name);
+    addNamed(e.teamId, e.assist?.name);
+  });
+  const namedBySide = [match.homeTeam, match.awayTeam].map((team) => ({ team, players: [...named.values()].filter((n) => n.teamId === team.id) })).filter((g) => g.players.length > 0);
 
   const pre = (team: Team, form: FormResult[]): PreMatchTeam => ({
     team,
@@ -253,6 +283,22 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           ]}
         />
       </div>
+      {namedBySide.length > 0 && (
+        <section aria-labelledby="match-players-h" className="mt-5 rounded-card border border-line bg-surface p-3">
+          <h2 id="match-players-h" className="text-[12px] font-bold tracking-[0.02em] text-ink-muted uppercase">Player profiles</h2>
+          {namedBySide.map((g) => (
+            <p key={g.team.id} className="mt-1.5 text-sm">
+              <span className="font-semibold">{g.team.name}:</span>{" "}
+              {g.players.map((n, i) => (
+                <span key={n.href}>
+                  {i > 0 && ", "}
+                  <Link href={n.href} className="text-brand-fg hover:underline">{n.name}</Link>
+                </span>
+              ))}
+            </p>
+          ))}
+        </section>
+      )}
       <DemoNotice />
       {DATA_SOURCE_KIND === "live" && <AudienceTracker matchId={match.id} />}
     </div>

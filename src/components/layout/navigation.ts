@@ -2,6 +2,7 @@ import type { ComponentType, SVGProps } from "react";
 import {
   CalendarIcon,
   ChartIcon,
+  DownloadIcon,
   HomeIcon,
   LiveIcon,
   NewsIcon,
@@ -30,6 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/competitions", label: "Leagues", icon: TrophyIcon, inBottomBar: true, alsoActive: ["/table"] },
   { href: "/news", label: "News", icon: NewsIcon, inBottomBar: true },
   { href: "/predictions", label: "Predict", icon: ChartIcon, inBottomBar: false },
+  { href: "/install", label: "Get the app", icon: DownloadIcon, inBottomBar: false },
   { href: "/register", label: "Register", icon: ShirtIcon, inBottomBar: false },
 ];
 

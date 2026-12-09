@@ -16,6 +16,8 @@ import { storyItem } from "@/lib/news/source";
 import { siteOrigin } from "@/lib/site-url";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { getPlayerLinks } from "@/lib/data";
+import { mentionedPlayers } from "@/lib/players";
 
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
   const s = await findStory((await params).id);
@@ -89,6 +91,7 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
     .sort((a, b) => Number(b.matchId === s.matchId && !!s.matchId) - Number(a.matchId === s.matchId && !!s.matchId))
     .slice(0, 3)
     .map(storyItem);
+  const mentions = mentionedPlayers(await getPlayerLinks(), [s.headline, s.summary, ...s.body].join(" "));
 
   return (
     <div className="sm:pt-4">
@@ -106,6 +109,7 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
               : { "@type": "Organization", name: `${SITE_NAME} desk`, url: SITE_URL },
             publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: { "@type": "ImageObject", url: absoluteUrl("/brand/eksu-crest-192.png") } },
             articleSection: s.category,
+            ...(mentions.length ? { mentions: mentions.map((m) => ({ "@type": "Person", name: m.name, url: absoluteUrl(m.href) })) } : {}),
           },
           breadcrumbLd([
             { name: "Home", path: "/" },
@@ -195,7 +199,7 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
             <NewsShare url={url} title={s.headline} />
           </div>
 
-          <StoryBody paragraphs={s.body} />
+          <StoryBody paragraphs={s.body} mentions={mentions} />
 
           <div className="mt-6 border-t border-line pt-5">
             <FanZone kind="news" id={s.id} />

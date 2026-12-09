@@ -14,11 +14,11 @@ export const metadata: Metadata = {
   // Shared links and previews always point at the real domain.
   metadataBase: new URL("https://www.eksusportshub.com.ng"),
   title: {
-    default: "EKSU Sports Hub — Live scores, fixtures & tables",
+    default: "EKSU Sports Hub — EKSU Football Live Scores, Fixtures, Results, Teams & Players",
     template: "%s · EKSU Sports Hub",
   },
   description:
-    "Live scores, fixtures, results and tables for Ekiti State University sport.",
+    "EKSU football live scores, fixtures, results, tables, teams and players for Ekiti State University sport.",
   applicationName: "EKSU Sports Hub",
   appleWebApp: { capable: true, title: "EKSU Sports", statusBarStyle: "default" },
   // Google Search Console "HTML tag" verification (optional; DNS verification needs nothing here).
