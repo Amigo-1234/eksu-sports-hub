@@ -17,10 +17,20 @@ function Stat({ label, value, href, alert }: { label: string; value: number; hre
   );
 }
 
+const ROUTINE_LABEL: Record<string, string> = {
+  squad: "Teams entered in a competition without a squad",
+  setup: "Competitions with unfinished setup",
+  scorer: "Matches with goals but no scorer named",
+};
+
 export default async function AdminDashboard() {
   const d = await getDashboard();
   const now = serverNow();
   const c = d.counts;
+  const urgent = d.warnings.filter((w) => w.severity === "high");
+  const routineMap = new Map<string, typeof d.warnings>();
+  for (const w of d.warnings) if (w.severity !== "high") routineMap.set(w.kind, [...(routineMap.get(w.kind) ?? []), w]);
+  const routine = [...routineMap.entries()];
   return (
     <>
       <PageTitle
@@ -46,7 +56,7 @@ export default async function AdminDashboard() {
         <Stat label="Active competitions" value={c.activeCompetitions} href="/admin/competitions" />
         <Stat label="Active teams" value={c.teams} href="/admin/teams" />
         <Stat label="Operators" value={c.operators} href="/admin/staff" />
-        <Stat label="No primary operator" value={c.withoutOperator} href="/admin/matches?operator=no-primary&status=scheduled" alert />
+        <Stat label="Upcoming, no operator" value={c.withoutOperator} href="/admin/matches?operator=no-primary&status=scheduled" alert />
       </div>
 
       <div className="mt-6 grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -108,25 +118,50 @@ export default async function AdminDashboard() {
             {d.todayMatches.length === 0 ? <Empty title="No fixtures today" /> : <MatchTable rows={d.todayMatches} />}
           </Card>
         </div>
-        <Card title="Needs attention" description="Operational warnings from live data.">
+        <Card title="Needs attention" description="Urgent items first; routine checks are grouped below.">
           {d.warnings.length === 0 ? (
             <Empty title="Nothing needs attention" />
           ) : (
-            <ul className="space-y-2">
-              {d.warnings.map((w, i) => (
-                <li key={i}>
-                  <Link href={w.href} className="block rounded-lg border border-line p-3 hover:bg-subtle">
-                    <div className="flex items-start gap-2">
-                      <Badge tone={w.severity === "high" ? "bad" : "warn"}>{w.severity === "high" ? "Urgent" : "Check"}</Badge>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold break-words">{w.title}</p>
-                        <p className="text-xs text-ink-muted">{w.detail}</p>
-                      </div>
-                    </div>
-                  </Link>
-                </li>
+            <div className="space-y-2">
+              {urgent.length > 0 && (
+                <ul className="space-y-2">
+                  {urgent.map((w, i) => (
+                    <li key={i}>
+                      <Link href={w.href} className="block rounded-lg border border-loss/30 bg-live-soft/40 p-3 hover:bg-live-soft">
+                        <div className="flex items-start gap-2">
+                          <Badge tone="bad">Urgent</Badge>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold break-words">{w.title}</p>
+                            <p className="text-xs text-ink-muted">{w.detail}</p>
+                          </div>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {routine.map(([kind, list]) => (
+                <details key={kind} className="group rounded-lg border border-line">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 p-3 hover:bg-subtle [&::-webkit-details-marker]:hidden">
+                    <Badge tone="warn">{list.length}</Badge>
+                    <span className="min-w-0 flex-1 text-sm font-bold">{ROUTINE_LABEL[kind] ?? kind}</span>
+                    <span className="text-xs text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true">
+                      ›
+                    </span>
+                  </summary>
+                  <ul className="divide-y divide-line border-t border-line">
+                    {list.map((w, i) => (
+                      <li key={i}>
+                        <Link href={w.href} className="block px-3 py-2 hover:bg-subtle">
+                          <p className="text-sm font-semibold break-words">{w.title}</p>
+                          <p className="text-xs text-ink-muted">{w.detail}</p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               ))}
-            </ul>
+            </div>
           )}
         </Card>
       </div>

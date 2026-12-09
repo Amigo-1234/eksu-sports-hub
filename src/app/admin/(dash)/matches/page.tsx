@@ -29,14 +29,33 @@ export default async function MatchesPage({ searchParams }: PageProps<"/admin/ma
     venue: one(sp.venue),
     operator: one(sp.operator),
   };
-  const [{ rows, truncated }, competitions, teams, venues, operators] = await Promise.all([
-    listMatches(f),
+  const filtered = Object.values(f).some(Boolean);
+  // Default view: what's coming up, then the last two weeks (newest first). "All" shows everything.
+  const overview = !filtered && when !== "all";
+  const twoWeeksAgo = dateKey(serverNow() - 14 * 86_400_000);
+  const yesterday = dateKey(serverNow() - 86_400_000);
+  const [{ rows, truncated }, recent, competitions, teams, venues, operators] = await Promise.all([
+    listMatches(overview ? { from: today } : f, overview ? 60 : 200),
+    overview ? listMatches({ from: twoWeeksAgo, to: yesterday }, 60) : Promise.resolve(null),
     listCompetitionOptions(),
     listTeamRefs(),
     listVenues(),
     listAssignableOperators(),
   ]);
-  const filtered = Object.values(f).some(Boolean);
+  const quick: [string, string][] = [
+    ["This week", ""],
+    ["Today", "?when=today"],
+    ["Upcoming", "?when=upcoming&status=scheduled"],
+    ["Live", "?status=live"],
+    ["No primary operator", "?when=upcoming&status=scheduled&operator=no-primary"],
+    ["Postponed", "?status=postponed"],
+    ["Results", "?status=ft"],
+    ["All", "?when=all"],
+  ];
+  const currentQuery = Object.entries(sp)
+    .filter(([, v]) => typeof v === "string" && v)
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
 
   return (
     <>
@@ -51,18 +70,19 @@ export default async function MatchesPage({ searchParams }: PageProps<"/admin/ma
       />
       <Card className="mb-6">
         <nav aria-label="Quick filters" className="mb-3 flex flex-wrap gap-2">
-          {[
-            ["Today", "?when=today"],
-            ["Upcoming", "?when=upcoming&status=scheduled"],
-            ["Live", "?status=live"],
-            ["No primary operator", "?when=upcoming&status=scheduled&operator=no-primary"],
-            ["Postponed", "?status=postponed"],
-            ["Results", "?status=ft"],
-          ].map(([label, q]) => (
-            <Link key={q} href={`/admin/matches${q}`} className={btn.small}>
-              {label}
-            </Link>
-          ))}
+          {quick.map(([label, q]) => {
+            const active = q.replace(/^\?/, "") === currentQuery;
+            return (
+              <Link
+                key={label}
+                href={`/admin/matches${q}`}
+                aria-current={active ? "page" : undefined}
+                className={active ? `${btn.small} border-brand-700! bg-brand-700! text-white!` : btn.small}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </nav>
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Date">
@@ -132,9 +152,20 @@ export default async function MatchesPage({ searchParams }: PageProps<"/admin/ma
           </div>
         </form>
       </Card>
-      <Card title={`${rows.length}${truncated ? "+" : ""} fixture${rows.length === 1 ? "" : "s"}`} description={truncated ? "Showing the first 200 — narrow the filters to see more." : undefined}>
-        {rows.length === 0 ? <Empty title="No fixtures match these filters" /> : <MatchTable rows={rows} />}
-      </Card>
+      {overview ? (
+        <div className="space-y-6">
+          <Card title={`Coming up · ${rows.length}${truncated ? "+" : ""}`} description="From today, soonest first.">
+            {rows.length === 0 ? <Empty title="Nothing scheduled from today" /> : <MatchTable rows={rows} />}
+          </Card>
+          <Card title={`Last two weeks · ${recent?.rows.length ?? 0}`} description="Newest first. Use Results or All for older matches.">
+            {!recent || recent.rows.length === 0 ? <Empty title="No matches in the last two weeks" /> : <MatchTable rows={[...recent.rows].reverse()} />}
+          </Card>
+        </div>
+      ) : (
+        <Card title={`${rows.length}${truncated ? "+" : ""} fixture${rows.length === 1 ? "" : "s"}`} description={truncated ? "Showing the first 200 — narrow the filters to see more." : undefined}>
+          {rows.length === 0 ? <Empty title="No fixtures match these filters" /> : <MatchTable rows={rows} />}
+        </Card>
+      )}
     </>
   );
 }
