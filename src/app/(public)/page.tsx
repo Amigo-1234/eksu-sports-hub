@@ -21,7 +21,7 @@ import { LiveScoresProvider } from "@/components/realtime/LiveScores";
 import { NewsSection } from "@/components/news/NewsSection";
 import { FeaturedMatchBanner } from "@/components/match/FeaturedMatchBanner";
 import { featuredMatchVisible, resolveFeatured } from "@/lib/featured-match";
-import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
+import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatch, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
 import { dateKey, formatKickoff, formatLongDate } from "@/lib/format";
 import { matchHref } from "@/lib/match";
 import { isLive } from "@/lib/status";
@@ -59,7 +59,10 @@ export default async function HomePage() {
   // My Teams: every team with a public match, grouped by competition for the picker.
   const allMatches = [...live, ...upcoming, ...results];
   const featuredCfg = resolveFeatured(featuredSetting);
-  const featuredMatch = featuredCfg ? allMatches.find((m) => m.id === featuredCfg.matchId) : undefined;
+  // Postponed or cancelled matches are not in the lists above: read the featured match directly.
+  const featuredMatch = featuredCfg
+    ? (allMatches.find((m) => m.id === featuredCfg.matchId) ?? (await getMatch(featuredCfg.matchId).catch(() => null)) ?? undefined)
+    : undefined;
   const showFeatured =
     featuredCfg && featuredMatch && featuredMatchVisible(featuredMatch.kickoffAt, now, featuredCfg.hideAfterHours)
       ? { cfg: featuredCfg, match: featuredMatch }

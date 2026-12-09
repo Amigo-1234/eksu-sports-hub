@@ -28,6 +28,16 @@ import { absoluteUrl, breadcrumbLd, teamPath } from "@/lib/seo";
 const WAT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 const WAT_TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lagos" });
 
+const WAT_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
+
+/** Recorded goals with named scorers, e.g. "Akerele Joshua 19', Ogungbemi Desmond 51'". Unnamed scorers are left out, never guessed. */
+function goalLine(m: MatchDetail): string {
+  const goals = (m.events ?? [])
+    .filter((e) => (e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL") && e.player?.name)
+    .map((e) => `${e.player.name}${e.type === "PENALTY_GOAL" ? " (pen)" : e.type === "OWN_GOAL" ? " (og)" : ""} ${e.minute}${e.addedTime ? `+${e.addedTime}` : ""}'`);
+  return goals.join(", ");
+}
+
 /** The venue's name, unless it is still a placeholder. */
 const venueName = (m: MatchDetail) => (m.venue?.name && !/to be confirmed|\btbc\b|\btba\b/i.test(m.venue.name) ? m.venue.name : null);
 
@@ -36,7 +46,8 @@ function matchSummary(m: MatchDetail, now: number): string {
   const day = WAT_DAY.format(new Date(m.kickoffAt));
   const at = venueName(m) ? ` at ${venueName(m)}` : "";
   if (m.status === "FULL_TIME" && m.score) {
-    return `Full-time: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name} (${m.round}) on ${day}${at}. Goals, line-ups and match stats.`;
+    const goals = goalLine(m);
+    return `Full-time: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name} (${m.round}) on ${day}${at}.${goals ? ` Goals: ${goals}.` : ""} Line-ups and match stats.`;
   }
   if (isLive(m.status) && m.score) {
     return `Live: ${m.homeTeam.name} ${m.score.home}–${m.score.away} ${m.awayTeam.name} in ${m.competition.name}${at}. Follow the live score, goals and line-ups.`;
@@ -55,7 +66,8 @@ export async function generateMetadata({ params }: PageProps<"/matches/[id]">): 
   if (!m) return { title: "Match not found", robots: { index: false } };
   const now = await getNow();
   const mid = showsScore(m.status) && m.score ? `${m.score.home}–${m.score.away}` : "v";
-  const title = `${m.homeTeam.name} ${mid} ${m.awayTeam.name} — ${m.competition.name}`;
+  // The date makes each meeting of the same two teams distinct in search results.
+  const title = `${m.homeTeam.name} ${mid} ${m.awayTeam.name} — ${WAT_DATE.format(new Date(m.kickoffAt))} · ${m.competition.name}`;
   const description = matchSummary(m, now);
   const image = { url: `/matches/${m.id}/card?format=wide`, width: 1200, height: 630, alt: title };
   return {

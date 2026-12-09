@@ -7,6 +7,7 @@ import { matchHref } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
 import type { MatchSummary } from "@/lib/types";
 import { predictionPrizeFor } from "@/lib/prediction-prizes";
+import { featuredHeading } from "@/lib/featured-match";
 
 /** Homepage spotlight for one match (see src/lib/featured-match.ts). */
 export function FeaturedMatchBanner({
@@ -32,7 +33,7 @@ export function FeaturedMatchBanner({
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400" aria-hidden="true" />
       <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-5">
         <p className="text-center font-display text-[13px] font-extrabold tracking-[0.16em] text-accent-400 uppercase sm:text-sm">
-          {kicker}
+          {featuredHeading(match.status, kicker)}
         </p>
         <p className="mt-0.5 text-center text-[11px] font-semibold tracking-wide text-white/70 uppercase">
           {match.competition.name.replace(/\s*\(.*\)\s*$/, "")}
@@ -88,7 +89,7 @@ export function FeaturedMatchBanner({
             href={matchHref(match.id)}
             className="rounded-full bg-accent-400 px-4 py-2 text-sm font-bold text-brand-900 hover:bg-accent-500"
           >
-            {live ? "Follow live" : upcoming ? "Match centre" : "Match report"}
+            {live ? "Follow live" : upcoming ? "Match centre" : match.status === "FULL_TIME" ? "Full-time report" : "Match centre"}
           </Link>
           {storyId && (
             <Link

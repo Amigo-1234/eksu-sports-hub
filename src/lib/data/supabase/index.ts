@@ -132,9 +132,23 @@ function toSummary(m: any, refs: Refs): MatchSummary | null {
   };
 }
 
+/**
+ * Rows that point at a team or competition the cached reference data does not
+ * know yet (created in the last few minutes). Without a refresh those matches
+ * would silently vanish from lists and their pages would 404 until the cache
+ * expired, so callers reload the references once, uncached.
+ */
+function refsMissFor(rows: any[], refs: Refs): boolean {
+  return rows.some((m) => !refs.teams.has(m.home_team_id) || !refs.teams.has(m.away_team_id) || !refs.competitions.has(m.competition_id));
+}
+
+async function refsCovering(rows: any[], refs: Refs): Promise<Refs> {
+  return refsMissFor(rows, refs) ? loadRefs(true) : refs;
+}
+
 // ── reference data (cached) ──────────────────────────────────────────────────
-async function loadRefs(): Promise<Refs> {
-  const db = client(REFERENCE_TTL);
+async function loadRefs(fresh = false): Promise<Refs> {
+  const db = client(fresh ? "fresh" : REFERENCE_TTL);
   const TEAM_COLS = "id, name, short_name, code, kind, category, color_primary, color_secondary, slug, active";
   const [teamsWithCrests, competitions, venues] = await Promise.all([
     db.from("teams").select(`${TEAM_COLS}, crest_path`).order("name"),
@@ -180,8 +194,10 @@ async function queryMatches(q: MatchQuery): Promise<MatchSummary[]> {
   if (q.teamId) query = UUID.test(q.teamId) ? query.or(`home_team_id.eq.${q.teamId},away_team_id.eq.${q.teamId}`) : query.eq("id", "00000000-0000-0000-0000-000000000000");
   if (q.date) query = query.gte("scheduled_at", dayStartIso(q.date)).lt("scheduled_at", dayEndIso(q.date));
   query = query.order("scheduled_at", { ascending: scope !== "results" }).order("id").limit(q.limit ?? DEFAULT_LIMIT);
-  const [rows, refs] = await Promise.all([query, loadRefs()]);
-  return (must(rows, "matches") as any[]).map((m) => toSummary(m, refs)).filter((m): m is MatchSummary => m !== null);
+  const [rows, cached] = await Promise.all([query, loadRefs()]);
+  const list = must(rows, "matches") as any[];
+  const refs = await refsCovering(list, cached);
+  return list.map((m) => toSummary(m, refs)).filter((m): m is MatchSummary => m !== null);
 }
 
 async function formFor(competitionId: ID): Promise<Map<ID, FormResult[]>> {
@@ -223,7 +239,8 @@ export const supabaseDataSource: SportsDataSource = {
   },
 
   async getCompetition(id) {
-    return (await loadRefs()).competitions.get(id) ?? null;
+    if (!UUID.test(id)) return null;
+    return (await loadRefs()).competitions.get(id) ?? (await loadRefs(true)).competitions.get(id) ?? null;
   },
 
   async getTeams() {
@@ -231,11 +248,14 @@ export const supabaseDataSource: SportsDataSource = {
   },
 
   async getTeam(idOrSlug) {
-    const teams = (await loadRefs()).teams;
-    if (UUID.test(idOrSlug)) return teams.get(idOrSlug) ?? null;
-    const slug = idOrSlug.toLowerCase();
-    for (const t of teams.values()) if (t.slug === slug) return t;
-    return null;
+    const find = (teams: Map<ID, Team>) => {
+      if (UUID.test(idOrSlug)) return teams.get(idOrSlug) ?? null;
+      const slug = idOrSlug.toLowerCase();
+      for (const t of teams.values()) if (t.slug === slug) return t;
+      return null;
+    };
+    // A team created in the last few minutes is not in the cached list yet: check once, uncached.
+    return find((await loadRefs()).teams) ?? find((await loadRefs(true)).teams);
   },
 
   getMatches: (query = {}) => queryMatches(query),
@@ -243,7 +263,7 @@ export const supabaseDataSource: SportsDataSource = {
   async getMatch(id) {
     if (!UUID.test(id)) return null;
     const db = client("fresh");
-    const [row, feed, refs] = await Promise.all([
+    const [row, feed, cached] = await Promise.all([
       db.from("matches").select(MATCH_COLS).eq("id", id).maybeSingle(),
       db.rpc("public_match_feed", { p_match_id: id }),
       loadRefs(),
@@ -251,6 +271,7 @@ export const supabaseDataSource: SportsDataSource = {
     const m = must(row, "match");
     const f = must(feed, "match events") as any;
     if (!m || !f) return null;
+    const refs = await refsCovering([m], cached);
     // The feed's match row is the canonical state at the time events were read.
     const summary = toSummary({ ...m, ...f.match }, refs);
     if (!summary) return null;

@@ -49,3 +49,25 @@ export function parseFeaturedSetting(v: unknown): FeaturedMatchConfig | null {
 /** The admin setting wins once it exists; before that, the built-in FEATURED_MATCH. */
 export const resolveFeatured = (setting: unknown): FeaturedMatchConfig | null =>
   setting === undefined ? FEATURED_MATCH : parseFeaturedSetting(setting);
+
+const STATUS_HEADINGS: Partial<Record<string, string>> = {
+  LIVE_FIRST_HALF: "LIVE NOW",
+  LIVE_SECOND_HALF: "LIVE NOW",
+  HALF_TIME: "HALF-TIME",
+  FULL_TIME: "FULL-TIME RESULT",
+  POSTPONED: "MATCH POSTPONED",
+  CANCELLED: "MATCH CANCELLED",
+  ABANDONED: "MATCH ABANDONED",
+};
+
+/**
+ * Banner heading from the match's recorded status. Before kick-off it is the
+ * admin's kicker ("EKSU Galacticos — Matchday Countdown"); after that the
+ * status wins, keeping the kicker's team prefix ("EKSU Galacticos — FULL-TIME RESULT").
+ */
+export function featuredHeading(status: string, kicker: string): string {
+  const state = STATUS_HEADINGS[status];
+  if (!state) return kicker;
+  const prefix = kicker.includes(" — ") ? kicker.split(" — ")[0].trim() : "";
+  return prefix ? `${prefix} — ${state}` : state;
+}
