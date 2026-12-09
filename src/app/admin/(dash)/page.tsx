@@ -10,9 +10,15 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 function Stat({ label, value, href, alert }: { label: string; value: number; href: string; alert?: boolean }) {
   return (
-    <Link href={href} className={`block rounded-card border bg-surface p-4 hover:border-brand-300 ${alert && value > 0 ? "border-loss/50" : "border-line"}`}>
-      <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">{label}</p>
-      <p className={`mt-1 font-display text-4xl leading-none font-extrabold tabular-nums ${alert && value > 0 ? "text-loss" : ""}`}>{value}</p>
+    <Link
+      href={href}
+      className={`group relative block overflow-hidden rounded-2xl border bg-surface p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0 ${
+        alert && value > 0 ? "border-loss/30" : "border-line hover:border-brand-300"
+      }`}
+    >
+      <span className={`absolute inset-x-0 top-0 h-1 ${alert && value > 0 ? "bg-loss" : "bg-gradient-to-r from-brand-700 to-accent-400 opacity-0 transition group-hover:opacity-100"}`} aria-hidden="true" />
+      <p className="text-[13px] font-semibold text-ink-muted">{label}</p>
+      <p className={`mt-2 text-[34px] leading-none font-extrabold tracking-tight tabular-nums ${alert && value > 0 ? "text-loss" : ""}`}>{value}</p>
     </Link>
   );
 }
@@ -63,7 +69,10 @@ export default async function AdminDashboard() {
         <div className="min-w-0 space-y-6">
           <Card title="Live now" actions={<Link href="/admin/live" className={btn.ghost}>Live monitor →</Link>}>
             {d.live.length === 0 ? (
-              <Empty title="No matches are live">Live matches appear here as soon as an operator kicks off.</Empty>
+              <p className="flex items-center gap-2.5 rounded-xl bg-subtle/60 px-4 py-3 text-sm text-ink-muted">
+                <span className="size-2 rounded-full bg-ink-faint" aria-hidden="true" />
+                No matches are live. They appear here as soon as an operator kicks off.
+              </p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {d.live.map((m) => (

@@ -13,9 +13,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const admin = await requireAdmin();
   const who = (
     <div className="flex items-center justify-between gap-2">
-      <div className="min-w-0">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-400 text-sm font-extrabold text-[#3d0d1e]" aria-hidden="true">
+        {admin.displayName.trim().charAt(0).toUpperCase() || "A"}
+      </span>
+      <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-bold">{admin.displayName}</p>
-        <p className="truncate text-xs text-ink-muted">{admin.email}</p>
+        <p className="truncate text-xs opacity-60">{admin.email}</p>
       </div>
       <SignOut />
     </div>
@@ -25,29 +28,31 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-        <Link href="/admin" className="flex h-16 items-center gap-2.5 border-b border-line px-4">
-          <Image src={crest} alt="" width={32} height={32} />
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-gradient-to-b from-[#4a1024] via-[#3d0d1e] to-[#22070f] text-white lg:flex">
+        <Link href="/admin" className="flex h-16 items-center gap-3 px-5">
+          <span className="grid size-9 place-items-center rounded-xl bg-white p-1 shadow-sm">
+            <Image src={crest} alt="" width={28} height={28} />
+          </span>
           <span className="leading-none">
-            <span className="block text-[11px] font-bold tracking-widest text-ink-muted uppercase">EKSU Sports</span>
-            <span className="font-display text-xl font-extrabold uppercase">Admin</span>
+            <span className="block text-[11px] font-bold tracking-[0.18em] text-accent-400 uppercase">EKSU Sports</span>
+            <span className="text-[17px] font-extrabold tracking-tight">Admin console</span>
           </span>
         </Link>
-        <div className="flex-1 overflow-y-auto p-3">
-          <NavLinks />
+        <div className="flex-1 overflow-y-auto px-3 py-2">
+          <NavLinks dark />
         </div>
-        <div className="border-t border-line p-3">{who}</div>
+        <div className="m-3 rounded-xl bg-white/8 p-3 ring-1 ring-white/10">{who}</div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur sm:px-4 lg:h-16 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line/70 bg-canvas/85 px-3 backdrop-blur-md sm:px-4 lg:h-16 lg:px-8">
           <MobileNav footer={who} />
           <Link href="/admin" className="flex min-w-0 items-center gap-2 lg:hidden">
             <Image src={crest} alt="" width={28} height={28} className="shrink-0" />
             <span className="truncate font-display text-lg font-extrabold uppercase">Admin</span>
           </Link>
           <div className="ml-auto flex items-center gap-2">
-            <Link href="/" className="hidden h-9 items-center rounded-md px-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:inline-flex">
-              Public site ↗
+            <Link href="/" className="hidden h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[13px] font-semibold text-ink ring-1 ring-line transition hover:text-brand-700 hover:ring-brand-300 sm:inline-flex">
+              View public site ↗
             </Link>
             <span className="hidden max-w-48 truncate text-sm text-ink-muted lg:inline" title={admin.email}>
               {admin.displayName}

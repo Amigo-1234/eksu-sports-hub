@@ -6,13 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import { isActive, NAV } from "./nav";
 import { NavIcon } from "./NavIcon";
 
-export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+export function NavLinks({ onNavigate, dark }: { onNavigate?: () => void; dark?: boolean }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin" className="space-y-4">
+    <nav aria-label="Admin" className="space-y-5">
       {NAV.map((group, i) => (
         <div key={i}>
-          {group.heading && <p className="px-3 pb-1 text-[11px] font-extrabold tracking-widest text-ink-faint uppercase">{group.heading}</p>}
+          {group.heading && <p className={`px-3 pb-1.5 text-[11px] font-bold tracking-[0.14em] uppercase ${dark ? "text-white/40" : "text-ink-faint"}`}>{group.heading}</p>}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const active = isActive(pathname, item.href);
@@ -22,8 +22,14 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold ${
-                      active ? "bg-brand-700 text-white" : "text-ink hover:bg-subtle"
+                    className={`relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-[14px] font-semibold transition ${
+                      dark
+                        ? active
+                          ? "bg-white/12 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-1 before:rounded-r-full before:bg-accent-400"
+                          : "text-white/70 hover:bg-white/6 hover:text-white"
+                        : active
+                          ? "bg-brand-700 text-white"
+                          : "text-ink hover:bg-subtle"
                     }`}
                   >
                     <NavIcon name={item.icon} />
