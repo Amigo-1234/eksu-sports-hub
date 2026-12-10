@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { isFacultyOnly, KIND_LABEL, type Phase, type PortalWindow } from "@/lib/registration/application-types";
+import { VC_CUP_KICKOFF } from "@/lib/registration/vc-cup";
 import { WindowCountdown } from "./WindowCountdown";
 import { VcCupWhatsAppInvite } from "./VcCupWhatsAppInvite";
 
@@ -37,6 +38,18 @@ export function FeaturedCompetitionCard({ w, now }: { w: PortalWindow; now: numb
         </h2>
         {w.competition.short_name && w.competition.short_name !== w.competition.name && (
           <p className="mt-1 font-display text-2xl font-extrabold text-accent-400 uppercase">{w.competition.short_name}</p>
+        )}
+        {isVcCup && (
+          <div className="mt-4 rounded-lg border border-accent-400/50 bg-white/5 px-4 py-3">
+            <p className="text-xs font-bold tracking-wide text-accent-400 uppercase">Tournament kick-off</p>
+            <p className="mt-0.5 font-display text-2xl leading-tight font-extrabold uppercase">{VC_CUP_KICKOFF.date}</p>
+            <p className="text-sm font-semibold">
+              {VC_CUP_KICKOFF.time} · {VC_CUP_KICKOFF.venue}
+            </p>
+            <p className="mt-0.5 text-sm text-white/80">
+              <WindowCountdown target={VC_CUP_KICKOFF.iso} serverNow={now} verb="Kicks off" />
+            </p>
+          </div>
         )}
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div>

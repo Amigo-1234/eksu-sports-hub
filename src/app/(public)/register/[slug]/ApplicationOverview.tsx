@@ -3,6 +3,7 @@ import { WindowCountdown } from "@/components/registration/WindowCountdown";
 import { VcCupWhatsAppInvite } from "@/components/registration/VcCupWhatsAppInvite";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
+import { VC_CUP_KICKOFF } from "@/lib/registration/vc-cup";
 import { competitionTitle, isFacultyOnly, KIND_LABEL, type TeamApplicationWindow } from "@/lib/registration/application-types";
 
 const btn = "inline-flex h-12 items-center justify-center rounded-lg px-5 text-sm font-bold";
@@ -32,6 +33,18 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
         {isVcCup && (
           // eslint-disable-next-line @next/next/no-img-element -- static poster
           <img src="/vc-cup-poster.jpg" alt="VC Cup: EKSU Inter-Faculty Football Championship poster (Students' Union, EKSU)" width={1000} height={1333} className="mx-auto h-auto w-full max-w-md rounded-card" />
+        )}
+        {isVcCup && (
+          <section aria-label="Kick-off" className="rounded-card border border-accent-300 bg-accent-100 px-4 py-3">
+            <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">Tournament kick-off</p>
+            <p className="mt-0.5 font-display text-xl leading-tight font-extrabold uppercase">{VC_CUP_KICKOFF.date}</p>
+            <p className="text-sm font-semibold">
+              {VC_CUP_KICKOFF.time} · {VC_CUP_KICKOFF.venue}
+            </p>
+            <p className="mt-0.5 text-sm">
+              <WindowCountdown target={VC_CUP_KICKOFF.iso} serverNow={now} verb="Kicks off" />
+            </p>
+          </section>
         )}
         {isVcCup && <VcCupWhatsAppInvite />}
         <div className={`rounded-card border px-4 py-3 text-sm ${notice.tone}`}>

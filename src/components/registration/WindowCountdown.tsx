@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /** "Opens in 3d 4h" / "Closes in 5h 12m". Starts from server time so the first render matches. */
-export function WindowCountdown({ target, serverNow, verb }: { target: string; serverNow: number; verb: "Opens" | "Closes" }) {
+export function WindowCountdown({ target, serverNow, verb }: { target: string; serverNow: number; verb: "Opens" | "Closes" | "Kicks off" }) {
   const [now, setNow] = useState(serverNow);
   useEffect(() => {
     const offset = serverNow - Date.now();
