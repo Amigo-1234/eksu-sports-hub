@@ -5,8 +5,8 @@ import { HeaderAlertsLink } from "@/components/notifications/HeaderAlertsLink";
 import { SearchIcon, ShirtIcon } from "@/components/ui/icons";
 import type { SiteTheme } from "@/lib/theme";
 import { ThemeToggle } from "./ThemeToggle";
-import { ChristmasLights } from "@/components/seasonal/ChristmasLights";
-import { SantaHat } from "@/components/seasonal/SantaHat";
+import { FestiveRibbon } from "@/components/seasonal/FestiveRibbon";
+import { FootballOrnaments } from "@/components/seasonal/FootballOrnaments";
 
 const iconBtn =
   "grid size-9 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink min-[400px]:size-10";
@@ -34,7 +34,6 @@ export function AppHeader({ liveCount, theme, latestNews, christmas = false }: {
             className="relative flex flex-col font-display leading-none font-extrabold tracking-[0.04em] text-ink uppercase"
             aria-hidden="true"
           >
-            {christmas && <SantaHat className="absolute -top-[13px] -left-[9px] w-[24px] -rotate-[18deg] md:-top-[15px] md:w-[28px]" />}
             <span className="text-[19px] min-[400px]:text-[21px] md:text-[26px]">Sports</span>
             <span className="mt-[3px] h-[3px] w-full rounded-full bg-brand-600" />
           </span>
@@ -79,7 +78,8 @@ export function AppHeader({ liveCount, theme, latestNews, christmas = false }: {
           <HeaderAlertsLink />
         </div>
       </div>
-      {christmas && <ChristmasLights />}
+      {christmas && <FestiveRibbon />}
+      {christmas && <FootballOrnaments />}
     </header>
   );
 }

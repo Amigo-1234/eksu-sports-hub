@@ -14,8 +14,8 @@ import { pushNotificationsEnabled } from "@/lib/notifications/server";
 import { getNews } from "@/lib/news/source";
 import { christmasActive } from "@/lib/seasonal";
 import { serverNow } from "@/lib/admin/time";
-import { ChristmasGreeting } from "@/components/seasonal/ChristmasGreeting";
-import { Snowfall } from "@/components/seasonal/Snowfall";
+import { GoldDust } from "@/components/seasonal/GoldDust";
+import { SeasonCard } from "@/components/seasonal/SeasonCard";
 
 async function liveMatchCount(): Promise<number> {
   try {
@@ -56,12 +56,12 @@ export async function PublicShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <AppHeader liveCount={liveCount} theme={theme} latestNews={latestNews} christmas={christmas} />
-      {christmas && <ChristmasGreeting />}
-      {christmas && <Snowfall />}
+      {christmas && <GoldDust />}
       <main
         id="main"
         className="mx-auto w-full max-w-7xl flex-1 px-3 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] sm:px-4 lg:pb-12"
       >
+        {christmas && <SeasonCard now={serverNow()} />}
         {children}
       </main>
       <SiteFooter />

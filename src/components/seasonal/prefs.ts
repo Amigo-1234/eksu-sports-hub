@@ -2,8 +2,8 @@
 
 // Per-visitor Christmas preferences (snow on/off, greeting dismissed). TEMPORARY, see src/lib/seasonal.ts.
 const EVENT = "eksu-xmas-prefs";
-export const SNOW_KEY = "eksu-xmas-snow"; // "off" = no snow
-export const GREETING_KEY = "eksu-xmas-greeting-2026"; // "hidden" = dismissed
+export const FX_KEY = "eksu-xmas-fx"; // "off" = no moving effects
+export const GREETING_KEY = "eksu-xmas-card-2026"; // "hidden" = dismissed
 
 export function readPref(key: string): string | null {
   try {
