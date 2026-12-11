@@ -5,6 +5,8 @@ import { HeaderAlertsLink } from "@/components/notifications/HeaderAlertsLink";
 import { SearchIcon, ShirtIcon } from "@/components/ui/icons";
 import type { SiteTheme } from "@/lib/theme";
 import { ThemeToggle } from "./ThemeToggle";
+import { ChristmasLights } from "@/components/seasonal/ChristmasLights";
+import { SantaHat } from "@/components/seasonal/SantaHat";
 
 const iconBtn =
   "grid size-9 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-subtle hover:text-ink min-[400px]:size-10";
@@ -13,7 +15,7 @@ const iconBtn =
  * Compact branded app bar. Primary nav lives here from lg up; phones and
  * tablets use the BottomNav and keep the secondary actions as icons.
  */
-export function AppHeader({ liveCount, theme, latestNews }: { liveCount: number; theme: SiteTheme; latestNews: number | null }) {
+export function AppHeader({ liveCount, theme, latestNews, christmas = false }: { liveCount: number; theme: SiteTheme; latestNews: number | null; christmas?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-chrome">
       {/* EKSU stripe: burgundy with a gold lead */}
@@ -29,9 +31,10 @@ export function AppHeader({ liveCount, theme, latestNews }: { liveCount: number;
         >
           <EksuLogo plate priority heightClass="h-[31px] min-[360px]:h-[34px] min-[400px]:h-[36px] md:h-[44px]" />
           <span
-            className="flex flex-col font-display leading-none font-extrabold tracking-[0.04em] text-ink uppercase"
+            className="relative flex flex-col font-display leading-none font-extrabold tracking-[0.04em] text-ink uppercase"
             aria-hidden="true"
           >
+            {christmas && <SantaHat className="absolute -top-[13px] -left-[9px] w-[24px] -rotate-[18deg] md:-top-[15px] md:w-[28px]" />}
             <span className="text-[19px] min-[400px]:text-[21px] md:text-[26px]">Sports</span>
             <span className="mt-[3px] h-[3px] w-full rounded-full bg-brand-600" />
           </span>
@@ -76,6 +79,7 @@ export function AppHeader({ liveCount, theme, latestNews }: { liveCount: number;
           <HeaderAlertsLink />
         </div>
       </div>
+      {christmas && <ChristmasLights />}
     </header>
   );
 }

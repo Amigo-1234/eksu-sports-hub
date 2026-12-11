@@ -12,6 +12,10 @@ import { NavigationTracker } from "@/components/ui/BackLink";
 import { DATA_SOURCE_KIND, getMatches } from "@/lib/data";
 import { pushNotificationsEnabled } from "@/lib/notifications/server";
 import { getNews } from "@/lib/news/source";
+import { christmasActive } from "@/lib/seasonal";
+import { serverNow } from "@/lib/admin/time";
+import { ChristmasGreeting } from "@/components/seasonal/ChristmasGreeting";
+import { Snowfall } from "@/components/seasonal/Snowfall";
 
 async function liveMatchCount(): Promise<number> {
   try {
@@ -40,6 +44,8 @@ export async function PublicShell({ children }: { children: ReactNode }) {
   const alerts = DATA_SOURCE_KIND === "live" && pushNotificationsEnabled();
   // The light sign-in needs live data and the server-only service key.
   const visitors = DATA_SOURCE_KIND === "live" && Boolean(process.env.SUPABASE_SECRET_KEY);
+  // TEMPORARY Christmas decorations (auto-off after 26 Dec; see src/lib/seasonal.ts)
+  const christmas = christmasActive(serverNow(), process.env.SEASONAL_CHRISTMAS);
   return (
     <div data-theme-root className={`${theme === "dark" ? THEME_CLASS : ""} flex min-h-dvh flex-col bg-canvas text-ink`}>
     <AlertsProvider available={alerts}>
@@ -49,7 +55,9 @@ export async function PublicShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <AppHeader liveCount={liveCount} theme={theme} latestNews={latestNews} />
+      <AppHeader liveCount={liveCount} theme={theme} latestNews={latestNews} christmas={christmas} />
+      {christmas && <ChristmasGreeting />}
+      {christmas && <Snowfall />}
       <main
         id="main"
         className="mx-auto w-full max-w-7xl flex-1 px-3 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] sm:px-4 lg:pb-12"
