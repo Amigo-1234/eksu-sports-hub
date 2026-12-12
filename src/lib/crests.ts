@@ -25,6 +25,11 @@ export const CRESTS: Record<string, string> = {
   "76a78e23-9a71-4aec-a2fd-9f044b27441f": "/crests/royal-pheonix-fc.png", // Royal Pheonix FC
   "5183391e-766b-4769-83bb-77d005a092db": "/crests/diplomat-fc.png", // DIPLOMAT FC
   "7a199427-0268-4b7e-a5d9-d4fc6af0309d": "/crests/unquestionable-fc.png", // Unquestionable FC
+  // ENS Unity Cup 2026: cut from the organisers' official match posters.
+  "46565813-28fd-4ed5-8324-ac075d584f4e": "/crests/fountain-fc.png", // Fountain FC
+  "7197515d-ae2b-4b93-9a21-e22c7df68fcd": "/crests/aduralere-fc.png", // Aduralere FC
+  "c701bd45-fcc9-43ab-a0d5-0771198b1f95": "/crests/surprise-fc.png", // Surprise FC
+  "098e7f6b-0c24-49e1-9237-f17475722191": "/crests/bellatores-sc.png", // Bellatores Sports Club
 };
 
 export const crestFor = (teamId: string | undefined): string | undefined => (teamId ? CRESTS[teamId] : undefined);

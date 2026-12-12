@@ -71,3 +71,34 @@ export const breadcrumbLd = (items: { name: string; path: string }[]) => ({
   "@type": "BreadcrumbList",
   itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: absoluteUrl(it.path) })),
 });
+
+/**
+ * A competition as a schema.org SportsEvent: its teams and every scheduled or
+ * played match (each with its own match page). Only facts held in the database.
+ */
+export const competitionEventLd = (
+  c: { id: string; name: string; description?: string },
+  teams: Pick<Team, "id" | "slug" | "name">[],
+  matches: { id: string; kickoffAt: string; homeTeam: { name: string }; awayTeam: { name: string }; venue: { name: string } }[],
+) => {
+  const sorted = [...matches].sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
+  const venues = [...new Set(sorted.map((m) => m.venue.name).filter((v) => v && v !== "TBC"))];
+  return {
+    "@type": "SportsEvent",
+    name: c.name,
+    ...(c.description ? { description: c.description } : {}),
+    url: absoluteUrl(`/competitions/${c.id}`),
+    sport: "Football",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventStatus: "https://schema.org/EventScheduled",
+    ...(sorted.length > 0 ? { startDate: sorted[0].kickoffAt, endDate: sorted[sorted.length - 1].kickoffAt } : {}),
+    ...(venues.length > 0 ? { location: venues.map((name) => ({ "@type": "Place", name })) } : {}),
+    competitor: teams.map((t) => ({ "@type": "SportsTeam", name: t.name, url: absoluteUrl(teamPath(t)) })),
+    subEvent: sorted.map((m) => ({
+      "@type": "SportsEvent",
+      name: `${m.homeTeam.name} v ${m.awayTeam.name}`,
+      startDate: m.kickoffAt,
+      url: absoluteUrl(`/matches/${m.id}`),
+    })),
+  };
+};

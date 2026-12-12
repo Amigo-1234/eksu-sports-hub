@@ -39,6 +39,8 @@ export function MatchInfo({ match }: { match: MatchDetail }) {
     ["Kick-off", `${formatLongDate(match.kickoffAt)}, ${formatTime(match.kickoffAt)} WAT`],
     ["Venue", match.venue.name],
     ["Status", statusLongLabel(match.status)],
+    // Disrupted matches show their note in the notice above instead.
+    ...(match.statusNote && !isDisrupted(match.status) ? ([["Note", match.statusNote]] as [string, string][]) : []),
   ];
   return (
     <Card title="Match info">

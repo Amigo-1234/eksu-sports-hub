@@ -5,17 +5,28 @@ import { StandingsTable } from "@/components/standings/StandingsTable";
 import { TopScorersCard } from "@/components/standings/TopScorersCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { getCompetition, getMatches, getNow, getStandings, getTopScorers } from "@/lib/data";
+import { getCompetition, getMatches, getNow, getStandings, getTeams, getTopScorers } from "@/lib/data";
+import { brandFor } from "@/lib/competition-brands";
+import { NextMatchCountdown, ParticipatingTeams } from "@/components/competition/BrandedCompetition";
 import { promotionFor } from "@/lib/competition";
 import { DateStrip } from "@/components/competition/DateStrip";
 import { hasBracket, KnockoutBracket } from "@/components/competition/KnockoutBracket";
 import { dateKey, formatDayLabel } from "@/lib/format";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, competitionEventLd } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
   if (!c) return { title: "Competition", robots: { index: false } };
+  const brand = brandFor(c.id);
+  if (brand) {
+    return {
+      title: { absolute: brand.seoTitle },
+      description: brand.seoDescription,
+      alternates: { canonical: `/competitions/${c.id}` },
+      openGraph: { title: brand.seoTitle, description: brand.seoDescription, url: `/competitions/${c.id}` },
+    };
+  }
   const kind = c.format === "league" ? "league table, fixtures, results and top scorers" : "fixtures, results and draw";
   return {
     title: c.name,
@@ -31,21 +42,27 @@ export default async function CompetitionOverview({ params, searchParams }: Page
   if (!competition) notFound();
 
   const now = await getNow();
-  const [live, upcoming, results, all, standings, scorers] = await Promise.all([
+  const brand = brandFor(id);
+  // Format not confirmed by the organisers: no table, bracket or rounds view.
+  const knockout = competition.format === "knockout" && !brand?.formatPending;
+  const ranked = competition.format === "league" && !brand?.formatPending;
+  const [live, upcoming, results, all, standings, scorers, teams] = await Promise.all([
     getMatches({ scope: "live", competitionId: id }),
     getMatches({ scope: "upcoming", competitionId: id, limit: 4 }),
     getMatches({ scope: "results", competitionId: id }),
     getMatches({ competitionId: id }),
-    getStandings(id),
-    competition.format === "league" || competition.regulations ? getTopScorers(id).catch(() => []) : Promise.resolve([]),
+    ranked ? getStandings(id) : Promise.resolve([]),
+    ranked || competition.regulations ? getTopScorers(id).catch(() => []) : Promise.resolve([]),
+    brand ? getTeams() : Promise.resolve([]),
   ]);
+  const entered = teams.filter((t) => competition.teamIds.includes(t.id)).sort((a, b) => a.name.localeCompare(b.name));
 
   const completed = results.filter((m) => m.status === "FULL_TIME");
   const goals = completed.reduce((n, m) => n + (m.score ? m.score.home + m.score.away : 0), 0);
   const base = `/competitions/${id}`;
 
   // Knockout: show every round that exists, latest first.
-  const rounds = competition.format === "knockout" ? [...new Set(all.map((m) => m.round))].reverse() : [];
+  const rounds = knockout ? [...new Set(all.map((m) => m.round))].reverse() : [];
 
   // Matchday picker (Africa/Lagos dates with matches).
   const days = [...new Set(all.map((m) => dateKey(m.kickoffAt)))].sort();
@@ -61,6 +78,7 @@ export default async function CompetitionOverview({ params, searchParams }: Page
         { name: competition.name, path: base },
       ])}
     />
+    {brand && <JsonLd data={competitionEventLd(competition, entered, all)} />}
     <div className="grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-5">
         <DateStrip base={base} days={days} selected={selected} today={dateKey(now)} />
@@ -71,8 +89,12 @@ export default async function CompetitionOverview({ params, searchParams }: Page
           </section>
         )}
         {!selected && (<>
+        {brand && upcoming.length > 0 && live.length === 0 && (
+          <NextMatchCountdown match={upcoming[0]} brand={brand} serverNow={now} />
+        )}
         <section aria-label="About" className="rounded-card border border-line bg-surface p-3 sm:p-4">
           {competition.description && <p className="mb-3 text-sm text-ink-muted">{competition.description}</p>}
+          {brand && <p className="mb-3 text-xs text-ink-faint">Organised by the {brand.organiser}. Covered by EKSU Sports Hub.</p>}
           <dl className="grid grid-cols-3 divide-x divide-line text-center">
             {[
               ["Teams", competition.teamIds.length],
@@ -94,13 +116,13 @@ export default async function CompetitionOverview({ params, searchParams }: Page
           </section>
         )}
 
-        {competition.format === "knockout" && hasBracket(all) && (
+        {knockout && hasBracket(all) && (
           <section aria-labelledby="c-bracket">
             <SectionHeader id="c-bracket" title="Bracket" />
             <KnockoutBracket matches={all} />
           </section>
         )}
-        {competition.format === "knockout" ? (
+        {knockout ? (
           rounds.map((round) => (
             <section key={round} aria-labelledby={`r-${round}`}>
               <SectionHeader id={`r-${round}`} title={round} />
@@ -129,6 +151,12 @@ export default async function CompetitionOverview({ params, searchParams }: Page
                 <EmptyState compact title="No results yet" />
               )}
             </section>
+            {brand && entered.length > 0 && (
+              <section aria-labelledby="c-teams">
+                <SectionHeader id="c-teams" title="Participating teams" href={`${base}/teams`} />
+                <ParticipatingTeams teams={entered} />
+              </section>
+            )}
           </>
         )}
         </>)}

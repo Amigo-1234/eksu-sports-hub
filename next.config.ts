@@ -39,12 +39,20 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Pages only: /api/* stays reachable on these hosts (the push-notification dispatcher
     // posts to the Render address), and Next's own assets are never redirected.
-    return HOST_ALIASES.map((host) => ({
-      source: "/:path((?!api/|_next/).*)",
-      has: [{ type: "host" as const, value: host }],
-      destination: `${CANONICAL}/:path`,
-      permanent: true,
-    }));
+    return [
+      ...HOST_ALIASES.map((host) => ({
+        source: "/:path((?!api/|_next/).*)",
+        has: [{ type: "host" as const, value: host }],
+        destination: `${CANONICAL}/:path`,
+        permanent: true,
+      })),
+      // Short, shareable competition addresses (see src/lib/competition-brands.ts).
+      ...["/ens-unity-cup-2026", "/ens-unity-cup"].map((source) => ({
+        source,
+        destination: "/competitions/e2db92fc-1258-4180-83ae-20b5e79ec136",
+        permanent: true,
+      })),
+    ];
   },
   async headers() {
     return [
