@@ -18,6 +18,8 @@ export interface LiveScore {
 
 const ScoresCtx = createContext<ReadonlyMap<string, LiveScore>>(new Map());
 const SAFETY_POLL_MS = 30_000;
+/** No match in play: realtime hints still arrive instantly; the safety poll can be slow. */
+const IDLE_POLL_MS = 120_000;
 const DEBOUNCE_MS = 250;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- RPC payload is mapped explicitly below. */
@@ -46,6 +48,7 @@ export function LiveScoresProvider({
   const refreshedFor = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef(false);
+  const liveCount = useRef<number | null>(null);
 
   useEffect(() => {
     renderedRef.current = renderedKey;
@@ -76,6 +79,7 @@ export function LiveScoresProvider({
         });
       }
       setScores(next);
+      liveCount.current = next.size;
       const liveKey = [...next.keys()].sort().join(",");
       if (liveKey !== renderedRef.current && refreshedFor.current !== liveKey) {
         refreshedFor.current = liveKey; // one refresh per distinct live set
@@ -104,7 +108,15 @@ export function LiveScoresProvider({
       },
     );
     const stopResume = onResume(schedule);
-    const poll = setInterval(() => document.visibilityState === "visible" && schedule(), SAFETY_POLL_MS);
+    let lastPoll = Date.now();
+    const poll = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      // Unknown yet, or a match in play (fetched or rendered by the server): poll at the live rate.
+      const anyLive = liveCount.current !== 0 || renderedRef.current !== "";
+      if (!anyLive && Date.now() - lastPoll < IDLE_POLL_MS) return;
+      lastPoll = Date.now();
+      schedule();
+    }, SAFETY_POLL_MS);
     return () => {
       unsubscribe();
       stopResume();

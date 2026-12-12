@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "MALLOC_ARENA_MAX=${MALLOC_ARENA_MAX:-2} NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=320\" next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test:operator": "node --experimental-strip-types --no-warnings --test tests/operator-engine.test.ts tests/match-duration.test.ts tests/special-rules.test.ts tests/operator-reconcile.test.ts tests/realtime-sync.test.ts tests/lineup.test.ts",

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getMatch } from "@/lib/data";
+import { cardKey, readCard, writeCard } from "@/lib/card-cache";
 import { CARD_SIZE, MatchCard, cardFonts, type CardFormat } from "@/lib/match-card";
 import { isLive } from "@/lib/status";
 
@@ -9,15 +10,26 @@ export async function GET(request: Request, { params }: RouteContext<"/matches/[
   const match = await getMatch(id);
   if (!match) return new Response("Not found", { status: 404 });
   const format: CardFormat = new URL(request.url).searchParams.get("format") === "wide" ? "wide" : "status";
+  const live = isLive(match.status);
+  // Live scores change: short cache while in play, longer otherwise.
+  const cacheControl = live ? "public, max-age=30, s-maxage=30" : "public, max-age=300, s-maxage=300, stale-while-revalidate=600";
+
+  // Not live: reuse the card drawn for exactly this match state, if any.
+  const key = live ? null : cardKey(match.id, format, match);
+  if (key) {
+    const saved = await readCard(key);
+    if (saved) return new Response(new Uint8Array(saved), { headers: { "Content-Type": "image/png", "Cache-Control": cacheControl } });
+  }
   try {
-    return new ImageResponse(await MatchCard({ match, format }), {
+    const image = new ImageResponse(await MatchCard({ match, format }), {
       ...CARD_SIZE[format],
       fonts: await cardFonts(),
-      headers: {
-        // Live scores change: short cache while in play, longer otherwise.
-        "Cache-Control": isLive(match.status) ? "public, max-age=30, s-maxage=30" : "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
-      },
+      headers: { "Cache-Control": cacheControl },
     });
+    if (!key) return image;
+    const png = await image.arrayBuffer();
+    void writeCard(key, png);
+    return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": cacheControl } });
   } catch {
     return new Response("Could not draw the card", { status: 500 });
   }

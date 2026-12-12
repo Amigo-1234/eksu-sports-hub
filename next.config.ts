@@ -17,6 +17,9 @@ const HOST_ALIASES = [
 const NOINDEX = ["/admin/:path*", "/op/:path*", "/auth/:path*", "/practice/:path*", "/api/:path*", "/notifications"];
 
 const nextConfig: NextConfig = {
+  // The server runs in 512 MB (Render free). Keep Next's in-memory page/data
+  // cache smaller than its 50 MB default; the on-disk copy still serves hits.
+  cacheMaxMemorySize: 24 * 1024 * 1024,
   // Search engines, AI crawlers and link previews get titles/descriptions in
   // <head> (blocking metadata); people keep the faster streamed version.
   // Replaces Next's default list, so the common preview bots are listed too.
@@ -57,6 +60,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       ...NOINDEX.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
+      // Crests, brand marks and news photos rarely change: let browsers keep them
+      // for a day and revalidate in the background for a week (default: revalidate every view).
+      ...["/crests/:path*", "/brand/:path*", "/news/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       {
         // The push service worker must never be served stale, and may only load same-origin code.
         source: "/sw.js",

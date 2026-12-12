@@ -117,7 +117,8 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
 
   useEffect(() => {
     const first = setTimeout(load, 0);
-    const every = channel === "live" ? 300_000 : live ? 20_000 : 90_000;
+    // Realtime pushes changes; this poll is only a safety net (slow when nothing is live).
+    const every = channel === "live" ? 300_000 : live ? 20_000 : 300_000;
     const t = setInterval(() => {
       if (document.visibilityState === "visible") load();
     }, every);

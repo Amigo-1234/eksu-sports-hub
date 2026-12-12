@@ -4,7 +4,7 @@ import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BallIcon } from "@/components/ui/icons";
 import Link from "next/link";
-import { getCompetition, getPlayerLinks, getTopAssists, getTopScorers } from "@/lib/data";
+import { getCompetition, getMatches, getPlayerLinks, getTopAssists, getTopScorers } from "@/lib/data";
 import { playerHref } from "@/lib/players";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/scorers">): Promise<Metadata> {
@@ -22,12 +22,18 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
   const { id } = await params;
   const competition = await getCompetition(id);
   if (!competition) notFound();
-  const [rows, assists, players] = await Promise.all([getTopScorers(id), getTopAssists(id), getPlayerLinks()]);
+  const [rows, assists, players, live] = await Promise.all([
+    getTopScorers(id),
+    getTopAssists(id),
+    getPlayerLinks(),
+    getMatches({ scope: "live", competitionId: id }).catch(() => []),
+  ]);
   const leaders = rows.filter((r) => r.rank === 1);
 
   return (
     <>
-      <AutoRefresh seconds={30} />
+      {/* Goals only change while a match is in play: refresh then, not around the clock. */}
+      {live.length > 0 && <AutoRefresh seconds={30} />}
       {rows.length === 0 ? (
         <EmptyState icon={<BallIcon size={18} />} title="No goals yet" description="The top scorers appear here as goals are recorded." />
       ) : (
