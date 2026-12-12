@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueTable } from "@/components/standings/LeagueTable";
-import { nextFixtures, splitTable } from "@/lib/standings-views";
+import { groupStandings, nextFixtures, splitTable } from "@/lib/standings-views";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { brandFor } from "@/lib/competition-brands";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TableIcon } from "@/components/ui/icons";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
@@ -12,8 +14,10 @@ export async function generateMetadata({ params }: PageProps<"/competitions/[id]
   const c = await getCompetition((await params).id);
   if (!c) return { title: "Table", robots: { index: false } };
   return {
-    title: `${c.name} table`,
-    description: `League table, points and form for ${c.name} — EKSU football on EKSU Sports Hub.`,
+    title: c.hasGroups ? `${c.name} group tables` : `${c.name} table`,
+    description: c.hasGroups
+      ? `Group tables, points and form for ${c.name} — EKSU football on EKSU Sports Hub.`
+      : `League table, points and form for ${c.name} — EKSU football on EKSU Sports Hub.`,
     alternates: { canonical: `/competitions/${c.id}/table` },
   };
 }
@@ -41,21 +45,30 @@ export default async function CompetitionTable({ params }: PageProps<"/competiti
     getMatches({ scope: "upcoming", competitionId: id }).catch(() => []),
   ]);
   const promotion = promotionFor(competition);
+  const brand = brandFor(id);
   return rows.length > 0 ? (
     <>
       {/* Live table: refresh only while this competition has a match in play. */}
       {live.length > 0 && <AutoRefresh seconds={20} />}
-      <LeagueTable
-        rows={rows}
-        home={splitTable(rows, results, "home")}
-        away={splitTable(rows, results, "away")}
-        next={nextFixtures(upcoming)}
-        caption={`${competition.name} standings`}
-        promotionSpots={promotion?.spots}
-        promotionLabel={promotion?.label}
-      />
+      <div className="space-y-6">
+        {groupStandings(rows).map((g) => (
+          <section key={g.name ?? "table"} aria-label={g.name}>
+            {g.name && <SectionHeader id={`t-${g.name.replace(/\W+/g, "-").toLowerCase()}`} title={g.name} />}
+            <LeagueTable
+              rows={g.rows}
+              home={splitTable(g.rows, results, "home")}
+              away={splitTable(g.rows, results, "away")}
+              next={nextFixtures(upcoming)}
+              caption={`${competition.name} ${g.name ?? ""} standings`.replace(/\s+/g, " ")}
+              promotionSpots={promotion?.spots}
+              promotionLabel={promotion?.label}
+            />
+          </section>
+        ))}
+      </div>
+      {brand?.tableNote && <p className="mt-3 px-1 text-xs font-medium text-ink-muted">{brand.tableNote}</p>}
       <p className="mt-3 px-1 text-xs text-ink-faint">
-        {live.length > 0
+        {live.length > 0 && !competition.hasGroups
           ? "Live: matches in progress count at their current score until full-time. Abandoned, postponed and cancelled fixtures are excluded."
           : "Only completed matches count. Abandoned, postponed and cancelled fixtures are excluded."}
       </p>

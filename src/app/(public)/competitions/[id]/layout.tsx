@@ -20,7 +20,7 @@ export default async function CompetitionLayout({ children, params }: LayoutProp
     { href: `${base}/fans`, label: "Fan Zone" },
     { href: `${base}/fixtures`, label: "Fixtures" },
     { href: `${base}/results`, label: "Results" },
-    ...(ranked ? [{ href: `${base}/table`, label: "Table" }] : []),
+    ...(ranked ? [{ href: `${base}/table`, label: competition.hasGroups ? "Tables" : "Table" }] : []),
     // Top scorers: every league, plus special-rules competitions.
     ...(ranked || competition.regulations ? [{ href: `${base}/scorers`, label: "Stats" }] : []),
     { href: `${base}/teams`, label: "Teams" },

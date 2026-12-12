@@ -80,6 +80,7 @@ function toCompetition(c: any): Competition {
     category: (c.category ?? "MEN").toLowerCase(),
     description: c.description ?? "",
     teamIds: (c.competition_entries ?? []).map((e: any) => e.team_id),
+    ...(c.format === "GROUPS_KNOCKOUT" ? { hasGroups: true } : {}),
   };
 }
 
@@ -316,7 +317,7 @@ export const supabaseDataSource: SportsDataSource = {
     const refs = await loadRefs();
     const competition = refs.competitions.get(competitionId);
     if (!competition || competition.format !== "league") return [];
-    const [rows, form] = await Promise.all([
+    const [rows, form, groups] = await Promise.all([
       client(LIST_TTL)
         .from("standings")
         .select("team_id, group_id, played, wins, draws, losses, goals_for, goals_against, goal_difference, points, rank")
@@ -324,8 +325,17 @@ export const supabaseDataSource: SportsDataSource = {
         .order("group_id", { nullsFirst: true })
         .order("rank"),
       formFor(competitionId),
+      competition.hasGroups
+        ? client(LIST_TTL).from("competition_groups").select("id, name")
+        : Promise.resolve({ data: [], error: null }),
     ]);
-    return (must(rows, "standings") as any[])
+    const groupName = new Map<string, string>((must(groups, "competition groups") as any[]).map((g) => [g.id, g.name]));
+    const list = (must(rows, "standings") as any[]).slice();
+    // Group tables in group-name order (A, B…); ranks are within each group.
+    if (groupName.size > 0) {
+      list.sort((a, b) => (groupName.get(a.group_id) ?? "").localeCompare(groupName.get(b.group_id) ?? "") || a.rank - b.rank);
+    }
+    return list
       .map((s): StandingRow | null => {
         const team = refs.teams.get(s.team_id);
         if (!team) return null;
@@ -343,6 +353,7 @@ export const supabaseDataSource: SportsDataSource = {
           points: s.points,
           form: form.get(s.team_id) ?? [],
           team,
+          ...(s.group_id && groupName.has(s.group_id) ? { group: groupName.get(s.group_id) } : {}),
         };
       })
       .filter((s): s is StandingRow => s !== null);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LeagueTable } from "@/components/standings/LeagueTable";
-import { nextFixtures, splitTable } from "@/lib/standings-views";
+import { groupStandings, nextFixtures, splitTable } from "@/lib/standings-views";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { TopScorersCard } from "@/components/standings/TopScorersCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChips } from "@/components/ui/FilterChips";
@@ -55,20 +56,27 @@ export default async function TablePage({ searchParams }: PageProps<"/table">) {
       />
       <div className="mt-3">
         {rows.length > 0 ? (
-          <LeagueTable
-            rows={rows}
-            home={splitTable(rows, results, "home")}
-            away={splitTable(rows, results, "away")}
-            next={nextFixtures(upcoming)}
-            caption={`${selected.name} standings`}
-            promotionSpots={promotion?.spots}
-            promotionLabel={promotion?.label}
-          />
+          <div className="space-y-6">
+            {groupStandings(rows).map((g) => (
+              <section key={g.name ?? "table"} aria-label={g.name}>
+                {g.name && <SectionHeader id={`t-${g.name.replace(/\W+/g, "-").toLowerCase()}`} title={g.name} />}
+                <LeagueTable
+                  rows={g.rows}
+                  home={splitTable(g.rows, results, "home")}
+                  away={splitTable(g.rows, results, "away")}
+                  next={nextFixtures(upcoming)}
+                  caption={`${selected.name} ${g.name ?? ""} standings`.replace(/\s+/g, " ")}
+                  promotionSpots={promotion?.spots}
+                  promotionLabel={promotion?.label}
+                />
+              </section>
+            ))}
+          </div>
         ) : (
           <EmptyState icon={<TableIcon size={18} />} title="Table not available" description="Standings will appear after the first matches are played." />
         )}
         <p className="mt-3 px-1 text-xs text-ink-faint">
-          {live.length > 0
+          {live.length > 0 && !selected.hasGroups
           ? "Live: matches in progress count at their current score until full-time. Abandoned, postponed and cancelled fixtures are excluded."
           : "Only completed matches count. Abandoned, postponed and cancelled fixtures are excluded."}
         </p>

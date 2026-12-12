@@ -16,6 +16,10 @@ export interface CompetitionBrand {
   formatPending: boolean;
   seoTitle: string;
   seoDescription: string;
+  /** Shown under the tables while the points / tiebreak / qualification rules are unconfirmed. */
+  tableNote?: string;
+  /** Pairings the organisers announced without a date, time or venue: listed, never scheduled. */
+  pendingFixtures?: { group: string; home: string; away: string }[];
   /** Header colours (CSS colours): background gradient and the accent. */
   theme: { from: string; via: string; to: string; accent: string };
 }
@@ -25,12 +29,15 @@ export const ENS_UNITY_CUP_ID = "e2db92fc-1258-4180-83ae-20b5e79ec136";
 export const COMPETITION_BRANDS: Record<string, CompetitionBrand> = {
   [ENS_UNITY_CUP_ID]: {
     alias: "ens-unity-cup-2026",
-    tagline: "Fixtures, results and teams · EKSU Pitch",
+    tagline: "Group stage · Fixtures, results and tables · EKSU Pitch",
     organiser: "ENS Unity Cup organising committee",
-    formatPending: true,
-    seoTitle: "ENS Unity Cup 2026: Fixtures, Results & Teams",
+    formatPending: false,
+    seoTitle: "ENS Unity Cup 2026: Group Tables, Fixtures & Results",
     seoDescription:
-      "Follow ENS Unity Cup 2026 on EKSU Sports Hub: fixtures, kick-off times, results, teams and live match updates from EKSU Pitch.",
+      "ENS Unity Cup 2026 on EKSU Sports Hub: Group A and Group B tables, fixtures, results, teams and live scores from EKSU Pitch.",
+    tableNote:
+      "Provisional: 3 points for a win, 1 for a draw. Tiebreakers and qualification rules are still to be confirmed by the organisers. Only completed ENS Unity Cup matches count.",
+    pendingFixtures: [{ group: "Group B", home: "Igede FC", away: "De-Light Football Academy" }],
     theme: { from: "#0B1B4D", via: "#1D3FA8", to: "#0B1B4D", accent: "#F2C230" },
   },
 };

@@ -43,6 +43,8 @@ export interface Competition {
   description: string;
   /** Team IDs participating in the competition. */
   teamIds: ID[];
+  /** A group stage: one table per group (format is "league" for tables). */
+  hasGroups?: boolean;
 }
 
 export type TeamKind = "faculty" | "department";
@@ -211,6 +213,8 @@ export interface Standing {
   points: number;
   /** Most recent last. */
   form: FormResult[];
+  /** Group-stage competitions: the team's group, e.g. "Group A". Positions are within the group. */
+  group?: string;
 }
 
 /* ------------------------------------------------------------------------ */

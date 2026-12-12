@@ -27,7 +27,8 @@ type LiveMatch = Pick<Match, "id" | "competitionId" | "homeTeamId" | "awayTeamId
 export function numberSequentially(rows: StandingRow[]): StandingRow[] {
   let n = 0;
   return rows.map((r, i) => {
-    n = i > 0 && r.position < rows[i - 1].position ? 1 : n + 1;
+    const newGroup = i > 0 && (r.group !== rows[i - 1].group || r.position < rows[i - 1].position);
+    n = newGroup ? 1 : n + 1;
     return n === r.position ? r : { ...r, position: n };
   });
 }
@@ -38,7 +39,7 @@ export function applyLiveMatches(
   points: LivePoints = DEFAULT_POINTS,
 ): StandingRow[] {
   if (rows.length === 0) return rows;
-  const grouped = rows.some((r, i) => i > 0 && r.position < rows[i - 1].position);
+  const grouped = rows.some((r, i) => r.group !== undefined || (i > 0 && r.position < rows[i - 1].position));
   rows = numberSequentially(rows);
   if (grouped) return rows;
 

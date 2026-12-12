@@ -5,6 +5,7 @@ import { MatchCardList } from "@/components/match/MatchList";
 import { TeamFollowButton } from "@/components/notifications/TeamFollowButton";
 import { FollowTeamButton } from "@/components/team/FollowTeamButton";
 import { StandingsTable } from "@/components/standings/StandingsTable";
+import { ownGroup } from "@/lib/standings-views";
 import { FormGuide } from "@/components/team/FormGuide";
 import { SquadList } from "@/components/team/SquadList";
 import { TeamScorers } from "@/components/team/TeamScorers";
@@ -71,7 +72,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   const teamCompetitions = competitions.filter((c) => c.teamIds.includes(id));
   const league = teamCompetitions.find((c) => c.format === "league");
   const [standings, scorerLists] = await Promise.all([
-    league ? getStandings(league.id) : Promise.resolve([]),
+    league ? getStandings(league.id).then((rows) => ownGroup(rows, id)) : Promise.resolve([]),
     // Scorers must never take the team page down either.
     Promise.all(teamCompetitions.map((c) => getTopScorers(c.id).catch(() => []))),
   ]);
@@ -228,7 +229,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
         </div>
         {league && window.length > 0 && (
           <aside aria-labelledby="t-table" className="min-w-0">
-            <SectionHeader id="t-table" title="Table" href={`/competitions/${league.id}/table`} linkLabel="Full table" />
+            <SectionHeader id="t-table" title={window[0]?.group ?? "Table"} href={`/competitions/${league.id}/table`} linkLabel="Full table" />
             <StandingsTable rows={window} caption={`${league.name} — around ${team.name}`} highlightTeamIds={[id]} compact />
           </aside>
         )}

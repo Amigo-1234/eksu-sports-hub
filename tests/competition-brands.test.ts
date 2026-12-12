@@ -8,7 +8,7 @@ import { competitionEventLd } from "../src/lib/seo.ts";
 test("ENS Unity Cup has its brand, search copy and short address", () => {
   const b = brandFor(ENS_UNITY_CUP_ID);
   assert.ok(b);
-  assert.equal(b.formatPending, true, "format not confirmed: no table or bracket");
+  assert.equal(b.formatPending, false, "group stage confirmed by the organisers");
   assert.match(b.seoTitle, /ENS Unity Cup 2026/);
   assert.ok(b.seoDescription.length > 50 && b.seoDescription.length <= 160);
   assert.equal(competitionIdForAlias("ens-unity-cup-2026"), ENS_UNITY_CUP_ID);
@@ -19,7 +19,7 @@ test("every mapped crest file exists and is a 256px transparent PNG", () => {
   for (const [team, path] of Object.entries(CRESTS)) {
     assert.ok(existsSync(`public${path}`), `${team}: ${path} missing`);
   }
-  for (const f of ["fountain-fc", "aduralere-fc", "surprise-fc", "bellatores-sc"]) {
+  for (const f of ["fountain-fc", "aduralere-fc", "surprise-fc", "bellatores-sc", "igede-fc", "de-light-fa"]) {
     const b = readFileSync(`public/crests/${f}.png`);
     assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, "256x256", f);
     assert.ok(b.length < 60_000, `${f} is small enough for mobile`);

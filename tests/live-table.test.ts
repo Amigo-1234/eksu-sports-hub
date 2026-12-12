@@ -58,3 +58,30 @@ test("start of a season: every team on rank 1, the live winner goes top and the 
   assert.equal(out[0].movement, 4);
   assert.equal(out[4].movement, -3);
 });
+
+test("group tables: numbered within each group and never re-ranked live", async () => {
+  const { groupStandings, ownGroup } = await import("../src/lib/standings-views.ts");
+  // Group B: four teams level on 0 points all share rank 1 in the stored table.
+  const rows = [
+    row("gal", 1, { group: "Group A", points: 3 }),
+    row("adu", 2, { group: "Group A", points: 3 }),
+    row("ade", 3, { group: "Group A" }),
+    row("agb", 1, { group: "Group B" }),
+    row("bel", 1, { group: "Group B" }),
+    row("del", 1, { group: "Group B" }),
+    row("ige", 1, { group: "Group B" }),
+  ];
+  const out = applyLiveMatches(rows, [match("ade", "gal", 2, 0)]);
+  assert.deepEqual(out.map((r) => `${r.group}:${r.position}:${r.teamId}`), [
+    "Group A:1:gal", "Group A:2:adu", "Group A:3:ade",
+    "Group B:1:agb", "Group B:2:bel", "Group B:3:del", "Group B:4:ige",
+  ]);
+  assert.equal(out[0].points, 3, "no live points in group tables");
+  const groups = groupStandings(out);
+  assert.deepEqual(groups.map((g) => [g.name, g.rows.length]), [["Group A", 3], ["Group B", 4]]);
+  assert.deepEqual(ownGroup(out, "bel").map((r) => r.teamId), ["agb", "bel", "del", "ige"]);
+  // A single-table league is unchanged.
+  const league = [row("x", 1), row("y", 2)];
+  assert.deepEqual(groupStandings(league), [{ rows: league }]);
+  assert.equal(ownGroup(league, "y"), league);
+});

@@ -30,6 +30,10 @@ export const CRESTS: Record<string, string> = {
   "7197515d-ae2b-4b93-9a21-e22c7df68fcd": "/crests/aduralere-fc.png", // Aduralere FC
   "c701bd45-fcc9-43ab-a0d5-0771198b1f95": "/crests/surprise-fc.png", // Surprise FC
   "098e7f6b-0c24-49e1-9237-f17475722191": "/crests/bellatores-sc.png", // Bellatores Sports Club
+  // Logos supplied by the ENS Unity Cup coordinator (crest artwork reads "Igede Rising
+  // Football Club" and "De-Light Football Club · ADK"; team names follow the group list).
+  "044b8cba-33b8-4873-8585-c6bc3b01b3b9": "/crests/igede-fc.png", // Igede FC
+  "4404525d-4669-4b63-8e78-b4adbfae993d": "/crests/de-light-fa.png", // De-Light Football Academy
 };
 
 export const crestFor = (teamId: string | undefined): string | undefined => (teamId ? CRESTS[teamId] : undefined);

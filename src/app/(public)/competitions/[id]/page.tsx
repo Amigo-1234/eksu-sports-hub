@@ -9,6 +9,7 @@ import { getCompetition, getMatches, getNow, getStandings, getTeams, getTopScore
 import { brandFor } from "@/lib/competition-brands";
 import { NextMatchCountdown, ParticipatingTeams } from "@/components/competition/BrandedCompetition";
 import { promotionFor } from "@/lib/competition";
+import { groupStandings } from "@/lib/standings-views";
 import { DateStrip } from "@/components/competition/DateStrip";
 import { hasBracket, KnockoutBracket } from "@/components/competition/KnockoutBracket";
 import { dateKey, formatDayLabel } from "@/lib/format";
@@ -122,7 +123,42 @@ export default async function CompetitionOverview({ params, searchParams }: Page
             <KnockoutBracket matches={all} />
           </section>
         )}
-        {knockout ? (
+        {competition.hasGroups && standings.length > 0 ? (
+          groupStandings(standings).map((g) => {
+            const key = (g.name ?? "table").replace(/\W+/g, "-").toLowerCase();
+            const matches = all
+              .filter((m) => m.round === g.name)
+              .sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
+            const pending = brand?.pendingFixtures?.filter((f) => f.group === g.name) ?? [];
+            return (
+              <section key={key} aria-labelledby={`g-${key}`} className="space-y-3">
+                <SectionHeader id={`g-${key}`} title={g.name ?? "Table"} href={`${base}/table`} linkLabel="Full table" />
+                <StandingsTable rows={g.rows} caption={`${competition.name} ${g.name ?? ""} standings`} compact />
+                {brand?.tableNote && <p className="px-1 text-xs text-ink-faint">{brand.tableNote}</p>}
+                {matches.length > 0 && (
+                  <div>
+                    <h3 className="mb-2 px-1 text-[11px] font-bold tracking-[0.12em] text-ink-muted uppercase">
+                      {g.name} fixtures &amp; results
+                    </h3>
+                    <MatchCardList matches={matches} serverNow={now} showCompetition={false} />
+                  </div>
+                )}
+                {pending.length > 0 && (
+                  <ul className="space-y-1 rounded-card border border-dashed border-line bg-surface px-3 py-2 text-sm">
+                    {pending.map((f) => (
+                      <li key={`${f.home}-${f.away}`} className="flex flex-wrap justify-between gap-x-3">
+                        <span className="font-semibold">
+                          {f.home} v {f.away}
+                        </span>
+                        <span className="text-ink-faint">Date, time and venue to be confirmed</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })
+        ) : knockout ? (
           rounds.map((round) => (
             <section key={round} aria-labelledby={`r-${round}`}>
               <SectionHeader id={`r-${round}`} title={round} />
@@ -151,20 +187,20 @@ export default async function CompetitionOverview({ params, searchParams }: Page
                 <EmptyState compact title="No results yet" />
               )}
             </section>
-            {brand && entered.length > 0 && (
-              <section aria-labelledby="c-teams">
-                <SectionHeader id="c-teams" title="Participating teams" href={`${base}/teams`} />
-                <ParticipatingTeams teams={entered} />
-              </section>
-            )}
           </>
+        )}
+        {brand && entered.length > 0 && (
+          <section aria-labelledby="c-teams">
+            <SectionHeader id="c-teams" title="Participating teams" href={`${base}/teams`} />
+            <ParticipatingTeams teams={entered} />
+          </section>
         )}
         </>)}
       </div>
 
-      {(standings.length > 0 || scorers.length > 0) && (
-        <aside aria-labelledby={standings.length > 0 ? "c-table" : undefined} aria-label={standings.length > 0 ? undefined : "Top scorers"} className="min-w-0 space-y-5">
-          {standings.length > 0 && (
+      {((standings.length > 0 && !competition.hasGroups) || scorers.length > 0) && (
+        <aside aria-labelledby={standings.length > 0 && !competition.hasGroups ? "c-table" : undefined} aria-label={standings.length > 0 && !competition.hasGroups ? undefined : "Top scorers"} className="min-w-0 space-y-5">
+          {standings.length > 0 && !competition.hasGroups && (
             <div>
               <SectionHeader id="c-table" title="Table" href={`${base}/table`} linkLabel="Full table" />
               <StandingsTable

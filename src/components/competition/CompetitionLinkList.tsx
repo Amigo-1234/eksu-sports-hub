@@ -5,7 +5,7 @@ import { brandFor } from "@/lib/competition-brands";
 import type { Competition } from "@/lib/types";
 
 export function competitionMeta(c: Competition): string {
-  const format = brandFor(c.id)?.formatPending ? "Format TBC" : c.format === "league" ? "League" : "Knockout";
+  const format = brandFor(c.id)?.formatPending ? "Format TBC" : c.hasGroups ? "Group stage" : c.format === "league" ? "League" : "Knockout";
   const category = c.category === "women" ? "Women" : c.category === "men" ? "Men" : "Mixed";
   const length = c.halfSeconds ? ` · 2 × ${formatDuration(c.halfSeconds)}` : "";
   return `${format} · ${category} · ${c.season}${length}`;

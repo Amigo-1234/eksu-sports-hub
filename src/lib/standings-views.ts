@@ -58,3 +58,27 @@ export function nextFixtures(upcoming: MatchSummary[]): Record<string, NextFixtu
   }
   return out;
 }
+
+export interface StandingsGroup {
+  /** "Group A"…, or undefined for a single-table competition. */
+  name?: string;
+  rows: StandingRow[];
+}
+
+/** One table per group, in the order the rows arrive (group, then position). Single table: one entry. */
+export function groupStandings(rows: StandingRow[]): StandingsGroup[] {
+  if (!rows.some((r) => r.group)) return rows.length > 0 ? [{ rows }] : [];
+  const out: StandingsGroup[] = [];
+  for (const r of rows) {
+    const last = out[out.length - 1];
+    if (last && last.name === r.group) last.rows.push(r);
+    else out.push({ name: r.group, rows: [r] });
+  }
+  return out;
+}
+
+/** The rows of the team's own group (all rows when the competition has no groups). */
+export function ownGroup(rows: StandingRow[], teamId: string): StandingRow[] {
+  const group = rows.find((r) => r.teamId === teamId)?.group;
+  return group === undefined ? rows : rows.filter((r) => r.group === group);
+}
