@@ -29,12 +29,12 @@ export const ENS_UNITY_CUP_ID = "e2db92fc-1258-4180-83ae-20b5e79ec136";
 export const COMPETITION_BRANDS: Record<string, CompetitionBrand> = {
   [ENS_UNITY_CUP_ID]: {
     alias: "ens-unity-cup-2026",
-    tagline: "Group stage · Fixtures, results and tables · EKSU Pitch",
+    tagline: "Irepodun/Ifelodun, Ekiti State · Group stage · Fixtures, results and tables",
     organiser: "ENS Unity Cup organising committee",
     formatPending: false,
-    seoTitle: "ENS Unity Cup 2026: Group Tables, Fixtures & Results",
+    seoTitle: "ENS Unity Cup 2026, Irepodun/Ifelodun, Ekiti State: Tables & Results",
     seoDescription:
-      "ENS Unity Cup 2026 on EKSU Sports Hub: Group A and Group B tables, fixtures, results, teams and live scores from EKSU Pitch.",
+      "ENS Unity Cup 2026, Irepodun/Ifelodun, Ekiti State: Group A and B tables, fixtures, results, teams and live scores on EKSU Sports Hub.",
     tableNote:
       "Provisional: 3 points for a win, 1 for a draw. Tiebreakers and qualification rules are still to be confirmed by the organisers. Only completed ENS Unity Cup matches count.",
     pendingFixtures: [{ group: "Group B", home: "Igede FC", away: "De-Light Football Academy" }],
