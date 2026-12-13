@@ -147,11 +147,40 @@ const GALTU = "/news/2026-12-08-galacticos-training-underway";
 const SURAR = "/news/2026-12-09-surprise-fc-arrive";
 const GALSP = "/news/2026-12-09-galacticos-surprise-prep";
 
+const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
+
 export const STORIES: Story[] = [
+  {
+    id: "galacticos-warm-up-ahead-of-aduralere-fc",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-13T14:23:00+01:00",
+    headline: "Galacticos warm up ahead of Aduralere FC match",
+    summary:
+      "EKSU Galacticos FC players went through their pre-match warm-up before Sunday's ENS Unity Cup meeting with Aduralere FC.",
+    body: [
+      "EKSU Galacticos FC players were seen warming up on the red-earth pitch ahead of their ENS Unity Cup match against Aduralere FC.",
+      "The squad moved through light runs and stretches as preparations continued before the scheduled 14:00 WAT kick-off.",
+      "See EKSU Galacticos FC v Aduralere FC in the Match centre on EKSU Sports Hub.",
+    ],
+    image: { src: `${GALADWU}/lead.jpg`, alt: "EKSU Galacticos players warming up together on a red-earth pitch", width: 1536, height: 1152 },
+    gallery: [
+      { src: `${GALADWU}/group.jpg`, alt: "Galacticos players gather during the pre-match warm-up", width: 1536, height: 1152 },
+      { src: `${GALADWU}/players.jpg`, alt: "Galacticos players move across the pitch", width: 1536, height: 1152 },
+      { src: `${GALADWU}/close-up.jpg`, alt: "Players prepare on the red-earth pitch before the match", width: 1536, height: 1152 },
+      { src: `${GALADWU}/drills.jpg`, alt: "Galacticos players spread out for warm-up work", width: 1536, height: 1152 },
+      { src: `${GALADWU}/warm-up.jpg`, alt: "Galacticos players continue their warm-up", width: 1536, height: 1152 },
+    ],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "de3b222e-6c22-4979-833b-2d245902684a",
+  },
+
   {
     id: "galacticos-go-through-their-paces-before-surprise-fc",
     published: true,
-    featured: true,
+    featured: false,
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-09T15:59:00+01:00",
@@ -259,7 +288,7 @@ export const STORIES: Story[] = [
   {
     "id": "eksu-galacticos-v-telu-fc-kick-off",
     "published": true,
-    "featured": true,
+    "featured": false,
     "category": "MATCH_REPORT",
     "kind": "report",
     "publishedAt": "2026-12-05T16:03:00+01:00",
