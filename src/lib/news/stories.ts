@@ -151,6 +151,31 @@ const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
 export const STORIES: Story[] = [
   {
+    id: "vc-cup-2026-2027-official-group-stage-draw",
+    published: true,
+    featured: true,
+    category: "UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-13T18:00:00+01:00",
+    headline: "VC Cup 2026/2027: Official Group Stage Draw Revealed as 14 Teams Discover Their Opponents",
+    summary: "The official VC Cup group-stage draw is out, placing fourteen EKSU teams into four groups for the 2026/2027 tournament.",
+    body: [
+      "The official group-stage draw for the Ekiti State University Vice Chancellor Cup 2026/2027 has been released. Fourteen teams will compete across Groups A, B, C and D.",
+      "Group A: Faculty of Arts, Faculty of Engineering, Faculty of Pharmacy and Faculty of Education.",
+      "Group B: Faculty of Social Sciences, Faculty of Basic Medical Sciences, Faculty of Management Sciences and Faculty of Physical Sciences.",
+      "Group C: Faculty of Law, Faculty of Multidisciplinary Studies and Faculty of Life Sciences.",
+      "Group D: Faculty of Clinical Sciences, Faculty of Agriculture and Directorate of Part-Time Studies.",
+      "The tournament brings faculties together in competition for the Vice Chancellor Cup. Fixtures and results will be added as they are officially announced; no match schedule is included in this draw announcement.",
+    ],
+    image: { src: "/news/vc-cup-2026-2027/group-draw-banner.png", alt: "Official EKSU VC Cup 2026/2027 group-stage draw showing all four groups and fourteen teams", width: 1600, height: 900, caption: "The official group-stage draw for the 2026/2027 Vice Chancellor Cup." },
+    gallery: [],
+    imageCredit: "EKSU Sports Hub",
+    matchId: null,
+    competitionId: "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae",
+    seoTitle: "VC Cup 2026/2027 Group Stage Draw: All Four Groups Revealed",
+    seoDescription: "See the official EKSU Vice Chancellor Cup 2026/2027 group-stage draw, with all 14 teams listed across Groups A to D.",
+  },
+  {
     id: "galacticos-warm-up-ahead-of-aduralere-fc",
     published: true,
     featured: true,

@@ -25,8 +25,18 @@ export interface CompetitionBrand {
 }
 
 export const ENS_UNITY_CUP_ID = "e2db92fc-1258-4180-83ae-20b5e79ec136";
+export const VC_CUP_2026_2027_ID = "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae";
 
 export const COMPETITION_BRANDS: Record<string, CompetitionBrand> = {
+  [VC_CUP_2026_2027_ID]: {
+    alias: "vc-cup-2026-2027",
+    tagline: "2026/2027 · Official group-stage draw · 14 teams across four groups",
+    organiser: "Ekiti State University",
+    formatPending: false,
+    seoTitle: "EKSU VC Cup 2026/2027: Group Draw, Tables & Results",
+    seoDescription: "The official EKSU Vice Chancellor Cup 2026/2027 page, with all 14 teams across Groups A to D, group standings, fixtures and results.",
+    theme: { from: "#07182f", via: "#123a64", to: "#07182f", accent: "#e3b54d" },
+  },
   [ENS_UNITY_CUP_ID]: {
     alias: "ens-unity-cup-2026",
     tagline: "Irepodun/Ifelodun, Ekiti State · Group stage · Fixtures, results and tables",

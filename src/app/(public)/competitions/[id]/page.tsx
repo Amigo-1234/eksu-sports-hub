@@ -15,6 +15,7 @@ import { hasBracket, KnockoutBracket } from "@/components/competition/KnockoutBr
 import { dateKey, formatDayLabel } from "@/lib/format";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd, competitionEventLd } from "@/lib/seo";
+import { VcCupGroupDraw } from "@/components/competition/VcCupGroupDraw";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
@@ -109,6 +110,8 @@ export default async function CompetitionOverview({ params, searchParams }: Page
             ))}
           </dl>
         </section>
+
+        {competition.shortName === "VC Cup" && <VcCupGroupDraw teams={teams} />}
 
         {live.length > 0 && (
           <section aria-labelledby="c-live">
