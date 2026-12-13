@@ -151,6 +151,52 @@ const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
 export const STORIES: Story[] = [
   {
+    id: "social-sciences-first-to-join-vc-cup-2026-2027",
+    published: true,
+    featured: true,
+    category: "UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-13T23:40:00+01:00",
+    headline: "Social Sciences Lead the Way as First Faculty to Join EKSU VC Cup 2026/2027",
+    summary: "The Faculty of Social Sciences is the first faculty to officially join the EKSU Vice Chancellor Cup 2026/2027, and will compete in Group B.",
+    body: [
+      "The road to the Ekiti State University Vice Chancellor Cup 2026/2027 is beginning to take shape, with the Faculty of Social Sciences becoming the first faculty to officially join the competition.",
+      "Representatives of the faculty have already stepped into the spotlight as anticipation builds for one of the university’s biggest inter-faculty football competitions.",
+      "Social Sciences have been drawn into Group B, where they will compete alongside the Faculty of Basic Medical Sciences, Faculty of Management Sciences and Faculty of Physical Sciences.",
+      "With the official group-stage draw now announced, attention turns to the football, the rivalries and the battle for the Vice Chancellor Cup crown.",
+      "The question now is simple: can Social Sciences turn their early arrival into a memorable tournament campaign?",
+      "EKSU Sports Hub will provide match fixtures, results, standings and tournament coverage as the competition progresses.",
+    ],
+    image: {
+      src: "/news/vc-cup-2026-2027/social-sciences/team-feature.jpg",
+      alt: "Three Faculty of Social Sciences representatives wearing yellow Luminary Heroes jerseys together at an EKSU sports ground",
+      width: 2268,
+      height: 4032,
+      caption: "Faculty of Social Sciences representatives ahead of the 2026/2027 Vice Chancellor Cup.",
+    },
+    gallery: [
+      {
+        src: "/news/vc-cup-2026-2027/social-sciences/team-gallery-1.jpg",
+        alt: "Social Sciences representatives in yellow football jerseys, with one player looking down",
+        width: 2268,
+        height: 4032,
+        caption: "The Social Sciences representatives together on the EKSU sports ground.",
+      },
+      {
+        src: "/news/vc-cup-2026-2027/social-sciences/team-gallery-2.jpg",
+        alt: "Three Social Sciences representatives posing together in their yellow football jerseys",
+        width: 2268,
+        height: 4032,
+        caption: "The faculty’s representatives prepare for the tournament campaign.",
+      },
+    ],
+    imageCredit: null,
+    matchId: null,
+    competitionId: "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae",
+    seoTitle: "Social Sciences First to Join EKSU VC Cup 2026/2027",
+    seoDescription: "The Faculty of Social Sciences becomes the first faculty to join the EKSU Vice Chancellor Cup 2026/2027 and is drawn in Group B.",
+  },
+  {
     id: "vc-cup-2026-2027-official-group-stage-draw",
     published: true,
     featured: true,

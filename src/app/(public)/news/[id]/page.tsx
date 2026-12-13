@@ -205,6 +205,11 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
               Follow the tournament on the <Link href="/competitions/d3b85d22-d8f9-4dbd-ae86-6f33d18367ae" className="text-brand-fg underline underline-offset-2">official VC Cup competition page</Link> for published fixtures, results and standings.
             </p>
           )}
+          {s.id === "social-sciences-first-to-join-vc-cup-2026-2027" && (
+            <p className="mt-5 rounded-xl border border-amber-300/30 bg-amber-50/70 p-4 text-sm font-semibold text-ink">
+              See the groups and follow the tournament on the <Link href="/competitions/d3b85d22-d8f9-4dbd-ae86-6f33d18367ae" className="text-brand-fg underline underline-offset-2">official VC Cup competition page</Link>.
+            </p>
+          )}
 
           <div className="mt-6 border-t border-line pt-5">
             <FanZone kind="news" id={s.id} />
