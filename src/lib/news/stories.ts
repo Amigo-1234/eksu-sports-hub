@@ -168,7 +168,7 @@ export const STORIES: Story[] = [
       "EKSU Sports Hub will provide match fixtures, results, standings and tournament coverage as the competition progresses.",
     ],
     image: {
-      src: "/news/vc-cup-2026-2027/education/team-cover.jpg",
+      src: "/news/vc-cup-2026-2027/education/cover.jpg",
       alt: "Two Faculty of Education players in orange and white kits, one giving a thumbs up and the other with arms folded",
       width: 1512,
       height: 2016,
@@ -176,14 +176,14 @@ export const STORIES: Story[] = [
     },
     gallery: [
       {
-        src: "/news/vc-cup-2026-2027/education/team-gallery-1.jpg",
+        src: "/news/vc-cup-2026-2027/education/gallery-1.jpg",
         alt: "A Faculty of Education player giving two thumbs up in an orange and white kit",
         width: 1512,
         height: 2016,
         caption: "Ready for the Vice Chancellor Cup.",
       },
       {
-        src: "/news/vc-cup-2026-2027/education/team-gallery-2.jpg",
+        src: "/news/vc-cup-2026-2027/education/gallery-2.jpg",
         alt: "A Faculty of Education player standing with arms folded in an orange and white kit",
         width: 1512,
         height: 2016,
