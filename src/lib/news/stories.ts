@@ -168,10 +168,10 @@ export const STORIES: Story[] = [
       "EKSU Sports Hub will provide match fixtures, results, standings and tournament coverage as the competition progresses.",
     ],
     image: {
-      src: "/news/vc-cup-2026-2027/basic-medical-sciences/team-feature.jpg",
+      src: "/news/vc-cup-2026-2027/basic-medical-sciences/team-cover.jpg",
       alt: "Three Faculty of Basic Medical Sciences players with arms folded, wearing sky-blue and white NUNSA EKSU jerseys at an EKSU sports ground",
-      width: 1125,
-      height: 1500,
+      width: 1512,
+      height: 2016,
       caption: "Faculty of Basic Medical Sciences players ahead of the 2026/2027 Vice Chancellor Cup.",
     },
     gallery: [
