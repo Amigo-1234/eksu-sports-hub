@@ -151,6 +151,45 @@ const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
 export const STORIES: Story[] = [
   {
+    id: "pharmacy-join-vc-cup-2026-2027",
+    published: true,
+    featured: true,
+    category: "UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-14T22:50:00+01:00",
+    headline: "Faculty of Pharmacy Join EKSU VC Cup 2026/2027 as Group A Fills Up",
+    summary: "The Faculty of Pharmacy is in the EKSU Vice Chancellor Cup 2026/2027 and will compete in Group A with Arts, Engineering and Education.",
+    body: [
+      "The Faculty of Pharmacy has joined the Ekiti State University Vice Chancellor Cup 2026/2027, adding another name to the race for the inter-faculty crown.",
+      "Players from the faculty have been pictured in their royal blue kit, cut through with a black, gold and sky-blue sash, as preparations for the tournament step up.",
+      "Pharmacy have been drawn into Group A alongside the Faculty of Arts, Faculty of Engineering and Faculty of Education.",
+      "They are the fourth faculty unveiled on EKSU Sports Hub, after Social Sciences, Basic Medical Sciences and Education, and the second Group A side to show their colours.",
+      "The tournament kicks off on Tuesday 15 December 2026 at the University Field, and Group A now has two of its four contenders in kit.",
+      "EKSU Sports Hub will carry fixtures, results, standings and coverage throughout the competition.",
+    ],
+    image: {
+      src: "/news/vc-cup-2026-2027/pharmacy/team-cover.jpg",
+      alt: "Two Faculty of Pharmacy players standing against a wall in royal blue kits with a black, gold and sky-blue sash",
+      width: 810,
+      height: 752,
+      caption: "Faculty of Pharmacy players ahead of the 2026/2027 Vice Chancellor Cup.",
+    },
+    gallery: [
+      {
+        src: "/news/vc-cup-2026-2027/pharmacy/team-gallery-1.jpg",
+        alt: "Two Faculty of Pharmacy players posing at night in royal blue kits, one with arms crossed over his chest and the other with hands across his face",
+        width: 802,
+        height: 801,
+        caption: "Pharmacy ready for their Group A campaign.",
+      },
+    ],
+    imageCredit: null,
+    matchId: null,
+    competitionId: "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae",
+    seoTitle: "Faculty of Pharmacy Join EKSU VC Cup 2026/2027",
+    seoDescription: "The Faculty of Pharmacy joins the EKSU Vice Chancellor Cup 2026/2027 and is drawn in Group A with Arts, Engineering and Education.",
+  },
+  {
     id: "education-join-vc-cup-2026-2027",
     published: true,
     featured: true,
