@@ -151,6 +151,52 @@ const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
 export const STORIES: Story[] = [
   {
+    id: "education-join-vc-cup-2026-2027",
+    published: true,
+    featured: true,
+    category: "UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-14T13:50:00+01:00",
+    headline: "Faculty of Education Officially Join EKSU VC Cup 2026/2027 as Group A Gets Its First Name",
+    summary: "The Faculty of Education is now officially part of the EKSU Vice Chancellor Cup 2026/2027, and will compete in Group A.",
+    body: [
+      "The Faculty of Education is officially in the Ekiti State University Vice Chancellor Cup 2026/2027, as one more faculty steps forward for one of the university’s biggest inter-faculty football competitions.",
+      "Players from the faculty have already been pictured in their bold orange and white kit as preparations for the tournament get under way.",
+      "Education have been drawn into Group A, where they will compete alongside the Faculty of Arts, Faculty of Engineering and Faculty of Pharmacy.",
+      "They follow Social Sciences and Basic Medical Sciences into the competition, and are the first Group A side to be unveiled on EKSU Sports Hub.",
+      "The question now is simple: can Education set the pace in Group A and push for the Vice Chancellor Cup crown?",
+      "EKSU Sports Hub will provide match fixtures, results, standings and tournament coverage as the competition progresses.",
+    ],
+    image: {
+      src: "/news/vc-cup-2026-2027/education/team-cover.jpg",
+      alt: "Two Faculty of Education players in orange and white kits, one giving a thumbs up and the other with arms folded",
+      width: 1512,
+      height: 2016,
+      caption: "Faculty of Education players ahead of the 2026/2027 Vice Chancellor Cup.",
+    },
+    gallery: [
+      {
+        src: "/news/vc-cup-2026-2027/education/team-gallery-1.jpg",
+        alt: "A Faculty of Education player giving two thumbs up in an orange and white kit",
+        width: 1512,
+        height: 2016,
+        caption: "Ready for the Vice Chancellor Cup.",
+      },
+      {
+        src: "/news/vc-cup-2026-2027/education/team-gallery-2.jpg",
+        alt: "A Faculty of Education player standing with arms folded in an orange and white kit",
+        width: 1512,
+        height: 2016,
+        caption: "The faculty’s players prepare for their Group A campaign.",
+      },
+    ],
+    imageCredit: null,
+    matchId: null,
+    competitionId: "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae",
+    seoTitle: "Faculty of Education Join EKSU VC Cup 2026/2027",
+    seoDescription: "The Faculty of Education joins the EKSU Vice Chancellor Cup 2026/2027 and is drawn in Group A with Arts, Engineering and Pharmacy.",
+  },
+  {
     id: "basic-medical-sciences-join-vc-cup-2026-2027",
     published: true,
     featured: true,
