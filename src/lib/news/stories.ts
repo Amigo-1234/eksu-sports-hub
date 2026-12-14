@@ -157,7 +157,7 @@ export const STORIES: Story[] = [
     category: "UPDATE",
     kind: "report",
     publishedAt: "2026-12-14T13:50:00+01:00",
-    headline: "Faculty of Education Officially Join EKSU VC Cup 2026/2027 as Group A Gets Its First Name",
+    headline: "Faculty of Education Officially Join EKSU VC Cup 2026/2027 as Group A Takes Shape",
     summary: "The Faculty of Education is now officially part of the EKSU Vice Chancellor Cup 2026/2027, and will compete in Group A.",
     body: [
       "The Faculty of Education is officially in the Ekiti State University Vice Chancellor Cup 2026/2027, as one more faculty steps forward for one of the university’s biggest inter-faculty football competitions.",
