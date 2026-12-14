@@ -6,7 +6,7 @@ import { TopScorersCard } from "@/components/standings/TopScorersCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getCompetition, getMatches, getNow, getStandings, getTeams, getTopScorers } from "@/lib/data";
-import { brandFor } from "@/lib/competition-brands";
+import { brandFor, VC_CUP_2026_2027_ID } from "@/lib/competition-brands";
 import { NextMatchCountdown, ParticipatingTeams } from "@/components/competition/BrandedCompetition";
 import { promotionFor } from "@/lib/competition";
 import { groupStandings } from "@/lib/standings-views";
@@ -15,7 +15,8 @@ import { hasBracket, KnockoutBracket } from "@/components/competition/KnockoutBr
 import { dateKey, formatDayLabel } from "@/lib/format";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd, competitionEventLd } from "@/lib/seo";
-import { VcCupGroupDraw } from "@/components/competition/VcCupGroupDraw";
+import { VcCupDraw } from "@/components/competition/vc-cup/VcCupDraw";
+import { VcCupStories } from "@/components/competition/vc-cup/VcCupStories";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
@@ -62,6 +63,10 @@ export default async function CompetitionOverview({ params, searchParams }: Page
   const completed = results.filter((m) => m.status === "FULL_TIME");
   const goals = completed.reduce((n, m) => n + (m.score ? m.score.home + m.score.away : 0), 0);
   const base = `/competitions/${id}`;
+  const isVcCup = id === VC_CUP_2026_2027_ID;
+  // VC Cup: the draw cards already list every team; empty 0-0-0 tables only repeat them.
+  const hideEmptyTables = isVcCup && completed.length === 0;
+  const hasAside = (standings.length > 0 && !competition.hasGroups) || scorers.length > 0;
 
   // Knockout: show every round that exists, latest first.
   const rounds = knockout ? [...new Set(all.map((m) => m.round))].reverse() : [];
@@ -81,7 +86,7 @@ export default async function CompetitionOverview({ params, searchParams }: Page
       ])}
     />
     {brand && <JsonLd data={competitionEventLd(competition, entered, all)} />}
-    <div className="grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className={`grid gap-x-5 gap-y-5 ${hasAside ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
       <div className="min-w-0 space-y-5">
         <DateStrip base={base} days={days} selected={selected} today={dateKey(now)} />
         {selected && (
@@ -94,6 +99,7 @@ export default async function CompetitionOverview({ params, searchParams }: Page
         {brand && upcoming.length > 0 && live.length === 0 && (
           <NextMatchCountdown match={upcoming[0]} brand={brand} serverNow={now} />
         )}
+        {!isVcCup && (
         <section aria-label="About" className="rounded-card border border-line bg-surface p-3 sm:p-4">
           {competition.description && <p className="mb-3 text-sm text-ink-muted">{competition.description}</p>}
           {brand && <p className="mb-3 text-xs text-ink-faint">Organised by the {brand.organiser}. Covered by EKSU Sports Hub.</p>}
@@ -110,8 +116,9 @@ export default async function CompetitionOverview({ params, searchParams }: Page
             ))}
           </dl>
         </section>
+        )}
 
-        {competition.shortName === "VC Cup" && <VcCupGroupDraw teams={teams} />}
+        {isVcCup && <VcCupDraw teams={teams} tableHref={`${base}/table`} />}
 
         {live.length > 0 && (
           <section aria-labelledby="c-live">
@@ -133,10 +140,11 @@ export default async function CompetitionOverview({ params, searchParams }: Page
               .filter((m) => m.round === g.name)
               .sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
             const pending = brand?.pendingFixtures?.filter((f) => f.group === g.name) ?? [];
+            if (hideEmptyTables && matches.length === 0 && pending.length === 0) return null;
             return (
               <section key={key} aria-labelledby={`g-${key}`} className="space-y-3">
                 <SectionHeader id={`g-${key}`} title={g.name ?? "Table"} href={`${base}/table`} linkLabel="Full table" />
-                <StandingsTable rows={g.rows} caption={`${competition.name} ${g.name ?? ""} standings`} compact />
+                {!hideEmptyTables && <StandingsTable rows={g.rows} caption={`${competition.name} ${g.name ?? ""} standings`} compact />}
                 {brand?.tableNote && <p className="px-1 text-xs text-ink-faint">{brand.tableNote}</p>}
                 {matches.length > 0 && (
                   <div>
@@ -192,7 +200,8 @@ export default async function CompetitionOverview({ params, searchParams }: Page
             </section>
           </>
         )}
-        {brand && entered.length > 0 && (
+        {isVcCup && <VcCupStories />}
+        {brand && !isVcCup && entered.length > 0 && (
           <section aria-labelledby="c-teams">
             <SectionHeader id="c-teams" title="Participating teams" href={`${base}/teams`} />
             <ParticipatingTeams teams={entered} />
@@ -201,7 +210,7 @@ export default async function CompetitionOverview({ params, searchParams }: Page
         </>)}
       </div>
 
-      {((standings.length > 0 && !competition.hasGroups) || scorers.length > 0) && (
+      {hasAside && (
         <aside aria-labelledby={standings.length > 0 && !competition.hasGroups ? "c-table" : undefined} aria-label={standings.length > 0 && !competition.hasGroups ? undefined : "Top scorers"} className="min-w-0 space-y-5">
           {standings.length > 0 && !competition.hasGroups && (
             <div>

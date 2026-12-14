@@ -3,8 +3,9 @@ import { CompetitionBadge, competitionMeta } from "@/components/competition/Comp
 import { BackLink } from "@/components/ui/BackLink";
 import { LinkTabs } from "@/components/ui/LinkTabs";
 import { SeasonProgress } from "@/components/competition/SeasonProgress";
-import { getCompetition, getMatches } from "@/lib/data";
-import { brandFor } from "@/lib/competition-brands";
+import { getCompetition, getMatches, getNow } from "@/lib/data";
+import { brandFor, VC_CUP_2026_2027_ID } from "@/lib/competition-brands";
+import { VcCupHero } from "@/components/competition/vc-cup/VcCupHero";
 
 export default async function CompetitionLayout({ children, params }: LayoutProps<"/competitions/[id]">) {
   const { id } = await params;
@@ -29,12 +30,24 @@ export default async function CompetitionLayout({ children, params }: LayoutProp
     ...(competition.regulations ? [{ href: `${base}/rules`, label: "Rules" }] : []),
   ];
 
+  const isVcCup = competition.id === VC_CUP_2026_2027_ID;
+  const finished = all.filter((m) => m.status === "FULL_TIME");
+  const now = isVcCup ? await getNow() : 0;
+
   return (
     <>
       <div className="pt-2 sm:pt-4">
         <BackLink fallbackHref="/competitions" label="Competitions" />
       </div>
-      {brand ? (
+      {isVcCup ? (
+        <VcCupHero
+          subtitle={competition.name}
+          teams={competition.teamIds.length}
+          played={finished.length}
+          goals={finished.reduce((n, m) => n + (m.score ? m.score.home + m.score.away : 0), 0)}
+          now={now}
+        />
+      ) : brand ? (
         <div
           className="relative mb-3 overflow-hidden rounded-card px-4 py-4 text-white shadow-card sm:px-5 sm:py-5"
           style={{
