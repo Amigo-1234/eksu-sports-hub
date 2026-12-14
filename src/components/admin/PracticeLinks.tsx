@@ -16,7 +16,7 @@ function waLink(phone: string | null, message: string) {
 }
 
 function message(firstName: string, link: string) {
-  return `Hi ${firstName}, thanks for applying to be a match operator for EKSU Sports Hub! ⚽
+  return `Hi ${firstName}, thanks for applying to be a match operator for EKSU Sports Hub.
 
 Before we decide, please complete a short practice test (about 12 minutes). You'll officiate a mock match in our real operator console, it's made up and won't appear on the site:
 

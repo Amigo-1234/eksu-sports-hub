@@ -1,3 +1,4 @@
+import { AlertIcon } from "@/components/ui/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -213,13 +214,13 @@ function Person({
           </p>
           {p.status_reason && <p className="text-xs">Reason: {p.status_reason}</p>}
           {app && teamFaculty && p.faculty.id !== teamFaculty && (
-            <p className="rounded-lg border border-warn/40 bg-warn-soft px-2.5 py-1.5 text-xs font-semibold text-warn">⚠ Not in the faculty this team represents</p>
+            <p className="rounded-lg border border-warn/40 bg-warn-soft px-2.5 py-1.5 text-xs font-semibold text-warn"><AlertIcon size={14} className="-mt-0.5 mr-1 inline" />Not in the faculty this team represents</p>
           )}
           {p.duplicates.length > 0 && (
             <ul className="space-y-0.5 rounded-lg border border-warn/40 bg-warn-soft px-2.5 py-1.5 text-xs font-semibold text-warn">
               {p.duplicates.map((d, i) => (
                 <li key={i}>
-                  ⚠ {d.detail}
+                  <AlertIcon size={14} className="-mt-0.5 mr-1 inline" />{d.detail}
                   {d.kind === "OFFICIAL_PLAYER" && d.player_id && (
                     <>
                       {" "}
@@ -337,7 +338,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
           )}
           {r.proposed_team.similar.length > 0 && (
             <p className="mt-3 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
-              ⚠ Similar existing team{r.proposed_team.similar.length > 1 ? "s" : ""}: {r.proposed_team.similar.map((t) => t.name).join(", ")}. Check this is not a
+              <AlertIcon size={14} className="-mt-0.5 mr-1 inline" />Similar existing team{r.proposed_team.similar.length > 1 ? "s" : ""}: {r.proposed_team.similar.map((t) => t.name).join(", ")}. Check this is not a
               duplicate or impersonation; you can link to the existing team when approving.
             </p>
           )}
@@ -346,7 +347,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
       {app && r.faculty_conflicts && r.faculty_conflicts.length > 0 && (
         <div className="mb-4 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm text-warn">
           <p className="font-bold">
-            ⚠ {r.faculty?.name ?? "This faculty"} has {r.faculty_conflicts.length} other application{r.faculty_conflicts.length === 1 ? "" : "s"} for this competition
+            <AlertIcon size={14} className="-mt-0.5 mr-1 inline" />{r.faculty?.name ?? "This faculty"} has {r.faculty_conflicts.length} other application{r.faculty_conflicts.length === 1 ? "" : "s"} for this competition
             {r.max_entries_per_faculty ? ` (limit: ${r.max_entries_per_faculty} approved per faculty)` : " (entries per faculty not confirmed yet)"}:
           </p>
           <ul className="mt-1 space-y-0.5">

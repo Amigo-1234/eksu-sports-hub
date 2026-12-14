@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardIcon, WandIcon } from "@/components/ui/icons";
 import { useState } from "react";
 import { importSquadList } from "@/lib/admin/actions/players";
 import { parseSquadPaste, squadPasteIssues, type PastedPlayer, type SquadPosition } from "@/lib/admin/squad-paste";
@@ -49,7 +50,7 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId
   if (!open) {
     return (
       <button type="button" className={btn.secondary} onClick={() => setOpen(true)}>
-        📋 Paste a team list
+        <ClipboardIcon size={16} className="-mt-0.5 mr-1.5 inline" />Paste a team list
       </button>
     );
   }
@@ -77,7 +78,7 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId
             placeholder={"GK: Emmanuel Johnson 1\nDefenders: Taiwo Adetunji 4, Desmond Ogungbemi (C) 5\n7. Ade Bola MF\nTunde Ojo #9 ST EKSU/21/1234"}
           />
           <button type="button" className={`${btn.primary} mt-3`} disabled={!text.trim()} onClick={tidy}>
-            ✨ Tidy the list
+            <WandIcon size={16} className="-mt-0.5 mr-1.5 inline" />Tidy the list
           </button>
         </>
       ) : (

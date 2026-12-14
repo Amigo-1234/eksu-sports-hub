@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon } from "@/components/ui/icons";
 import { useConnection } from "@/lib/operator/hooks";
 import { backendKind } from "@/lib/operator/hooks";
 import { discardFailed, retryFailed } from "@/lib/operator/transport";
@@ -20,7 +21,7 @@ export function QueueBanner() {
     return (
       <div role="alert" className="mt-3 rounded-xl border-2 border-live bg-live-soft px-3 py-2.5">
         <p className="text-sm font-extrabold text-live">
-          ⚠ {status.failed} action{status.failed === 1 ? "" : "s"} failed to sync. Later actions are waiting.
+          <AlertIcon size={14} className="-mt-0.5 mr-1 inline" />{status.failed} action{status.failed === 1 ? "" : "s"} failed to sync. Later actions are waiting.
         </p>
         {failed?.lastError && <p className="text-xs font-semibold text-ink-muted">{failed.lastError}</p>}
         <div className="mt-2 grid gap-2 min-[360px]:grid-cols-2">

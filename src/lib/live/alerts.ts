@@ -11,10 +11,12 @@ import type { MatchDetail, MatchEvent } from "../types.ts";
 
 export type SoundKind = "goal" | "penalty" | "red" | "sub" | "ht" | "ft";
 
+export type AlertIconKey = "goal" | "penalty" | "miss" | "save" | "red" | "yellow" | "sub" | "injury" | "whistle" | "clock" | "flag" | "undo";
+
 export interface LiveAlert {
   /** Stable identity (event id or status transition) used to never alert twice. */
   key: string;
-  icon: string;
+  icon: AlertIconKey;
   title: string;
   /** "Downfall FC 2–1 School Gate United" */
   scoreLine: string | null;
@@ -44,37 +46,37 @@ function eventAlert(e: MatchEvent, m: MatchDetail): LiveAlert | null {
   const base = { key: `event:${e.id}`, scoreLine: scoreLine(m) };
   switch (e.type) {
     case "GOAL":
-      return { ...base, icon: "⚽", title: "GOAL!", detail: line(player), sound: "goal", priority: 100 };
+      return { ...base, icon: "goal", title: "GOAL!", detail: line(player), sound: "goal", priority: 100 };
     case "PENALTY_GOAL":
-      return { ...base, icon: "⚽", title: "GOAL! Penalty scored", detail: line(player), sound: "goal", priority: 100 };
+      return { ...base, icon: "goal", title: "GOAL! Penalty scored", detail: line(player), sound: "goal", priority: 100 };
     case "OWN_GOAL":
-      return { ...base, icon: "⚽", title: "GOAL! Own goal", detail: line(player ? `${player} (${team.shortName})` : null), sound: "goal", priority: 100 };
+      return { ...base, icon: "goal", title: "GOAL! Own goal", detail: line(player ? `${player} (${team.shortName})` : null), sound: "goal", priority: 100 };
     case "PENALTY_AWARDED":
-      return { ...base, icon: "🥅", title: `Penalty to ${team.shortName}`, detail: minuteOf(e), sound: "penalty", priority: 80 };
+      return { ...base, icon: "penalty", title: `Penalty to ${team.shortName}`, detail: minuteOf(e), sound: "penalty", priority: 80 };
     case "PENALTY_MISS":
-      return { ...base, icon: "❌", title: "Penalty missed", detail: line(player), sound: null, priority: 60 };
+      return { ...base, icon: "miss", title: "Penalty missed", detail: line(player), sound: null, priority: 60 };
     case "PENALTY_SAVED":
-      return { ...base, icon: "🧤", title: "Penalty saved", detail: line(player), sound: null, priority: 60 };
+      return { ...base, icon: "save", title: "Penalty saved", detail: line(player), sound: null, priority: 60 };
     case "RED_CARD":
     case "SECOND_YELLOW":
     case "EXCLUSION":
       return {
         ...base,
-        icon: "🟥",
+        icon: "red",
         title: e.type === "SECOND_YELLOW" ? "Red card (second yellow)" : "Red card",
         detail: line(player ? `${player} (${team.shortName})` : null),
         sound: "red",
         priority: 70,
       };
     case "YELLOW_CARD":
-      return { ...base, icon: "🟨", title: "Yellow card", detail: line(player ? `${player} (${team.shortName})` : null), sound: null, priority: 30 };
+      return { ...base, icon: "yellow", title: "Yellow card", detail: line(player ? `${player} (${team.shortName})` : null), sound: null, priority: 30 };
     case "SUBSTITUTION": {
       const on = e.playerIn ? (e.playerIn.name ?? (e.playerIn.shirtNumber != null ? `No. ${e.playerIn.shirtNumber}` : null)) : null;
       const detail = player && on ? `${player} off, ${on} on — ${minuteOf(e)}` : line(null);
-      return { ...base, icon: "🔄", title: `Substitution · ${team.shortName}`, detail, sound: "sub", priority: 20 };
+      return { ...base, icon: "sub", title: `Substitution · ${team.shortName}`, detail, sound: "sub", priority: 20 };
     }
     case "INJURY":
-      return { ...base, icon: "🚑", title: "Injury — play stopped", detail: line(player ? `${player} (${team.shortName})` : null), sound: null, priority: 25 };
+      return { ...base, icon: "injury", title: "Injury — play stopped", detail: line(player ? `${player} (${team.shortName})` : null), sound: null, priority: 25 };
     default:
       return null;
   }
@@ -85,13 +87,13 @@ function statusAlert(prev: MatchDetail, next: MatchDetail): LiveAlert | null {
   const s = scoreLine(next);
   switch (next.status) {
     case "LIVE_FIRST_HALF":
-      return prev.status === "SCHEDULED" ? { key: "status:KICKOFF", icon: "🟢", title: "Kick-off!", scoreLine: s, detail: null, sound: null, priority: 40 } : null;
+      return prev.status === "SCHEDULED" ? { key: "status:KICKOFF", icon: "whistle", title: "Kick-off!", scoreLine: s, detail: null, sound: null, priority: 40 } : null;
     case "HALF_TIME":
-      return { key: "status:HALF_TIME", icon: "⏱️", title: "Half-time", scoreLine: s, detail: null, sound: "ht", priority: 50 };
+      return { key: "status:HALF_TIME", icon: "clock", title: "Half-time", scoreLine: s, detail: null, sound: "ht", priority: 50 };
     case "LIVE_SECOND_HALF":
-      return prev.status === "HALF_TIME" ? { key: "status:SECOND_HALF", icon: "🟢", title: "Second half under way", scoreLine: s, detail: null, sound: null, priority: 40 } : null;
+      return prev.status === "HALF_TIME" ? { key: "status:SECOND_HALF", icon: "whistle", title: "Second half under way", scoreLine: s, detail: null, sound: null, priority: 40 } : null;
     case "FULL_TIME":
-      return { key: "status:FULL_TIME", icon: "🏁", title: "Full-time", scoreLine: s, detail: null, sound: "ft", priority: 90 };
+      return { key: "status:FULL_TIME", icon: "flag", title: "Full-time", scoreLine: s, detail: null, sound: "ft", priority: 90 };
     default:
       return null;
   }
@@ -112,7 +114,7 @@ export function detectAlerts(prev: MatchDetail, next: MatchDetail): LiveAlert[] 
   if (prev.score && next.score && next.score.home + next.score.away < prev.score.home + prev.score.away) {
     out.push({
       key: `correction:${next.seq ?? 0}`,
-      icon: "↩️",
+      icon: "undo",
       title: "Score corrected",
       scoreLine: scoreLine(next),
       detail: "A goal was removed by the match official.",

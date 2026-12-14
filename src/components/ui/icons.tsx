@@ -336,3 +336,155 @@ export const SearchIcon = (p: IconProps) => (
     <path d="m20 20-3.5-3.5" />
   </svg>
 );
+
+/* ── Line icons that replace emoji across the site ─────────────────────── */
+
+export const FlameIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 3c.5 3.2 4.5 5 4.5 9.5A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.5c0-2 1-3.2 2-4 .2 1.6 1 2.5 2 2.8C11 9 11.3 6 12 3Z" />
+    <path d="M5 21h14" />
+  </svg>
+);
+
+export const LaughIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 9.5h.01M16 9.5h.01" />
+    <path d="M7.5 13.5h9a4.5 4.5 0 0 1-9 0Z" />
+  </svg>
+);
+
+export const ThumbsUpIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Z" />
+    <path d="M7 10l4-7a2.5 2.5 0 0 1 2.5 2.5V9h5.2a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 17.4 21H7" />
+  </svg>
+);
+
+export const WowIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 9h.01M15.5 9h.01" />
+    <ellipse cx="12" cy="15" rx="2" ry="2.5" />
+  </svg>
+);
+
+export const SadIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 9.5h.01M15.5 9.5h.01" />
+    <path d="M8.5 16.5a4.5 4.5 0 0 1 7 0" />
+  </svg>
+);
+
+export const LockIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+export const PauseIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M10 9v6M14 9v6" />
+  </svg>
+);
+
+export const HourglassIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M6 3h12M6 21h12" />
+    <path d="M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
+  </svg>
+);
+
+export const BookIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" />
+    <path d="M4 19a2 2 0 0 1 2-2h13M9 7h6" />
+  </svg>
+);
+
+export const CapIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M2 9.5 12 5l10 4.5-10 4.5L2 9.5Z" />
+    <path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5M22 9.5V15" />
+  </svg>
+);
+
+export const TargetIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+  </svg>
+);
+
+export const CrownIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5L3 8Z" />
+    <path d="M5 21h14" />
+  </svg>
+);
+
+export const TrendUpIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M3 17l6-6 4 4 8-8" />
+    <path d="M15 7h6v6" />
+  </svg>
+);
+
+export const HandshakeIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M2 11l4-4 4 2 3-2 3 1 4 3" />
+    <path d="M6 7v6l5 5a1.5 1.5 0 0 0 2.1-2.1M9 15l3 3M13 13l3 3a1.5 1.5 0 0 0 2.1-2.1L14 10" />
+    <path d="M20 11v-1M2 11v2" />
+  </svg>
+);
+
+export const CompassIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+  </svg>
+);
+
+export const ClipboardIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+  </svg>
+);
+
+export const WandIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="m4 20 11-11M14 4v2M19 9h2M17.5 6.5 19 5M10 4l1 1M19 13l1 1" />
+  </svg>
+);
+
+export const PhoneIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 5a2 2 0 0 1 2-2Z" />
+  </svg>
+);
+
+export const BanIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M5.6 5.6l12.8 12.8" />
+  </svg>
+);
+
+export const ShieldCheckIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" />
+    <path d="m8.5 12 2.5 2.5 4.5-5" />
+  </svg>
+);
+
+export const TimerIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="13" r="8" />
+    <path d="M12 9v4l2.5 2M10 2h4" />
+  </svg>
+);

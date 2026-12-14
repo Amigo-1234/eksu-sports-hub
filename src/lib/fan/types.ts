@@ -21,13 +21,13 @@ export interface FanFeed {
   name: string | null;
   vote: { home: number; draw: number; away: number; mine: "HOME" | "DRAW" | "AWAY" | null } | null;
   comments: FanComment[];
-  /** Emoji reaction totals (live Fan Zone). */
+  /** Reaction totals (live Fan Zone). */
   bursts?: Partial<Record<BurstEmoji, number>>;
 }
 
 export const BURSTS = ["fire", "goal", "laugh", "clap", "shock", "cry"] as const;
 export type BurstEmoji = (typeof BURSTS)[number];
-export const BURST_CHAR: Record<BurstEmoji, string> = { fire: "🔥", goal: "⚽", laugh: "😂", clap: "👏", shock: "😱", cry: "😭" };
+export const BURST_LABEL: Record<BurstEmoji, string> = { fire: "Fire", goal: "Goal", laugh: "Haha", clap: "Clap", shock: "Wow", cry: "Gutted" };
 
 export type FanAction =
   | { action: "like" | "unlike" }

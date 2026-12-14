@@ -1,5 +1,6 @@
 "use client";
 
+import { BallIcon } from "@/components/ui/icons";
 import { useEffect, useState } from "react";
 import type { OpCommand } from "@/lib/operator/machine";
 import type { OpEvent, OpMatchState } from "@/lib/operator/types";
@@ -59,7 +60,7 @@ export function ActionPad({
           onClick={() => onOpen("goal")}
           className="col-span-2 h-20 rounded-2xl bg-win text-2xl font-black tracking-wider text-white uppercase disabled:bg-subtle disabled:text-ink-faint"
         >
-          ⚽︎ Goal
+          <BallIcon size={26} className="-mt-1 mr-2 inline" />Goal
         </button>
         <button
           type="button"

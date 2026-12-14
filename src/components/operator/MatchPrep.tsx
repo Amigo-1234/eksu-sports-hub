@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TeamCrest } from "@/components/team/TeamCrest";
@@ -163,7 +164,7 @@ export function MatchPrep({ seed }: { seed: AssignmentSeed }) {
           )}
           {untilKickoff !== null && untilKickoff > 30 * 60_000 && (
             <p className="mt-3 rounded-xl bg-accent-100 px-3 py-2 text-sm font-semibold">
-              ⚠ Scheduled kick-off is {countdown(untilKickoff)}. Only start when the referee kicks off.
+              <AlertIcon size={14} className="-mt-0.5 mr-1 inline" />Scheduled kick-off is {countdown(untilKickoff)}. Only start when the referee kicks off.
             </p>
           )}
 

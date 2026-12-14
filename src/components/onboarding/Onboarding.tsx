@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import crest from "../../../public/brand/eksu-crest-192.png";
 import { useAlerts, type EnableResult } from "@/components/notifications/AlertsProvider";
 import { platformOf } from "@/lib/notifications/prefs";
-import { BallIcon, BellIcon, CheckIcon, DownloadIcon, PlusSquareIcon, ShareIcon } from "@/components/ui/icons";
+import { BallIcon, BellIcon, CheckIcon, CompassIcon, DownloadIcon, PlusSquareIcon, ShareIcon } from "@/components/ui/icons";
 import {
   OPEN_ONBOARDING_EVENT,
   installPrompt,
@@ -312,7 +312,7 @@ function InstallStep({
 
 function IosGuide({ nonSafari }: { nonSafari: boolean }) {
   const steps: { icon: ReactNode; text: ReactNode }[] = [
-    { icon: <span className="text-base">🧭</span>, text: <>Open this website in <b>Safari</b>{nonSafari ? " (copy the link from this browser)" : ""}</> },
+    { icon: <CompassIcon size={18} />, text: <>Open this website in <b>Safari</b>{nonSafari ? " (copy the link from this browser)" : ""}</> },
     { icon: <ShareIcon size={18} />, text: <>Tap the <b>Share</b> icon</> },
     { icon: <PlusSquareIcon size={18} />, text: <>Choose <b>Add to Home Screen</b></> },
     { icon: <span className="text-sm font-bold">Add</span>, text: <>Tap <b>Add</b> — EKSU Sports Hub opens straight from your Home Screen</> },

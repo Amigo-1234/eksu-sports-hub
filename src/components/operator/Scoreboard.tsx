@@ -1,5 +1,6 @@
 "use client";
 
+import { TimerIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { usePractice } from "./practice-context";
 import { TeamCrest } from "@/components/team/TeamCrest";
@@ -92,7 +93,7 @@ export function Scoreboard({ seed, state, now }: { seed: AssignmentSeed; state: 
 
       {timeUp && (
         <p role="status" className="mt-2 rounded-lg bg-live px-3 py-2 text-center text-sm font-extrabold tracking-wide text-white uppercase">
-          ⏱ Time — {state.phase === "FIRST_HALF" ? "end the half" : "end the match"} on the referee&apos;s whistle · no added time
+          <TimerIcon size={16} className="-mt-0.5 mr-1 inline" />Time — {state.phase === "FIRST_HALF" ? "end the half" : "end the match"} on the referee&apos;s whistle · no added time
         </p>
       )}
       {breakLeft !== null && (

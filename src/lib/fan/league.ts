@@ -177,9 +177,11 @@ export interface FanExtras {
   paused: string[];
   badges: BadgeFacts | null;
 }
+export type BadgeIconKey = "target" | "star" | "ball" | "flame" | "trophy" | "trend" | "crown";
+
 export interface Badge {
   id: string;
-  emoji: string;
+  icon: BadgeIconKey;
   name: string;
   how: string;
   earned: boolean;
@@ -194,21 +196,21 @@ export function badgesFrom(f: BadgeFacts): Badge[] {
   const list: Badge[] = [
     {
       id: "first",
-      emoji: "🎯",
+      icon: "target",
       name: "First Prediction",
       how: "Make your first prediction",
       earned: f.submitted >= 1,
     },
     {
       id: "exact",
-      emoji: "⭐",
+      icon: "star",
       name: "Perfect Score",
       how: "Call an exact score",
       earned: f.exact >= 1,
     },
     {
       id: "hat-trick",
-      emoji: "🎩",
+      icon: "ball",
       name: "Hat-trick",
       how: "Get 3 results right",
       earned: f.correct >= 3,
@@ -216,7 +218,7 @@ export function badgesFrom(f: BadgeFacts): Badge[] {
     },
     {
       id: "on-fire",
-      emoji: "🔥",
+      icon: "flame",
       name: "On Fire",
       how: "Score points on 5 matches in a row",
       earned: f.best_streak >= 5,
@@ -224,21 +226,21 @@ export function badgesFrom(f: BadgeFacts): Badge[] {
     },
     {
       id: "vc-cup",
-      emoji: "🏆",
+      icon: "trophy",
       name: "VC Cup Predictor",
       how: "Predict a VC Cup match",
       earned: f.vc_predictions >= 1,
     },
     {
       id: "top-10",
-      emoji: "📈",
+      icon: "trend",
       name: "Top 10",
       how: "Reach the all-time top 10",
       earned: f.rank_all != null && f.rank_all <= 10 && f.correct >= 1,
     },
     {
       id: "champion",
-      emoji: "👑",
+      icon: "crown",
       name: "Champion",
       how: "Finish #1 in a competition's prediction table",
       earned: f.champion_of.length > 0,

@@ -141,7 +141,7 @@ select tests.login((select op from u));
 select lives_ok($$ select public.record_event(tests.m1(), tests.id('g1'), 'GOAL', tests.home(), 12, 0, tests.player(tests.home(), 9)) $$, 'goal');
 select tests.dispatch();
 select is(tests.got('GOAL'), 'd1,d2,d3,d4,d8', 'goal → one delivery per device (d3 match+team, d4 both teams: no duplicates)');
-select is((tests.outbox('GOAL')).payload ->> 'title', 'GOAL ⚽', 'goal title');
+select is((tests.outbox('GOAL')).payload ->> 'title', 'GOAL', 'goal title');
 select is((tests.outbox('GOAL')).payload ->> 'body', E'DEV Science 1–0 DEV Engineering\n12''', 'score from canonical state; unknown scorer omitted gracefully');
 select is((tests.outbox('GOAL')).payload ->> 'url', '/matches/' || tests.m1(), 'tapping opens the match');
 select ok((tests.outbox('GOAL')).payload::text !~* '(not recorded|null|student|matric)', 'no placeholder text or private data in content');

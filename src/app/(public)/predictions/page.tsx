@@ -1,3 +1,4 @@
+import { BookIcon, CalendarIcon, CapIcon, CheckIcon, HourglassIcon, LockIcon, PauseIcon, StarIcon } from "@/components/ui/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -116,7 +117,7 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
   const inviteUrl = absoluteUrl(vcTheme ? "/predictions?tab=vc" : "/predictions");
   const pausedHere = compId ? paused.has(compId) : false;
 
-  const tabs: { id: LeagueTab; label: string }[] = [...(vc ? [{ id: "vc" as const, label: "🏆 VC Cup" }] : []), { id: "week", label: "This week" }, { id: "all", label: "All time" }, { id: "faculty", label: "🎓 My faculty" }];
+  const tabs: { id: LeagueTab; label: string }[] = [...(vc ? [{ id: "vc" as const, label: "VC Cup" }] : []), { id: "week", label: "This week" }, { id: "all", label: "All time" }, { id: "faculty", label: "My faculty" }];
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -127,14 +128,13 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
         }`}
       >
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400" aria-hidden="true" />
-        <div className="pointer-events-none absolute -top-10 -right-10 size-48 rounded-full bg-accent-400/15 blur-2xl" aria-hidden="true" />
         <p className="text-[12px] font-extrabold tracking-[0.18em] text-accent-400 uppercase">{vcTheme ? VC_CUP.fullName : "EKSU Sports Hub"}</p>
         <h1 className="mt-1 font-display text-3xl leading-none font-extrabold sm:text-4xl">{vcTheme ? "VC Cup Prediction Challenge" : "Prediction League"}</h1>
         <p className="mt-2 max-w-lg text-sm text-white/80">Call the score before kick-off. Climb the table. Bragging rights only.</p>
         <ul className="mt-3 flex flex-wrap gap-1.5 text-[12px] font-bold">
-          <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">⭐ Exact score = 3</li>
-          <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">✓ Right result = 1</li>
-          <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">🔒 Locks at kick-off</li>
+          <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15 inline-flex items-center gap-1.5"><StarIcon size={13} filled /> Exact score = 3</li>
+          <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15 inline-flex items-center gap-1.5"><CheckIcon size={13} /> Right result = 1</li>
+          <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15 inline-flex items-center gap-1.5"><LockIcon size={13} /> Locks at kick-off</li>
         </ul>
         {vcTheme && vcCountdown && (
           <div className="mt-4 rounded-xl bg-black/20 p-3 ring-1 ring-white/10">
@@ -183,7 +183,7 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
                   big
                 />
                 <Stat label="Accuracy" value={acc != null ? `${acc}%` : "—"} sub={`${stats.correct}/${stats.settled} correct`} />
-                <Stat label="Streak" value={stats.streak ? `🔥${stats.streak}` : "0"} />
+                <Stat label="Streak" value={stats.streak ? `${stats.streak} in a row` : "0"} />
                 <Stat label="Predicted" value={stats.submitted} sub={`${stats.exact} exact`} />
                 <Stat label="Upcoming" value={stats.upcoming} />
               </div>
@@ -204,18 +204,18 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
 
           <Section title={vcTheme ? "Predict the VC Cup" : "Predict now"} note={items.length ? `${items.length} open` : undefined}>
             {pausedHere ? (
-              <Empty emoji="⏸️" title="Predictions are paused" text="The organisers have paused predictions for this competition. Your points and picks are safe." />
+              <Empty icon={<PauseIcon size={28} />} title="Predictions are paused" text="The organisers have paused predictions for this competition. Your points and picks are safe." />
             ) : items.length > 0 ? (
               <PredictCards items={items} serverNow={serverNow} signedIn={signedIn} />
             ) : vcTheme ? (
               <Empty
-                emoji="📅"
+                icon={<CalendarIcon size={28} />}
                 title="VC Cup fixtures are on the way"
                 text="Predictions open here as soon as the organisers publish each match. Pick your nickname now so you're ready for the first kick-off."
                 action={<CTA href="/news">Latest news</CTA>}
               />
             ) : (
-              <Empty emoji="⏳" title="No matches are open for predictions" text="The next fixtures appear here as soon as they're scheduled." action={<CTA href="/fixtures">See all fixtures</CTA>} />
+              <Empty icon={<HourglassIcon size={28} />} title="No matches are open for predictions" text="The next fixtures appear here as soon as they're scheduled." action={<CTA href="/fixtures">See all fixtures</CTA>} />
             )}
           </Section>
 
@@ -236,7 +236,7 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
                 )}
               </>
             ) : (
-              <Empty emoji="🎓" title="Faculty Supporters is coming soon" text="Check back shortly." />
+              <Empty icon={<CapIcon size={28} />} title="Faculty Supporters is coming soon" text="Check back shortly." />
             )
           ) : (
             <Section title={tab === "vc" ? "VC Cup table" : tab === "week" ? "This week's table" : "All-time table"} note={`${league.players} ${league.players === 1 ? "player" : "players"}`}>
@@ -268,7 +268,7 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
 
           <details className="group rounded-card border border-line bg-surface p-4">
             <summary className="cursor-pointer list-none font-bold marker:hidden [&::-webkit-details-marker]:hidden">
-              📜 How the league works <span className="font-normal text-ink-faint group-open:hidden">— tap to read</span>
+              <span className="inline-flex items-center gap-2"><BookIcon size={17} className="text-brand-fg" />How the league works</span> <span className="font-normal text-ink-faint group-open:hidden">— tap to read</span>
             </summary>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-muted">
               {PREDICTION_RULES.map((r) => (
@@ -305,12 +305,12 @@ function Stat({ label, value, sub, big }: { label: string; value: ReactNode; sub
   );
 }
 
-function Empty({ emoji, title, text, action }: { emoji: string; title: string; text: string; action?: ReactNode }) {
+function Empty({ icon, title, text, action }: { icon: ReactNode; title: string; text: string; action?: ReactNode }) {
   return (
     <div className="rounded-card border border-dashed border-line-strong bg-surface px-5 py-7 text-center">
-      <p className="text-3xl" aria-hidden="true">
-        {emoji}
-      </p>
+      <span className="mx-auto grid size-12 place-items-center rounded-full bg-subtle text-brand-fg" aria-hidden="true">
+        {icon}
+      </span>
       <p className="mt-2 font-display text-lg font-extrabold">{title}</p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">{text}</p>
       {action && <div className="mt-4">{action}</div>}

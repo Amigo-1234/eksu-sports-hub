@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartIcon } from "@/components/ui/icons";
 import { useState } from "react";
 import { percentages, type FanPoll } from "@/lib/fan/league";
 
@@ -29,7 +30,7 @@ export function PollCard({ poll: initial }: { poll: FanPoll }) {
 
   return (
     <article className="rounded-card border border-line bg-surface p-4 shadow-card">
-      <p className="text-[11px] font-extrabold tracking-wide text-brand-fg uppercase">{poll.status === "OPEN" ? "📊 Fan poll" : "📊 Poll closed"}</p>
+      <p className="text-[11px] font-extrabold tracking-wide text-brand-fg uppercase"><span className="inline-flex items-center gap-1.5"><ChartIcon size={13} />{poll.status === "OPEN" ? "Fan poll" : "Poll closed"}</span></p>
       <h3 className="mt-1 font-display text-lg leading-tight font-extrabold">{poll.question}</h3>
       <ul className="mt-3 space-y-2">
         {poll.options.map((o, i) =>

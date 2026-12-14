@@ -1,5 +1,6 @@
 "use client";
 
+import { LiveAlertIcon } from "./AlertIcon";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { detectAlerts, soundFor, type LiveAlert, type SoundKind } from "@/lib/live/alerts";
 import { SOUND_KINDS, audioReady, playSound, readSoundPrefs, unlockAudio, writeSoundPrefs, type SoundPrefs } from "@/lib/live/sounds";
@@ -116,8 +117,8 @@ export function LiveMatchAlerts() {
             current.sound === "goal" ? "border-win/40 bg-surface ring-2 ring-win/30" : "border-line bg-surface"
           }`}
         >
-          <span className="text-2xl leading-none" aria-hidden="true">
-            {current.icon}
+          <span className="mt-0.5 shrink-0" aria-hidden="true">
+            <LiveAlertIcon kind={current.icon} />
           </span>
           <span className="min-w-0 flex-1">
             <span className={`block font-display leading-tight font-extrabold tracking-wide uppercase ${current.sound === "goal" ? "text-[22px] text-win" : "text-[17px]"}`}>

@@ -170,9 +170,9 @@ const pushData = (obj: unknown) => ({ json: () => obj, text: () => JSON.stringif
 
 test("SW: a push shows the server's notification, tagged, opening the match", async () => {
   const w = loadWorker();
-  await w.fire("push", { data: pushData({ title: "GOAL ⚽", body: "Science 1–0 Engineering\n12'", url: "/matches/abc", tag: "EVT:1", type: "GOAL" }) });
+  await w.fire("push", { data: pushData({ title: "GOAL", body: "Science 1–0 Engineering\n12'", url: "/matches/abc", tag: "EVT:1", type: "GOAL" }) });
   assert.equal(w.shown.length, 1);
-  assert.equal(w.shown[0].title, "GOAL ⚽");
+  assert.equal(w.shown[0].title, "GOAL");
   assert.equal(w.shown[0].options.tag, "EVT:1");
   assert.equal(w.shown[0].options.renotify, true);
   assert.equal(JSON.stringify(w.shown[0].options.data), JSON.stringify({ url: "/matches/abc" }));

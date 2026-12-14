@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { CompetitionBadge } from "@/components/competition/CompetitionLinkList";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { ChevronRightIcon, TrophyIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, HandshakeIcon, TrophyIcon } from "@/components/ui/icons";
 import { groupCompetitions, type CompSummary } from "@/lib/competition-groups";
 import { summarizeCompetitions } from "@/lib/competition-summary";
 import { getCompetitions, getMatches, getNow, getSports } from "@/lib/data";
@@ -55,8 +55,8 @@ export default async function CompetitionsPage() {
         {g.friendlies.length > 0 && (
           <details className="group rounded-card border border-line bg-surface shadow-card">
             <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-lg" aria-hidden="true">
-                🤝
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-brand-fg" aria-hidden="true">
+                <HandshakeIcon size={18} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-[17px] leading-tight font-bold tracking-[0.02em] uppercase">Friendlies & one-off matches</span>
@@ -113,10 +113,9 @@ function Featured({ c, next, now }: { c: CompSummary; next: MatchSummary | null;
   return (
     <section aria-label={c.name} className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#5a1226] via-[#761530] to-[#3d0d1e] text-white shadow-lg">
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400" aria-hidden="true" />
-      <div className="pointer-events-none absolute -top-12 -right-10 size-52 rounded-full bg-accent-400/15 blur-2xl" aria-hidden="true" />
       <Link href={`/competitions/${c.id}`} className="relative block px-5 pt-5 pb-4">
         <span className="flex items-center gap-2 text-[11px] font-extrabold tracking-[0.18em] text-accent-400 uppercase">
-          🏆 {c.live > 0 ? <span className="rounded-full bg-live px-2 py-0.5 tracking-normal text-white">Live now</span> : "Featured"}
+          <TrophyIcon size={14} /> {c.live > 0 ? <span className="rounded-full bg-live px-2 py-0.5 tracking-normal text-white">Live now</span> : "Featured"}
         </span>
         <span className="mt-1.5 block font-display text-[28px] leading-[1.02] font-extrabold uppercase">{c.name}</span>
         <span className="mt-1 block text-sm font-bold text-accent-400">{VC_CUP.name}</span>

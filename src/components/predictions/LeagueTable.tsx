@@ -1,3 +1,4 @@
+import { CrownIcon, FlameIcon, TrophyIcon } from "@/components/ui/icons";
 import { avatarColor, initials, type LeagueBoard, type LeagueRow } from "@/lib/fan/league";
 
 const PODIUM = [
@@ -22,7 +23,7 @@ function Streak({ n }: { n?: number }) {
   if (!n || n < 2) return null;
   return (
     <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-400/20 px-1.5 text-[11px] font-extrabold text-accent-700" title={`${n} correct in a row`}>
-      🔥 {n}
+      <FlameIcon size={12} /> {n}
     </span>
   );
 }
@@ -33,9 +34,9 @@ export function LeagueTable({ data, emptyAction }: { data: LeagueBoard; emptyAct
   if (rows.length === 0) {
     return (
       <div className="rounded-card border border-dashed border-line-strong bg-surface px-5 py-8 text-center">
-        <p className="text-3xl" aria-hidden="true">
-          🏆
-        </p>
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-subtle text-brand-fg" aria-hidden="true">
+          <TrophyIcon size={26} />
+        </span>
         <p className="mt-2 font-display text-xl font-extrabold">The table is waiting for its first points</p>
         <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">Points land here automatically when a match you predicted reaches full time. Get your picks in now and lead from day one.</p>
         {emptyAction && <div className="mt-4">{emptyAction}</div>}
@@ -56,8 +57,8 @@ export function LeagueTable({ data, emptyAction }: { data: LeagueBoard; emptyAct
             return (
               <div key={p.place} className={`${p.order} flex min-w-0 flex-col items-center text-center motion-safe:animate-rise-in`} style={{ animationDelay: `${(3 - p.place) * 90}ms` }}>
                 {p.place === 1 && (
-                  <span className="mb-1 text-xl" aria-hidden="true">
-                    👑
+                  <span className="mb-1 text-accent-700" aria-hidden="true">
+                    <CrownIcon size={20} />
                   </span>
                 )}
                 <Avatar name={r.name} size={p.place === 1 ? 56 : 44} ring={p.ring} />

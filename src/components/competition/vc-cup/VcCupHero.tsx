@@ -13,20 +13,11 @@ export function VcCupHero({ subtitle, teams, played, goals, now }: { subtitle: s
     ["Goals", goals],
   ];
   return (
-    <header className="vc-hero relative mb-3 overflow-hidden rounded-[22px] text-white shadow-[0_18px_40px_-18px_rgba(3,10,30,.8)]">
+    <header className="vc-hero relative mb-3 overflow-hidden rounded-[22px] text-white shadow-card">
       <style>{`
-        .vc-hero { background:
-          radial-gradient(90% 60% at 50% -10%, rgba(64,124,214,.55), transparent 70%),
-          radial-gradient(70% 45% at 50% 112%, rgba(233,185,73,.42), transparent 70%),
-          linear-gradient(180deg, #0d2347 0%, #081429 55%, #04070f 100%); }
-        .vc-hero .beam { position:absolute; top:-30%; width:34%; height:160%; background: linear-gradient(90deg, transparent, rgba(255,236,190,.16), transparent); filter: blur(6px); transform: rotate(18deg); animation: vc-sweep 9s ease-in-out infinite; }
-        .vc-hero .beam.b2 { animation-delay: -4.5s; transform: rotate(-16deg); }
-        @keyframes vc-sweep { 0%,100% { left:-40%; } 50% { left:105%; } }
+        .vc-hero { background: linear-gradient(180deg, #0f2547 0%, #0a1a33 60%, #07101f 100%); border-top: 3px solid #d8a93e; }
         .vc-hero .gold { background: linear-gradient(180deg,#fff3c9 0%,#f1c55a 45%,#b8801d 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
-        @media (prefers-reduced-motion: reduce) { .vc-hero .beam { animation:none; left:30%; } }
       `}</style>
-      <div aria-hidden="true" className="beam" />
-      <div aria-hidden="true" className="beam b2" />
       {/* pitch markings */}
       <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full opacity-[.13]" viewBox="0 0 400 120" preserveAspectRatio="none">
         <path d="M0 120 L60 20 H340 L400 120" fill="none" stroke="#fff" strokeWidth="1.2" />
@@ -35,11 +26,11 @@ export function VcCupHero({ subtitle, teams, played, goals, now }: { subtitle: s
       </svg>
 
       <div className="relative px-5 pt-7 pb-5 text-center sm:px-8 sm:pt-9">
-        <Crown className="mx-auto h-9 w-auto drop-shadow-[0_4px_14px_rgba(233,185,73,.55)] sm:h-11" />
+        <Crown className="mx-auto h-9 w-auto sm:h-11" />
         <p className="mt-3 text-[11px] font-bold tracking-[0.32em] text-[#f1c55a] uppercase sm:text-xs">Ekiti State University</p>
         <h1 className="mt-2 font-display leading-[.9] font-extrabold uppercase">
           <span className="block text-[34px] tracking-[0.02em] sm:text-[52px]">Vice Chancellor</span>
-          <span className="gold block text-[68px] tracking-[0.03em] drop-shadow-[0_6px_18px_rgba(0,0,0,.45)] sm:text-[104px]">Cup</span>
+          <span className="gold block text-[68px] tracking-[0.03em] sm:text-[104px]">Cup</span>
         </h1>
         <div className="mx-auto mt-1 flex max-w-xs items-center gap-3 sm:max-w-sm">
           <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#f1c55a]/80" />
