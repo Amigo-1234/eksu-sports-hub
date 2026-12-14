@@ -151,6 +151,52 @@ const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
 export const STORIES: Story[] = [
   {
+    id: "basic-medical-sciences-join-vc-cup-2026-2027",
+    published: true,
+    featured: true,
+    category: "UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-14T12:45:00+01:00",
+    headline: "Basic Medical Sciences Officially Join EKSU VC Cup 2026/2027 as Group B Takes Shape",
+    summary: "The Faculty of Basic Medical Sciences is now officially part of the EKSU Vice Chancellor Cup 2026/2027, and will compete in Group B.",
+    body: [
+      "The Faculty of Basic Medical Sciences is officially in the Ekiti State University Vice Chancellor Cup 2026/2027, adding another faculty to the line-up for one of the university’s biggest inter-faculty football competitions.",
+      "Players from the faculty have already been pictured on the EKSU sports ground in their sky-blue and white kit as preparations for the tournament get under way.",
+      "Basic Medical Sciences have been drawn into Group B, where they will compete alongside the Faculty of Social Sciences, Faculty of Management Sciences and Faculty of Physical Sciences.",
+      "They join Social Sciences, the first faculty to confirm their place in the competition, in a group that is now starting to take shape.",
+      "The question now is simple: can Basic Medical Sciences make their mark in Group B and push for the Vice Chancellor Cup crown?",
+      "EKSU Sports Hub will provide match fixtures, results, standings and tournament coverage as the competition progresses.",
+    ],
+    image: {
+      src: "/news/vc-cup-2026-2027/basic-medical-sciences/team-feature.jpg",
+      alt: "Three Faculty of Basic Medical Sciences players with arms folded, wearing sky-blue and white NUNSA EKSU jerseys at an EKSU sports ground",
+      width: 1125,
+      height: 1500,
+      caption: "Faculty of Basic Medical Sciences players ahead of the 2026/2027 Vice Chancellor Cup.",
+    },
+    gallery: [
+      {
+        src: "/news/vc-cup-2026-2027/basic-medical-sciences/team-gallery-1.jpg",
+        alt: "A Basic Medical Sciences player in a sky-blue and white NUNSA EKSU jersey saluting on the EKSU sports ground",
+        width: 1125,
+        height: 1999,
+        caption: "Ready for the Vice Chancellor Cup.",
+      },
+      {
+        src: "/news/vc-cup-2026-2027/basic-medical-sciences/team-gallery-2.jpg",
+        alt: "A Basic Medical Sciences player giving two thumbs up in a sky-blue and white NUNSA EKSU jersey",
+        width: 1125,
+        height: 1999,
+        caption: "The faculty’s players prepare for their Group B campaign.",
+      },
+    ],
+    imageCredit: null,
+    matchId: null,
+    competitionId: "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae",
+    seoTitle: "Basic Medical Sciences Join EKSU VC Cup 2026/2027",
+    seoDescription: "The Faculty of Basic Medical Sciences joins the EKSU Vice Chancellor Cup 2026/2027 and is drawn in Group B with Social Sciences, Management Sciences and Physical Sciences.",
+  },
+  {
     id: "social-sciences-first-to-join-vc-cup-2026-2027",
     published: true,
     featured: true,
