@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon } from "@/components/ui/icons";
 import { createContext, useContext } from "react";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import type { PlayerStatus } from "@/lib/operator/engine";
@@ -229,7 +230,7 @@ export function ErrorNote({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <p role="alert" className="mb-3 rounded-lg border-2 border-live bg-live-soft px-3 py-2 text-sm font-bold text-live">
-      ⚠ {message}
+      <AlertIcon size={14} className="-mt-0.5 mr-1 inline" />{message}
     </p>
   );
 }

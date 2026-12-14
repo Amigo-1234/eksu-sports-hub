@@ -230,7 +230,7 @@ select is((select count(*)::int from public.notification_outbox where match_id =
 select ialike((select private.notification_content(tests.mz(), 'RED_CARD', e.id, 't') ->> 'body' from public.match_events e
   where e.match_id = tests.mz() and e.type = 'RED_CARD'), '%60-second suspension%', 'red-card alert says 60-second suspension');
 select is((select private.notification_content(tests.mz(), 'RED_CARD', e.id, 't') ->> 'title' from public.match_events e
-  where e.match_id = tests.mz() and e.type = 'EXCLUSION'), 'SENT OFF 🟥', 'exclusion alert');
+  where e.match_id = tests.mz() and e.type = 'EXCLUSION'), 'SENT OFF', 'exclusion alert');
 
 -- ── Public read model ───────────────────────────────────────────────────────
 select is((select (p ->> 'entries')::int from jsonb_array_elements(private.public_lineups(tests.mz())) t, jsonb_array_elements(t -> 'players') p

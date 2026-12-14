@@ -1,3 +1,4 @@
+import { StarIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { pointsLabel, type BoardHistory } from "@/lib/fan/league";
@@ -43,7 +44,7 @@ export function PredictionHistory({ items }: { items: { h: BoardHistory; m: Matc
                 </span>
               </span>
               <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap ${TONE[label.tone]}`}>
-                {label.tone === "exact" && "⭐ "}
+                {label.tone === "exact" && <StarIcon size={12} filled className="-mt-0.5 mr-1 inline" />}
                 {label.text}
               </span>
             </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { StarIcon } from "@/components/ui/icons";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 export interface ExactHit {
@@ -79,8 +80,8 @@ export function ExactCelebration({ hits }: { hits: ExactHit[] }) {
         ))}
       </div>
       <div className="relative flex items-start gap-3">
-        <span className="text-3xl motion-safe:animate-saved" aria-hidden="true">
-          ⭐
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-700 text-white motion-safe:animate-saved" aria-hidden="true">
+          <StarIcon size={20} filled />
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-xl font-extrabold">

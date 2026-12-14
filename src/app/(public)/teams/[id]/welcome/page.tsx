@@ -57,11 +57,7 @@ export default async function TeamWelcomePage({ params }: PageProps<"/teams/[id]
         </div>
 
         <div className="relative mx-auto mt-6 grid size-44 place-items-center">
-          <span
-            className="absolute inset-0 rounded-full motion-safe:animate-[wl-glow_2.4s_ease-in-out_infinite]"
-            style={{ background: `radial-gradient(circle, ${team.colors.primary}33 0%, transparent 70%)` }}
-            aria-hidden="true"
-          />
+          <span className="absolute inset-0 rounded-full border border-line bg-surface shadow-card" aria-hidden="true" />
           <span className="relative motion-safe:animate-[wl-pop_.8s_cubic-bezier(.2,.9,.3,1.3)_.15s_both]">
             <TeamCrest team={team} size="hero" />
           </span>

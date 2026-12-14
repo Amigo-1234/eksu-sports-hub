@@ -7,6 +7,7 @@ import { listRegistrations, listRegistrationWindows, type RegistrationFilters } 
 import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { VC_CUP_2026_2027_ID } from "@/lib/competition-brands";
 import { publicRegistrationEnabled } from "@/lib/registration/flag";
 import { REGISTRATION_STATUSES, STATUS_LABEL, type RegistrationStatus, type RegistrationType } from "@/lib/registration/rules";
 
@@ -227,7 +228,8 @@ export default async function RegistrationsPage({ searchParams }: PageProps<"/ad
                     <RegistrationBadge status={r.status} />
                     {r.flags > 0 && <Badge tone="warn">{r.flags} possible duplicate{r.flags > 1 ? "s" : ""}</Badge>}
                     {r.source === "ADMIN" && <Badge tone="neutral">Admin-entered</Badge>}
-                    {r.missing_documents > 0 && r.status !== "ACCEPTED_FOR_SCREENING" && r.status !== "REJECTED" && <Badge tone="muted">Documents missing</Badge>}
+                    {/* VC Cup team applications never ask for documents, so the badge would always show there. */}
+                    {r.missing_documents > 0 && r.competition.id !== VC_CUP_2026_2027_ID && r.status !== "ACCEPTED_FOR_SCREENING" && r.status !== "REJECTED" && <Badge tone="muted">Documents missing</Badge>}
                   </p>
                   <p className="mt-1 text-xs text-ink-muted">
                     {r.competition.short_name} · {r.season}

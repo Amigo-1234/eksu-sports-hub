@@ -5,7 +5,7 @@ import { useState } from "react";
 /** Copy / WhatsApp share for a team's public welcome link (admin team page). */
 export function ShareWelcomeLink({ url, teamName }: { url: string; teamName: string }) {
   const [copied, setCopied] = useState(false);
-  const message = `Congratulations ${teamName}! 🎉 Your team is now on EKSU Sports Hub. Open your welcome page: ${url}`;
+  const message = `Congratulations, ${teamName}. Your team is now on EKSU Sports Hub. Open your welcome page: ${url}`;
 
   const copy = async () => {
     try {

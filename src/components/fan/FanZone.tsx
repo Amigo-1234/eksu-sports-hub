@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { CommentIcon, FlagIcon, HeartIcon, ReplyIcon, SendIcon, TrashIcon } from "@/components/ui/icons";
-import { BURST_CHAR, BURSTS, type BurstEmoji, type FanAction, type FanComment, type FanFeed, type FanTargetKind } from "@/lib/fan/types";
+import { BurstIcon } from "./BurstIcon";
+import { BURST_LABEL, BURSTS, type BurstEmoji, type FanAction, type FanComment, type FanFeed, type FanTargetKind } from "@/lib/fan/types";
 import { subscribeFan, type ChannelState } from "@/lib/realtime/client";
 import type { Team } from "@/lib/types";
 import { FanGames } from "./FanGames";
@@ -64,15 +65,15 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
   const [now, setNow] = useState(0);
   const [channel, setChannel] = useState<ChannelState>("connecting");
   const [gamesTick, setGamesTick] = useState(0);
-  const [floaters, setFloaters] = useState<{ key: number; char: string; x: number }[]>([]);
+  const [floaters, setFloaters] = useState<{ key: number; kind: BurstEmoji; x: number }[]>([]);
   const ownEcho = useRef<Record<string, number>>({});
   const floatKey = useRef(0);
 
   const float = useCallback((emoji: string) => {
-    const char = BURST_CHAR[emoji as BurstEmoji];
-    if (!char) return;
+    if (!(BURSTS as readonly string[]).includes(emoji)) return;
+    const kind = emoji as BurstEmoji;
     const key = ++floatKey.current;
-    setFloaters((f) => [...f.slice(-24), { key, char, x: Math.round(Math.random() * 60) }]);
+    setFloaters((f) => [...f.slice(-24), { key, kind, x: Math.round(Math.random() * 60) }]);
     setTimeout(() => setFloaters((f) => f.filter((x) => x.key !== key)), 2400);
   }, []);
 
@@ -220,10 +221,11 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
               key={e}
               type="button"
               onClick={() => burst(e)}
-              aria-label={`React ${e}`}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-lg leading-none transition-transform select-none active:scale-90 hover:bg-subtle"
+              aria-label={`React: ${BURST_LABEL[e]}`}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] leading-none font-semibold transition-transform select-none active:scale-95 hover:bg-subtle"
             >
-              <span aria-hidden="true">{BURST_CHAR[e]}</span>
+              <BurstIcon kind={e} />
+              <span>{BURST_LABEL[e]}</span>
               {(feed.bursts?.[e] ?? 0) > 0 && <span className="text-xs font-bold text-ink-muted tabular-nums">{compact(feed.bursts?.[e] ?? 0)}</span>}
             </button>
           ))}
@@ -301,8 +303,8 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
       {!feed && <div className="h-28 animate-pulse rounded-card bg-subtle" aria-hidden="true" />}
       <div aria-hidden="true" className="pointer-events-none fixed right-3 bottom-[calc(var(--bottom-nav-h)+1.5rem)] z-50 h-72 w-24 lg:bottom-8">
         {floaters.map((f) => (
-          <span key={f.key} className="animate-float-up absolute bottom-0 text-4xl" style={{ left: f.x }}>
-            {f.char}
+          <span key={f.key} className="animate-float-up absolute bottom-0 grid size-10 place-items-center rounded-full border border-line bg-surface shadow-sm" style={{ left: f.x }}>
+            <BurstIcon kind={f.kind} size={20} />
           </span>
         ))}
       </div>

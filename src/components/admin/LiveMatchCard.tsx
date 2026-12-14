@@ -1,3 +1,4 @@
+import { AlertIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import type { LiveMatch } from "@/lib/admin/types";
 import type { AudienceSummary } from "@/lib/audience/types";
@@ -67,7 +68,7 @@ export function LiveMatchCard({ m, now, audience }: { m: LiveMatch; now: number;
         <dt className="text-ink-muted">Last activity</dt>
         <dd className={`truncate text-right font-semibold ${stale ? "text-warn" : ""}`}>
           {ago(m.last_activity_at, now)}
-          {stale ? " ⚠" : ""}
+          {stale && <AlertIcon size={13} className="-mt-0.5 ml-1 inline" />}
         </dd>
         <dt className="text-ink-muted">Kick-off</dt>
         <dd className="text-right font-semibold">{formatTime(m.scheduled_at)} WAT</dd>

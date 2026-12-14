@@ -1,3 +1,4 @@
+import { TrophyIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { LiveDot } from "@/components/match/MatchStatusLabel";
@@ -80,7 +81,7 @@ export function FeaturedMatchBanner({
             href={`${matchHref(match.id)}?tab=fans`}
             className="mt-3 block rounded-lg bg-black/25 px-3 py-2 text-center text-sm font-bold ring-1 ring-accent-400/50 hover:bg-black/35"
           >
-            🏆 Predict the exact score &amp; win a prize · <span className="text-accent-400">sponsored by {predictionPrizeFor(match.id)!.sponsor}</span>
+            <TrophyIcon size={15} className="-mt-0.5 mr-1.5 inline" />Predict the exact score &amp; win a prize · <span className="text-accent-400">sponsored by {predictionPrizeFor(match.id)!.sponsor}</span>
           </Link>
         )}
 

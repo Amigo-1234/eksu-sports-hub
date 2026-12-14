@@ -1,3 +1,4 @@
+import { CapIcon } from "@/components/ui/icons";
 import type { FacultyRow } from "@/lib/fan/league";
 
 const MEDAL = ["bg-accent-400 text-ink", "bg-[#c0c4cc] text-ink", "bg-[#d39a6a] text-ink"];
@@ -7,9 +8,9 @@ export function FacultyTable({ rows, mine }: { rows: FacultyRow[]; mine: string 
   if (rows.length === 0) {
     return (
       <div className="rounded-card border border-dashed border-line-strong bg-surface px-5 py-7 text-center">
-        <p className="text-3xl" aria-hidden="true">
-          🎓
-        </p>
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-subtle text-brand-fg" aria-hidden="true">
+          <CapIcon size={26} />
+        </span>
         <p className="mt-2 font-display text-lg font-extrabold">No faculty has fans yet</p>
         <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">Be the first to fly your faculty&apos;s flag. Pick it above and your predictions start counting for it.</p>
       </div>

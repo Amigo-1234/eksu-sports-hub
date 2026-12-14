@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, CheckIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { computeScore } from "@/lib/operator/engine";
@@ -61,7 +62,7 @@ function AssignmentCard({ row }: { row: Row }) {
           </span>
           {row.state.phase === "SCHEDULED" && (
             <span className={`text-xs font-bold ${row.prepDone ? "text-win" : "text-warn"}`}>
-              {row.prepDone ? "✓ Prep complete" : "⚠ Prep not done"}
+              {row.prepDone ? <><CheckIcon size={13} className="-mt-0.5 mr-1 inline" />Prep complete</> : <><AlertIcon size={13} className="-mt-0.5 mr-1 inline" />Prep not done</>}
             </span>
           )}
         </div>

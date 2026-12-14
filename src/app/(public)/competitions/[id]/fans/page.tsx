@@ -1,3 +1,4 @@
+import { CapIcon, TargetIcon } from "@/components/ui/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -71,12 +72,14 @@ export default async function CompetitionFans({ params }: PageProps<"/competitio
           </div>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={predictHref} className="inline-flex h-10 items-center rounded-lg bg-accent-400 px-4 text-sm font-extrabold text-ink hover:bg-accent-300">
-            🎯 Predict the scores
+          <Link href={predictHref} className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-sm font-extrabold text-brand-700 hover:bg-white/90">
+            <TargetIcon size={16} />
+            Predict the scores
           </Link>
           {vc && (
-            <Link href="/predictions?tab=faculty" className="inline-flex h-10 items-center rounded-lg bg-white/10 px-4 text-sm font-extrabold ring-1 ring-white/20 hover:bg-white/15">
-              🎓 Back your faculty
+            <Link href="/predictions?tab=faculty" className="inline-flex h-10 items-center rounded-lg bg-white/10 px-4 text-sm font-extrabold ring-1 ring-white/20 hover:bg-white/15 gap-2">
+              <CapIcon size={16} />
+              Back your faculty
             </Link>
           )}
         </div>

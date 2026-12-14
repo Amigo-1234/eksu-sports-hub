@@ -1,3 +1,4 @@
+import { TrophyIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import type { TeamRecord } from "@/lib/team-profile";
 import type { Competition, Team } from "@/lib/types";
@@ -78,7 +79,7 @@ export function TeamRecordCard({
         <ul className="mt-3 space-y-1.5" aria-label="Honours">
           {record.honours.map((h) => (
             <li key={h.matchId} className="flex items-center gap-2 text-sm font-semibold">
-              <span aria-hidden="true">🏆</span>
+              <TrophyIcon size={16} className="shrink-0 text-accent-700" />
               <Link href={`/matches/${h.matchId}`} className="hover:text-brand-fg">
                 Winners, {h.competitionName}
               </Link>
