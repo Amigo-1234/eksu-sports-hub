@@ -153,7 +153,43 @@ const GALSTD = "/news/2026-12-15-galacticos-watch-from-stands";
 
 const GALTRN = "/news/2026-12-15-galacticos-training-na-royal";
 
+const GALTALK = "/news/2026-12-15-galacticos-team-talk-na-royal";
+
 export const STORIES: Story[] = [
+  {
+    id: "galacticos-team-talk-before-na-royal-fc-kick-off",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-15T16:15:00+01:00",
+    headline: "Final words: Galacticos get their team talk before Na Royal FC kick-off",
+    summary:
+      "EKSU Galacticos FC gathered on the pitch for a last team talk from the coaching staff before kick-off against Na Royal FC in the NLO Cup.",
+    body: [
+      "EKSU Galacticos FC gathered on the pitch for a final team talk before kick-off against Na Royal FC in the NLO Cup.",
+      "In their white and navy match kit, the starting XI and goalkeeper huddled around the coaching staff on the touchline for last instructions.",
+      "The players listened closely and talked among themselves before taking their positions for the start of the match.",
+      "Follow Na Royal FC v EKSU Galacticos FC live in the match centre on EKSU Sports Hub, with the line-ups and minute-by-minute updates.",
+    ],
+    image: {
+      src: `${GALTALK}/cover.jpg`,
+      alt: "EKSU Galacticos FC players in white and navy kit gathered around a coach on the touchline before kick-off",
+      width: 1600,
+      height: 1200,
+      caption: "Last instructions for Galacticos before kick-off against Na Royal FC.",
+    },
+    gallery: [
+      { src: `${GALTALK}/talk-2.jpg`, alt: "Galacticos players and their goalkeeper in green listen to the team talk", width: 1600, height: 1200 },
+      { src: `${GALTALK}/talk-3.jpg`, alt: "The coach speaks to the Galacticos starting XI as they stand in a group on the pitch", width: 1600, height: 1200 },
+      { src: `${GALTALK}/players.jpg`, alt: "Four Galacticos players in white and navy kit lined up on the pitch", width: 1200, height: 1600 },
+      { src: `${GALTALK}/focus.jpg`, alt: "Galacticos players, including numbers 80, 19 and 18, talking before kick-off", width: 1200, height: 1600 },
+    ],
+    imageCredit: null,
+    matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
+    seoTitle: "Galacticos team talk before Na Royal FC kick-off (NLO Cup)",
+    seoDescription: "EKSU Galacticos FC gather for a final team talk before kick-off against Na Royal FC in the NLO Cup, Tuesday 15 December 2026.",
+  },
   {
     id: "galacticos-put-through-their-paces-before-na-royal-fc",
     published: true,
