@@ -155,7 +155,44 @@ const GALTRN = "/news/2026-12-15-galacticos-training-na-royal";
 
 const GALTALK = "/news/2026-12-15-galacticos-team-talk-na-royal";
 
+const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
+
 export const STORIES: Story[] = [
+  {
+    id: "half-time-na-royal-fc-1-0-eksu-galacticos-fc",
+    published: true,
+    featured: true,
+    category: "MATCH_REPORT",
+    kind: "report",
+    publishedAt: "2026-12-15T17:05:00+01:00",
+    headline: "Half-time: Na Royal FC 1–0 EKSU Galacticos FC",
+    summary:
+      "Na Royal FC lead EKSU Galacticos FC 1–0 at the break in the NLO Cup after a goal in first-half stoppage time.",
+    body: [
+      "Na Royal FC go into half-time 1–0 up against EKSU Galacticos FC in the NLO Cup, after scoring in the second minute of first-half stoppage time (45+2').",
+      "It was a tight opening 45 minutes between the sides, with Galacticos in white and navy and Na Royal in blue.",
+      "Galacticos' Johnson Emmanuel was shown a yellow card in the 33rd minute.",
+      "Galacticos came into the game on a four-match winning run and have the second half to respond.",
+      "Follow the second half live in the match centre on EKSU Sports Hub.",
+    ],
+    image: {
+      src: `${NRHT}/cover.jpg`,
+      alt: "A Galacticos player in white, number 2, and Na Royal FC players in blue contest the ball during the first half",
+      width: 1200,
+      height: 1600,
+      caption: "First-half action between Na Royal FC and EKSU Galacticos FC.",
+    },
+    gallery: [
+      { src: `${NRHT}/referee.jpg`, alt: "The referee in red speaks to the Galacticos captain as players from both sides look on", width: 1200, height: 1600 },
+      { src: `${NRHT}/duel.jpg`, alt: "Galacticos number 80 and a Na Royal FC player walk side by side during the match", width: 1200, height: 1600 },
+      { src: `${NRHT}/huddles.jpg`, alt: "Na Royal FC in blue and Galacticos in white gather in separate team huddles on the pitch", width: 1200, height: 1600 },
+      { src: `${NRHT}/huddles-2.jpg`, alt: "Both teams in their huddles before play, Na Royal on the left and Galacticos on the right", width: 1200, height: 1600 },
+    ],
+    imageCredit: null,
+    matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
+    seoTitle: "Half-time: Na Royal FC 1–0 EKSU Galacticos FC (NLO Cup)",
+    seoDescription: "Na Royal FC lead EKSU Galacticos FC 1–0 at half-time in the NLO Cup on Tuesday 15 December 2026, with a goal in first-half stoppage time.",
+  },
   {
     id: "galacticos-team-talk-before-na-royal-fc-kick-off",
     published: true,
