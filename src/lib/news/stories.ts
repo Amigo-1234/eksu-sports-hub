@@ -159,6 +159,40 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "multidisciplinary-studies-join-vc-cup-2026-2027",
+    published: true,
+    featured: true,
+    category: "UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-15T20:40:00+01:00",
+    headline: "Faculty of Multidisciplinary Studies Join EKSU VC Cup 2026/2027",
+    summary:
+      "The Faculty of Multidisciplinary Studies is in the EKSU Vice Chancellor Cup 2026/2027 and will compete in Group C with Law and Life Sciences.",
+    body: [
+      "The Faculty of Multidisciplinary Studies has joined the Ekiti State University Vice Chancellor Cup 2026/2027, adding another name to the race for the inter-faculty crown.",
+      "The faculty unveiled its colours with a grey and white shirt carrying the FAMSSA name across the chest.",
+      "Multidisciplinary Studies have been drawn into Group C alongside the Faculty of Law and the Faculty of Life Sciences.",
+      "They are the sixth faculty unveiled on EKSU Sports Hub, after Social Sciences, Basic Medical Sciences, Education, Pharmacy and Management Sciences, and the first from Group C.",
+      "EKSU Sports Hub will carry fixtures, results, standings and coverage throughout the competition.",
+    ],
+    image: {
+      src: "/news/vc-cup-2026-2027/multidisciplinary-studies/team-cover.jpg",
+      alt: "A Faculty of Multidisciplinary Studies player in a grey and white FAMSSA shirt standing on a path beside a field",
+      width: 1200,
+      height: 1600,
+      caption: "Faculty of Multidisciplinary Studies colours for the 2026/2027 Vice Chancellor Cup.",
+    },
+    gallery: [
+      { src: "/news/vc-cup-2026-2027/multidisciplinary-studies/team-gallery-1.jpg", alt: "The grey and white FAMSSA shirt of the Faculty of Multidisciplinary Studies", width: 1200, height: 1600 },
+      { src: "/news/vc-cup-2026-2027/multidisciplinary-studies/team-gallery-2.jpg", alt: "A Faculty of Multidisciplinary Studies player in the FAMSSA shirt looking to the side", width: 1200, height: 1600 },
+    ],
+    imageCredit: null,
+    matchId: null,
+    competitionId: "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae",
+    seoTitle: "Faculty of Multidisciplinary Studies Join EKSU VC Cup 2026/2027",
+    seoDescription: "The Faculty of Multidisciplinary Studies joins the EKSU Vice Chancellor Cup 2026/2027 and is drawn in Group C with Law and Life Sciences.",
+  },
+  {
     id: "management-sciences-join-vc-cup-2026-2027",
     published: true,
     featured: true,
