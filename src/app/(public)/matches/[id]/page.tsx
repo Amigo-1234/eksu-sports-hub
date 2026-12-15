@@ -141,9 +141,14 @@ function matchLd(m: MatchDetail, now: number) {
   ];
 }
 
-/** The team's most recent confirmed line-up (from its last few finished matches), as a predicted sheet. */
-async function predictedLineup(teamId: string, beforeId: string): Promise<PublicLineup | null> {
-  const recent = (await getMatches({ scope: "results", teamId })).filter((m) => m.status === "FULL_TIME" && m.id !== beforeId).slice(0, 3);
+/**
+ * The team's most recent confirmed line-up as a predicted sheet. Its last match in the same
+ * competition comes first (squads differ between competitions), then its latest matches anywhere.
+ */
+async function predictedLineup(teamId: string, beforeId: string, competitionId: string): Promise<PublicLineup | null> {
+  const finished = (await getMatches({ scope: "results", teamId })).filter((m) => m.status === "FULL_TIME" && m.id !== beforeId);
+  const sameComp = finished.filter((m) => m.competitionId === competitionId).slice(0, 2);
+  const recent = [...sameComp, ...finished.filter((m) => !sameComp.includes(m)).slice(0, 3)];
   for (const m of recent) {
     const detail = await getMatch(m.id).catch(() => null);
     const sheet = detail?.lineups?.find((l) => l.teamId === teamId && !l.demo);
@@ -178,8 +183,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     recentForm(match.homeTeamId),
     recentForm(match.awayTeamId),
     getStandings(match.competitionId),
-    wantPredicted && !confirmed.has(match.homeTeamId) ? predictedLineup(match.homeTeamId, match.id).catch(() => null) : null,
-    wantPredicted && !confirmed.has(match.awayTeamId) ? predictedLineup(match.awayTeamId, match.id).catch(() => null) : null,
+    wantPredicted && !confirmed.has(match.homeTeamId) ? predictedLineup(match.homeTeamId, match.id, match.competitionId).catch(() => null) : null,
+    wantPredicted && !confirmed.has(match.awayTeamId) ? predictedLineup(match.awayTeamId, match.id, match.competitionId).catch(() => null) : null,
   ]);
   const predicted = [predHome, predAway].filter((l): l is PublicLineup => l !== null);
   // Crawlable links to the public profiles of players named in this match
@@ -233,7 +238,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
       )}
       <div className="mt-2">
         <MatchTabs
-          initial={tab === "fans" ? "fans" : undefined}
+          initial={tab === "fans" || tab === "lineups" ? tab : undefined}
           tabs={[
             {
               id: "summary",

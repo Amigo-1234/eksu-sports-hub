@@ -1,16 +1,33 @@
-import { TrophyIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
-import { LiveDot } from "@/components/match/MatchStatusLabel";
 import { KickoffCountdown } from "@/components/match/KickoffCountdown";
-import { formatLongDate, formatTime } from "@/lib/format";
+import { LiveDot } from "@/components/match/MatchStatusLabel";
+import { CalendarIcon, ClockIcon, MapPinIcon, TrophyIcon } from "@/components/ui/icons";
+import { featuredHeading } from "@/lib/featured-match";
+import { formatTime } from "@/lib/format";
 import { matchHref } from "@/lib/match";
+import { predictionPrizeFor } from "@/lib/prediction-prizes";
 import { isLive, showsScore } from "@/lib/status";
 import type { MatchSummary } from "@/lib/types";
-import { predictionPrizeFor } from "@/lib/prediction-prizes";
-import { featuredHeading } from "@/lib/featured-match";
 
-/** Homepage spotlight for one match (see src/lib/featured-match.ts). */
+const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
+
+function TeamSide({ team, side }: { team: MatchSummary["homeTeam"]; side: "Home" | "Away" }) {
+  return (
+    <div className="relative flex min-w-0 flex-col items-center justify-center gap-2 overflow-hidden px-2 pt-5 pb-6 text-center" style={{ backgroundColor: team.colors.primary }}>
+      {/* darken the club colour so white type always reads, fading into the card */}
+      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,12,22,.45)_0%,rgba(8,12,22,.72)_55%,#0b1220_100%)]" />
+      <span className="relative rounded-full bg-white/95 p-1.5 shadow-sm">
+        <TeamCrest team={team} size="lg" />
+      </span>
+      <span className="relative line-clamp-2 max-w-[11rem] font-display text-[15px] leading-tight font-extrabold tracking-[0.02em] uppercase sm:text-lg">{team.name}</span>
+      <span className="relative text-[10px] font-bold tracking-[0.22em] text-white/60 uppercase">{side}</span>
+    </div>
+  );
+}
+
+/** Homepage spotlight for one match (see src/lib/featured-match.ts): a matchday ticket in both clubs' colours. */
 export function FeaturedMatchBanner({
   match,
   kicker,
@@ -25,82 +42,137 @@ export function FeaturedMatchBanner({
   const live = isLive(match.status);
   const scored = showsScore(match.status) && match.score;
   const upcoming = match.status === "SCHEDULED";
+  const finished = match.status === "FULL_TIME";
+  const today = DAY_KEY.format(new Date(match.kickoffAt)) === DAY_KEY.format(new Date(serverNow));
+  const prize = upcoming ? predictionPrizeFor(match.id) : null;
+  const competition = match.competition.name.replace(/\s*\(.*\)\s*$/, "");
+  const chip = live
+    ? { text: "Live", cls: "bg-live text-white" }
+    : finished
+      ? { text: "Full-time", cls: "bg-white text-[#0b1220]" }
+      : upcoming && today
+        ? { text: "Today", cls: "bg-[#e8b84a] text-[#0b1220]" }
+        : upcoming
+          ? { text: DAY.format(new Date(match.kickoffAt)), cls: "bg-white/10 text-white" }
+          : null;
 
   return (
     <section
       aria-label={`Featured match: ${match.homeTeam.name} versus ${match.awayTeam.name}`}
-      className="relative mb-4 overflow-hidden rounded-card bg-gradient-to-br from-brand-800 via-brand-700 to-brand-900 text-white shadow-lg"
+      className="mb-4 overflow-hidden rounded-[20px] bg-[#0b1220] text-white shadow-card"
     >
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400" aria-hidden="true" />
-      <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-5">
-        <p className="text-center font-display text-[13px] font-extrabold tracking-[0.16em] text-accent-400 uppercase sm:text-sm">
-          {featuredHeading(match.status, kicker)}
-        </p>
-        <p className="mt-0.5 text-center text-[11px] font-semibold tracking-wide text-white/70 uppercase">
-          {match.competition.name.replace(/\s*\(.*\)\s*$/, "")}
-        </p>
+      {/* header: competition + state */}
+      <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5 sm:px-5">
+        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-white/10 text-[#e8b84a]" aria-hidden="true">
+          <TrophyIcon size={15} />
+        </span>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate font-display text-[13px] font-extrabold tracking-[0.14em] text-[#e8b84a] uppercase">{featuredHeading(match.status, kicker)}</p>
+          <p className="truncate text-[11px] font-semibold text-white/55">{competition}</p>
+        </div>
+        {chip && (
+          <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-[0.1em] uppercase ${chip.cls}`}>
+            {live && <LiveDot />}
+            {chip.text}
+          </span>
+        )}
+      </div>
 
-        <Link href={matchHref(match.id)} className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-accent-400">
-          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-            <TeamCrest team={match.homeTeam} size="lg" />
-            <span className="line-clamp-2 font-display text-sm leading-tight font-bold uppercase sm:text-base">{match.homeTeam.name}</span>
-          </div>
-          <div className="text-center">
-            {scored ? (
-              <span className="font-display text-4xl font-extrabold tabular-nums">
-                {match.score!.home}–{match.score!.away}
+      {/* the two clubs, face to face */}
+      <Link href={matchHref(match.id)} className="relative grid grid-cols-2 focus-visible:outline-2 focus-visible:outline-[#e8b84a]">
+        <TeamSide team={match.homeTeam} side="Home" />
+        <TeamSide team={match.awayTeam} side="Away" />
+        <span className="absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center">
+          {scored ? (
+            <span className="rounded-xl bg-[#0b1220] px-3 py-1.5 font-display text-[34px] leading-none font-extrabold tabular-nums ring-1 ring-white/15 sm:text-[42px]">
+              {match.score!.home}
+              <span className="px-1.5 text-white/40">–</span>
+              {match.score!.away}
+            </span>
+          ) : (
+            <span className="grid size-12 place-items-center rounded-full bg-[#0b1220] font-display text-base font-extrabold tracking-[0.08em] text-[#e8b84a] ring-1 ring-white/15 sm:size-14 sm:text-lg">
+              VS
+            </span>
+          )}
+        </span>
+      </Link>
+
+      {/* ticket details */}
+      <dl className="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 bg-white/[.03] text-center">
+        {[
+          { icon: <CalendarIcon size={14} />, k: "Date", v: today ? "Today" : DAY.format(new Date(match.kickoffAt)) },
+          { icon: <ClockIcon size={14} />, k: "Kick-off", v: `${formatTime(match.kickoffAt)} WAT` },
+          { icon: <MapPinIcon size={14} />, k: "Venue", v: match.venue?.name ?? "TBC" },
+        ].map((f) => (
+          <div key={f.k} className="min-w-0 px-2 py-2.5">
+            <dt className="flex items-center justify-center gap-1 text-[10px] font-bold tracking-[0.16em] text-white/50 uppercase">
+              <span className="text-[#e8b84a]" aria-hidden="true">
+                {f.icon}
               </span>
-            ) : (
-              <span className="font-display text-3xl font-extrabold">{formatTime(match.kickoffAt)}</span>
-            )}
-            {live && (
-              <span className="mt-1 flex items-center justify-center gap-1.5 text-xs font-bold text-white uppercase">
-                <LiveDot /> Live
-              </span>
-            )}
+              {f.k}
+            </dt>
+            <dd className="mt-0.5 truncate font-display text-[15px] font-extrabold uppercase sm:text-base">{f.v}</dd>
           </div>
-          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-            <TeamCrest team={match.awayTeam} size="lg" />
-            <span className="line-clamp-2 font-display text-sm leading-tight font-bold uppercase sm:text-base">{match.awayTeam.name}</span>
-          </div>
-        </Link>
+        ))}
+      </dl>
 
-        <p className="mt-2 text-center text-xs text-white/75">
-          {formatLongDate(match.kickoffAt)} · {formatTime(match.kickoffAt)} WAT
-          {match.venue?.name ? ` · ${match.venue.name}` : ""}
-        </p>
-
+      <div className="px-4 pt-3.5 pb-4 sm:px-5">
         {upcoming && (
-          <div className="mt-3">
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-[10px] font-bold tracking-[0.22em] text-white/50 uppercase">Kick-off in</p>
             <KickoffCountdown kickoffAt={match.kickoffAt} serverNow={serverNow} />
           </div>
         )}
 
-        {upcoming && predictionPrizeFor(match.id) && (
+        {prize && (
           <Link
             href={`${matchHref(match.id)}?tab=fans`}
-            className="mt-3 block rounded-lg bg-black/25 px-3 py-2 text-center text-sm font-bold ring-1 ring-accent-400/50 hover:bg-black/35"
+            className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-white/[.06] px-3 py-2 text-center text-sm font-bold ring-1 ring-white/10 hover:bg-white/10"
           >
-            <TrophyIcon size={15} className="-mt-0.5 mr-1.5 inline" />Predict the exact score &amp; win a prize · <span className="text-accent-400">sponsored by {predictionPrizeFor(match.id)!.sponsor}</span>
+            <TrophyIcon size={15} className="shrink-0 text-[#e8b84a]" />
+            <span>
+              Predict the exact score &amp; win a prize · <span className="text-[#e8b84a]">sponsored by {prize.sponsor}</span>
+            </span>
           </Link>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <div className={`mt-3.5 grid gap-2 ${upcoming || storyId ? "grid-cols-2" : "grid-cols-1"}`}>
           <Link
             href={matchHref(match.id)}
-            className="rounded-full bg-accent-400 px-4 py-2 text-sm font-bold text-brand-900 hover:bg-accent-500"
+            className="inline-flex h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-extrabold text-[#0b1220] hover:bg-white/90"
           >
-            {live ? "Follow live" : upcoming ? "Match centre" : match.status === "FULL_TIME" ? "Full-time report" : "Match centre"}
+            {live ? "Follow live" : finished ? "Full-time report" : "Match centre"}
           </Link>
-          {storyId && (
+          {upcoming ? (
             <Link
-              href={`/news/${storyId}`}
-              className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/25 hover:bg-white/20"
+              href={`${matchHref(match.id)}?tab=fans`}
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-white/10 px-4 text-sm font-extrabold text-white ring-1 ring-white/15 hover:bg-white/15"
             >
-              Read the preview
+              Predict the score
             </Link>
+          ) : (
+            storyId && (
+              <Link
+                href={`/news/${storyId}`}
+                className="inline-flex h-11 items-center justify-center rounded-xl bg-white/10 px-4 text-sm font-extrabold text-white ring-1 ring-white/15 hover:bg-white/15"
+              >
+                Read the story
+              </Link>
+            )
           )}
         </div>
+        {upcoming && (
+          <div className="mt-2.5 flex items-center justify-center gap-4 text-[13px] font-semibold text-white/70">
+            <Link href={`${matchHref(match.id)}?tab=lineups`} className="underline-offset-2 hover:text-white hover:underline">
+              Predicted line-ups
+            </Link>
+            {storyId && (
+              <Link href={`/news/${storyId}`} className="underline-offset-2 hover:text-white hover:underline">
+                Read the preview
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
