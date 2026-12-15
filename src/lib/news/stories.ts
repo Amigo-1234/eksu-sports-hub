@@ -151,7 +151,51 @@ const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
 const GALSTD = "/news/2026-12-15-galacticos-watch-from-stands";
 
+const GALTRN = "/news/2026-12-15-galacticos-training-na-royal";
+
 export const STORIES: Story[] = [
+  {
+    id: "galacticos-put-through-their-paces-before-na-royal-fc",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-15T15:35:00+01:00",
+    headline: "Galacticos put through their paces before Na Royal FC clash",
+    summary:
+      "EKSU Galacticos FC players were seen training and warming up ahead of this afternoon's NLO Cup match against Na Royal FC, which kicks off at 4:00 PM.",
+    body: [
+      "EKSU Galacticos FC were put through their paces as the squad trained and warmed up before this afternoon's NLO Cup meeting with Na Royal FC.",
+      "Players in the club's gold, navy and white kits went through jogging drills, stretches and running work across the pitch, with the goalkeepers joining in alongside the outfield players.",
+      "The session ended with the squad and staff gathering in a tight huddle before heading off to get ready for kick-off.",
+      "Galacticos go into the game on a four-match winning run across the NLO Cup and the ENS Unity Cup.",
+      "Kick-off is at 4:00 PM. Follow Na Royal FC v EKSU Galacticos FC live in the match centre on EKSU Sports Hub, with line-ups, score predictions and minute-by-minute updates.",
+    ],
+    image: {
+      src: `${GALTRN}/cover.jpg`,
+      alt: "EKSU Galacticos FC players jogging across the pitch together during their pre-match session",
+      width: 1600,
+      height: 1200,
+      caption: "Galacticos warm up before their NLO Cup match against Na Royal FC.",
+    },
+    gallery: [
+      { src: `${GALTRN}/run-1.jpg`, alt: "Galacticos players jogging together along the pitch in gold, navy and white kits", width: 1600, height: 1200 },
+      { src: `${GALTRN}/run-2.jpg`, alt: "A Galacticos player leads a group of team-mates on a warm-up run", width: 1200, height: 1600 },
+      { src: `${GALTRN}/run-3.jpg`, alt: "Galacticos players jog past the camera during the warm-up", width: 1200, height: 1600 },
+      { src: `${GALTRN}/backs.jpg`, alt: "Galacticos players seen from behind in navy and gold training tops as they run", width: 1200, height: 1600 },
+      { src: `${GALTRN}/jog.jpg`, alt: "Galacticos players and a goalkeeper in light blue jogging side by side", width: 1600, height: 1200 },
+      { src: `${GALTRN}/stretch.jpg`, alt: "Galacticos players loosening up beside the terraced bank of the ground", width: 1600, height: 1200 },
+      { src: `${GALTRN}/line.jpg`, alt: "A line of Galacticos players warming up under the trees", width: 1600, height: 1200 },
+      { src: `${GALTRN}/arms.jpg`, alt: "Galacticos players stretching their arms as they move up the pitch", width: 1200, height: 1600 },
+      { src: `${GALTRN}/huddle.jpg`, alt: "The Galacticos squad and staff in a tight huddle, arms around each other", width: 1600, height: 1200 },
+      { src: `${GALTRN}/walk.jpg`, alt: "A Galacticos player in navy and white walks across the pitch during the session", width: 1600, height: 1200 },
+      { src: `${GALTRN}/group.jpg`, alt: "Galacticos players walking out across the pitch, numbers 12, 18, 6 and 16 on their backs", width: 1200, height: 1600 },
+    ],
+    imageCredit: null,
+    matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
+    seoTitle: "Galacticos train before Na Royal FC clash (NLO Cup)",
+    seoDescription: "EKSU Galacticos FC train and warm up before their NLO Cup match against Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
+  },
   {
     id: "galacticos-watch-from-the-stands-before-na-royal-fc",
     published: true,
