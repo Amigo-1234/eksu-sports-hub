@@ -102,7 +102,7 @@ export function FeaturedMatchBanner({
         {[
           { icon: <CalendarIcon size={14} />, k: "Date", v: today ? "Today" : DAY.format(new Date(match.kickoffAt)) },
           { icon: <ClockIcon size={14} />, k: "Kick-off", v: `${formatTime(match.kickoffAt)} WAT` },
-          { icon: <MapPinIcon size={14} />, k: "Venue", v: match.venue?.name ?? "TBC" },
+          { icon: <MapPinIcon size={14} />, k: "Venue", v: !match.venue || match.venue.id === "tbc" ? "TBC" : match.venue.name },
         ].map((f) => (
           <div key={f.k} className="min-w-0 px-2 py-2.5">
             <dt className="flex items-center justify-center gap-1 text-[10px] font-bold tracking-[0.16em] text-white/50 uppercase">
