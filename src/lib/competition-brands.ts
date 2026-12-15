@@ -47,7 +47,7 @@ export const COMPETITION_BRANDS: Record<string, CompetitionBrand> = {
       "ENS Unity Cup 2026, Irepodun/Ifelodun, Ekiti State: Group A and B tables, fixtures, results, teams and live scores on EKSU Sports Hub.",
     tableNote:
       "Provisional: 3 points for a win, 1 for a draw. Tiebreakers and qualification rules are still to be confirmed by the organisers. Only completed ENS Unity Cup matches count.",
-    pendingFixtures: [{ group: "Group B", home: "Igede FC", away: "De-Light Football Academy" }],
+    pendingFixtures: [],
     theme: { from: "#0B1B4D", via: "#1D3FA8", to: "#0B1B4D", accent: "#F2C230" },
   },
 };

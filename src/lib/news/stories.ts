@@ -159,6 +159,41 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "ens-unity-cup-fountain-igede-bellatores-win",
+    published: true,
+    featured: true,
+    category: "MATCH_REPORT",
+    kind: "report",
+    publishedAt: "2026-12-15T21:20:00+01:00",
+    headline: "ENS Unity Cup: Fountain, Igede and Bellatores win as Igede go top of Group B",
+    summary:
+      "Fountain FC beat Surprise FC 3–0, Igede FC won 2–0 at De-Light and Bellatores edged Agbana 1–0 in the ENS Unity Cup 2026 at Irepodun/Ifelodun, Ekiti State.",
+    body: [
+      "Three ENS Unity Cup 2026 group matches were completed today, the organisers have confirmed.",
+      "Group A: Fountain FC 3–0 Surprise FC. Fountain pick up their first win after their opening defeat to Aduralere FC and move up to second.",
+      "Group B: De-Light Football Academy 0–2 Igede FC, and Agbana Wonderful Football Academy 0–1 Bellatores Sports Club.",
+      "Igede go top of Group B on 4 points from two games, ahead of Bellatores and De-Light on 3. Agbana have 1 point.",
+      "In Group A, EKSU Galacticos FC lead with 6 points from two wins, with Fountain and Aduralere on 3 and Surprise yet to score.",
+      "The competition, played as the Bayo Arabi Memorial Unity Cup at the Irepodun/Ifelodun Local Football Council and powered by ENS Media Concept, continues with the remaining group fixtures. Goal scorers for today's matches have not yet been reported.",
+      "Full tables, fixtures and results are on the ENS Unity Cup 2026 page on EKSU Sports Hub.",
+    ],
+    image: {
+      src: "/news/2026-12-15-ens-unity-cup-matchday/bellatores.jpg",
+      alt: "Bellatores FC players in purple kits holding a Bayo Arabi Memorial Unity Cup banner on a dry grass pitch",
+      width: 1600,
+      height: 1204,
+      caption: "Bellatores FC before their 1–0 win over Agbana.",
+    },
+    gallery: [
+      { src: "/news/2026-12-15-ens-unity-cup-matchday/agbana.jpg", alt: "Agbana Wonderful Football Academy players in black-and-white striped kits holding the Bayo Arabi Memorial Unity Cup banner", width: 1204, height: 1600, caption: "Agbana Wonderful Football Academy line up with the tournament banner." },
+    ],
+    imageCredit: null,
+    matchId: null,
+    competitionId: "e2db92fc-1258-4180-83ae-20b5e79ec136",
+    seoTitle: "ENS Unity Cup 2026: Fountain 3–0 Surprise, De-Light 0–2 Igede, Agbana 0–1 Bellatores",
+    seoDescription: "ENS Unity Cup 2026 results at Irepodun/Ifelodun, Ekiti State: Fountain beat Surprise 3–0, Igede win 2–0 at De-Light and Bellatores edge Agbana 1–0.",
+  },
+  {
     id: "multidisciplinary-studies-join-vc-cup-2026-2027",
     published: true,
     featured: true,
