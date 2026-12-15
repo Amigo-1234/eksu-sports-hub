@@ -159,6 +159,36 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "management-sciences-join-vc-cup-2026-2027",
+    published: true,
+    featured: true,
+    category: "UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-15T17:15:00+01:00",
+    headline: "Faculty of Management Sciences Join EKSU VC Cup 2026/2027",
+    summary:
+      "The Faculty of Management Sciences is in the EKSU Vice Chancellor Cup 2026/2027 and will compete in Group B with Basic Medical Sciences, Physical Sciences and Social Sciences.",
+    body: [
+      "The Faculty of Management Sciences has joined the Ekiti State University Vice Chancellor Cup 2026/2027, adding another contender in the race for the inter-faculty crown.",
+      "Management Sciences have been drawn into Group B alongside the Faculty of Basic Medical Sciences, Faculty of Physical Sciences and Faculty of Social Sciences.",
+      "They are the fifth faculty unveiled on EKSU Sports Hub, after Social Sciences, Basic Medical Sciences, Education and Pharmacy, and the third Group B side to be confirmed.",
+      "EKSU Sports Hub will carry fixtures, results, standings and coverage throughout the competition.",
+    ],
+    image: {
+      src: "/news/vc-cup-2026-2027/management-sciences/team-cover.jpg",
+      alt: "Players in yellow and black and in light blue kits lined up with officials on a red-earth pitch",
+      width: 1280,
+      height: 960,
+      caption: "Players and officials line up on the pitch as the 2026/2027 Vice Chancellor Cup gets under way.",
+    },
+    gallery: [],
+    imageCredit: null,
+    matchId: null,
+    competitionId: "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae",
+    seoTitle: "Faculty of Management Sciences Join EKSU VC Cup 2026/2027",
+    seoDescription: "The Faculty of Management Sciences joins the EKSU Vice Chancellor Cup 2026/2027 and is drawn in Group B with Basic Medical Sciences, Physical Sciences and Social Sciences.",
+  },
+  {
     id: "half-time-na-royal-fc-1-0-eksu-galacticos-fc",
     published: true,
     featured: true,
