@@ -149,7 +149,44 @@ const GALSP = "/news/2026-12-09-galacticos-surprise-prep";
 
 const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
+const GALSTD = "/news/2026-12-15-galacticos-watch-from-stands";
+
 export const STORIES: Story[] = [
+  {
+    id: "galacticos-watch-from-the-stands-before-na-royal-fc",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-15T09:45:00+01:00",
+    headline: "Galacticos watch from the stands before Na Royal FC clash",
+    summary:
+      "EKSU Galacticos FC players took in the action from the stands before their own NLO Cup meeting with Na Royal FC, which kicks off at 4:00 PM today.",
+    body: [
+      "EKSU Galacticos FC players took their places in the stands to watch the action on the pitch before their own NLO Cup match against Na Royal FC today.",
+      "Dressed in the club's gold and navy kit, the squad lined the front of the covered stand, following the play closely as their own kick-off drew nearer.",
+      "It was a chance to study the surface and settle in before stepping out themselves, with the fixture against Na Royal FC set for 4:00 PM.",
+      "Galacticos go into the game on a four-match winning run across the NLO Cup and the ENS Unity Cup.",
+      "Follow EKSU Galacticos FC v Na Royal FC live in the match centre on EKSU Sports Hub, with line-ups, score predictions and minute-by-minute updates.",
+    ],
+    image: {
+      src: `${GALSTD}/cover.jpg`,
+      alt: "EKSU Galacticos FC players in gold and navy kit standing in a covered stadium stand, watching the pitch",
+      width: 1600,
+      height: 1200,
+      caption: "Galacticos players watch from the stands before their NLO Cup match.",
+    },
+    gallery: [
+      { src: `${GALSTD}/stands-2.jpg`, alt: "Galacticos players and team staff standing along the front row of the stand", width: 1600, height: 1200 },
+      { src: `${GALSTD}/stands-3.jpg`, alt: "A line of Galacticos players under the stadium roof, watching the match below", width: 1600, height: 1200 },
+      { src: `${GALSTD}/stands-4.jpg`, alt: "Galacticos players leaning on the stand rail as they follow the play", width: 1600, height: 1200 },
+      { src: `${GALSTD}/pitch-view.jpg`, alt: "Galacticos players seen from behind, numbers 14, 18 and 19 on their shirts, looking out over the pitch and running track", width: 1600, height: 1200 },
+    ],
+    imageCredit: null,
+    matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
+    seoTitle: "Galacticos watch from the stands before Na Royal FC (NLO Cup)",
+    seoDescription: "EKSU Galacticos FC players watch from the stands before their NLO Cup match against Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
+  },
   {
     id: "galacticos-travelling-squad-na-royal-fc",
     published: true,
