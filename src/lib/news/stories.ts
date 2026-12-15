@@ -151,6 +151,38 @@ const GALADWU = "/news/2026-12-13-galacticos-aduralere-warm-up";
 
 export const STORIES: Story[] = [
   {
+    id: "galacticos-travelling-squad-na-royal-fc",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-15T01:15:00+01:00",
+    headline: "Galacticos name 18-man travelling squad for Na Royal FC clash",
+    summary:
+      "EKSU Galacticos FC travel to Na Royal FC today in the NLO Cup, with an 18-man squad named for the rescheduled fixture. Kick-off is 4:00 PM.",
+    body: [
+      "EKSU Galacticos FC have named an 18-man travelling squad for today’s NLO Cup trip to Na Royal FC. The fixture, first set for Saturday 12 December, was postponed and now kicks off at 4:00 PM on Tuesday 15 December.",
+      "Goalkeepers: Tamilore Bankole and Adegboye Ayomide.",
+      "Defenders: Olusayo Ayomide, Adeboye Goodnews, Elegbeleye Seun, Ogunsakin Seyi, Kayode Femi and Oyebanji Adeyemi.",
+      "Midfielders: Damilola Gabriel, Peter Abiodun, Jonhnson Emmanuel, Aladejana Dotun and Adeyemi Samson.",
+      "Attackers: Kehinde Jegede, Ademola Feranmi, Oluwafemi Emmanuel, Adeola Surprise and Ogungbemi DesmondAyomide.",
+      "Galacticos go into the game on a four-match winning run: 3–0 away at F8 Ballers and 6–1 against Telu FC in the NLO Cup, then 3–0 against Surprise FC and 1–0 against Aduralere FC in the ENS Unity Cup.",
+      "Follow the match live on EKSU Sports Hub, with the predicted line-ups, score predictions and minute-by-minute updates in the match centre.",
+    ],
+    image: {
+      src: "/news/2026-12-15-galacticos-travelling-squad/poster.jpg",
+      alt: "EKSU Galacticos FC travelling squad poster for the NLO Cup away match at Na Royal FC on Tuesday 15 December 2026, listing 18 players by position",
+      width: 1080,
+      height: 1350,
+      caption: "The 18 players making the trip to Na Royal FC.",
+    },
+    gallery: [],
+    imageCredit: null,
+    matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
+    seoTitle: "Galacticos travelling squad v Na Royal FC (NLO Cup)",
+    seoDescription: "EKSU Galacticos FC name an 18-man travelling squad for the NLO Cup trip to Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
+  },
+  {
     id: "pharmacy-join-vc-cup-2026-2027",
     published: true,
     featured: true,
