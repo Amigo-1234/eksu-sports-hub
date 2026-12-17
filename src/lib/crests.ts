@@ -34,6 +34,7 @@ export const CRESTS: Record<string, string> = {
   // Football Club" and "De-Light Football Club · ADK"; team names follow the group list).
   "044b8cba-33b8-4873-8585-c6bc3b01b3b9": "/crests/igede-fc.png", // Igede FC
   "4404525d-4669-4b63-8e78-b4adbfae993d": "/crests/de-light-fa.png", // De-Light Football Academy
+  "d96475f2-376d-4a94-8b36-6a3be07b86ce": "/crests/eksuth-fc.png", // EKSUTH FC (from the ENS Unity Cup poster)
 };
 
 export const crestFor = (teamId: string | undefined): string | undefined => (teamId ? CRESTS[teamId] : undefined);
