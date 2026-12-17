@@ -159,6 +159,37 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "half-time-darul-haq-0-4-satellite-humah",
+    published: true,
+    featured: true,
+    category: "MATCH_REPORT",
+    kind: "report",
+    publishedAt: "2026-12-17T13:00:00+01:00",
+    headline: "Half-time: Darul Haq 0–4 Satellite Humah — Samad hat-trick makes it a tough first half",
+    summary:
+      "Satellite Humah lead Darul Haq 4–0 at the break in the MSSN EKSU Football League after a first-half hat-trick from Abdul Samad and a goal from Abdul Basit.",
+    body: [
+      "It has been a tough first half for Darul Haq. Satellite Humah go into the break 4–0 up in their MSSN EKSU Football League meeting.",
+      "Abdul Samad led the way with a first-half hat-trick, and Abdul Basit added the fourth as Satellite took control of the game.",
+      "Darul Haq struggled to stay with Satellite's attack and have plenty to fix at half-time if they are to get anything from the second half.",
+      "There was a late twist before the break: Satellite Humah's Akeremokewu was shown a red card, so Satellite will have to play the second half with ten men.",
+      "Follow the second half live in the match centre on EKSU Sports Hub, and see the updated MSSN EKSU Football League table once the match is over.",
+    ],
+    image: {
+      src: "/news/2026-12-17-darul-haq-satellite-half-time/lead.jpg",
+      alt: "Half-time graphic: Darul Haq 0–4 Satellite Humah in the MSSN EKSU Football League, scorers Abdul Samad (3) and Abdul Basit",
+      width: 1600,
+      height: 900,
+    },
+    gallery: [],
+    imageCredit: "EKSU Sports Hub",
+    matchId: "89546f62-3e66-4afd-af92-d715547cf66c",
+    competitionId: "e0b2ea22-97b2-4852-b87d-8cf68d762500",
+    teamIds: ["a14a0de8-e212-4e2c-874b-27c171d25ff7", "3400192b-0841-4c45-89ec-11b90fa1a173"],
+    seoTitle: "Half-time: Darul Haq 0–4 Satellite Humah (MSSN League)",
+    seoDescription: "Satellite Humah lead Darul Haq 4–0 at half-time in the MSSN EKSU Football League, with an Abdul Samad hat-trick and a goal from Abdul Basit.",
+  },
+  {
     id: "ens-unity-cup-fountain-igede-bellatores-win",
     published: true,
     featured: true,
