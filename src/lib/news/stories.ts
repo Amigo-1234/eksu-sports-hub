@@ -159,6 +159,37 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "get-well-soon-goodnews-galacticos-defender-injured",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-17T20:50:00+01:00",
+    headline: "Get well soon, Goodnews: Galacticos defender sidelined as injury blow hits the back line",
+    summary:
+      "EKSU Galacticos FC centre-back Adeboye Goodnews picked up an injury in the NLO Cup match against Na Royal FC and has been ruled out of Saturday's game against Roms. He could miss the rest of the year.",
+    body: [
+      "It is not the news Galacticos fans wanted. Centre-back Adeboye Goodnews, one of the steady names in the EKSU Galacticos FC defence, picked up an injury in Tuesday's NLO Cup match against Na Royal FC.",
+      "The club has confirmed he will not be available for Saturday's NLO Cup home game against Roms (4:00 PM, Saturday 19 December), and the injury could keep him out of the remaining matches this year.",
+      "Goodnews wore the number 6 shirt and started at the back against Na Royal FC, a match Galacticos lost 2–0. Losing him adds to a difficult week for the side, who now have to reshuffle their defence before Roms come to town.",
+      "No timeline for his return has been given yet. EKSU Sports Hub will share any update on his recovery as soon as the club confirms it.",
+      "From everyone at EKSU Sports Hub: our prayers are with you, Goodnews. Get well soon, and we hope to see you back on the pitch in the new year.",
+    ],
+    image: {
+      src: "/news/2026-12-17-goodnews-injury/lead.jpg",
+      alt: "Galacticos defender Adeboye Goodnews, number 6, stretching during a warm-up in a gold and navy training top",
+      width: 1200,
+      height: 1600,
+      caption: "Adeboye Goodnews warming up before the Na Royal FC match.",
+    },
+    gallery: [],
+    imageCredit: null,
+    matchId: "1469ede1-2625-4413-acce-443bb7eb1b87",
+    teamIds: ["ad5919a6-4531-49cd-8513-ab4a75826a54"],
+    seoTitle: "Adeboye Goodnews injury: Galacticos defender out against Roms",
+    seoDescription: "EKSU Galacticos FC centre-back Adeboye Goodnews is injured, ruled out of the NLO Cup match against Roms on 19 December, and could miss the rest of the year.",
+  },
+  {
     id: "half-time-darul-haq-0-4-satellite-humah",
     published: true,
     featured: true,
