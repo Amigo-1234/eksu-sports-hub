@@ -18,11 +18,14 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { getPlayerLinks } from "@/lib/data";
 import { mentionedPlayers } from "@/lib/players";
+import { previewImage } from "@/lib/news/preview-image";
 
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
   const s = await findStory((await params).id);
   if (!s) return { title: "Story not found" };
   const img = s.image;
+  // Share previews get a 1,200 px copy, not the full-size photo (see preview-image.ts).
+  const preview = img ? previewImage(img) : null;
   const title = s.seoTitle || s.headline;
   const description = s.seoDescription || s.summary;
   return {
@@ -35,9 +38,9 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">): Pro
       title,
       description,
       publishedTime: s.publishedAt,
-      ...(img ? { images: [{ url: img.src, width: img.width, height: img.height, alt: img.alt }] } : {}),
+      ...(img && preview ? { images: [{ url: preview.url, width: preview.width, height: preview.height, alt: img.alt }] } : {}),
     },
-    twitter: { card: img ? "summary_large_image" : "summary", title, description, ...(img ? { images: [img.src] } : {}) },
+    twitter: { card: img ? "summary_large_image" : "summary", title, description, ...(preview ? { images: [preview.url] } : {}) },
   };
 }
 
