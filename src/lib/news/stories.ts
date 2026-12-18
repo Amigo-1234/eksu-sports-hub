@@ -159,6 +159,41 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "galacticos-captain-speaks-before-eksuth-fc-ens-unity-cup",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-18T11:50:00+01:00",
+    headline: "Exclusive: Galacticos captain speaks ahead of EKSUTH FC clash",
+    summary:
+      "EKSU Sports Hub caught up with the EKSU Galacticos FC captain before today's ENS Unity Cup Group A match against EKSUTH FC, talking about the tournament and their last match against Na Royal FC.",
+    body: [
+      "Before kick-off against EKSUTH FC, EKSU Sports Hub caught up with the EKSU Galacticos FC captain for a few questions on the ENS Unity Cup 2026 and the week so far.",
+      "We asked him about the 2–0 NLO Cup defeat at Na Royal FC, how the dressing room has responded, and what the team learned from that game.",
+      "We also talked about the Unity Cup. The Galacticos top Group A with six points from their two matches, and we asked about the side's confidence, the challenge of facing EKSUTH FC in their first game of the tournament, and how the team plans to cover for injured centre-back Adeboye Goodnews.",
+      "With the captain wearing the number 3 shirt, the Galacticos looked calm and focused as they got ready for this afternoon's game.",
+      "Kick-off is at 12:00 PM on the EKSU Pitch. Follow the match live, with line-ups and the Group A table, on EKSU Sports Hub.",
+    ],
+    image: {
+      src: "/news/2026-12-18-galacticos-captain-interview/lead.jpg",
+      alt: "EKSU Galacticos FC captain in the navy and gold number 3 shirt, holding a phone up for an interview before the match",
+      width: 1200,
+      height: 1600,
+      caption: "The Galacticos captain speaks to EKSU Sports Hub before the EKSUTH FC match.",
+    },
+    gallery: [
+      { src: "/news/2026-12-18-galacticos-captain-interview/2.jpg", alt: "Galacticos captain in the number 3 shirt during the pre-match interview", width: 1200, height: 1600 },
+      { src: "/news/2026-12-18-galacticos-captain-interview/3.jpg", alt: "Galacticos captain smiling during the pre-match interview", width: 1200, height: 1600 },
+    ],
+    imageCredit: null,
+    matchId: "1a0d00df-7060-4464-9043-7b8875938d16",
+    teamIds: ["ad5919a6-4531-49cd-8513-ab4a75826a54"],
+    competitionId: "e2db92fc-1258-4180-83ae-20b5e79ec136",
+    seoTitle: "Galacticos captain speaks ahead of EKSUTH FC clash",
+    seoDescription: "EKSU Sports Hub speaks to the EKSU Galacticos FC captain before their ENS Unity Cup 2026 Group A match against EKSUTH FC.",
+  },
+  {
     id: "eksuth-fc-warm-up-before-galacticos-ens-unity-cup",
     published: true,
     featured: true,
