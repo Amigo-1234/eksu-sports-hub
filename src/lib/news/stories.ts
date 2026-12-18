@@ -159,6 +159,40 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "eksuth-fc-warm-up-before-galacticos-ens-unity-cup",
+    published: true,
+    featured: true,
+    category: "TEAM_UPDATE",
+    kind: "report",
+    publishedAt: "2026-12-18T11:45:00+01:00",
+    headline: "EKSUTH FC go through their warm-up before ENS Unity Cup debut against Galacticos",
+    summary:
+      "EKSUTH FC were seen warming up before their first ENS Unity Cup 2026 match, a Group A meeting with leaders EKSU Galacticos FC at 12:00 PM on the EKSU Pitch.",
+    body: [
+      "EKSUTH FC are getting ready. The newest side in Group A of the ENS Unity Cup 2026 were seen going through their warm-up before this afternoon's meeting with EKSU Galacticos FC.",
+      "In their red College of Medicine shirts, the players worked through stretches and ball drills, with the goalkeeper in green and a member of the team in the blue EKSUTH FC kit keeping a close eye on the session.",
+      "It is a big first test. EKSUTH FC are playing their first match of the tournament, while the Galacticos top Group A with six points from their two games.",
+      "Kick-off is at 12:00 PM on the EKSU Pitch. Follow the match live, with line-ups and the Group A table, on EKSU Sports Hub.",
+    ],
+    image: {
+      src: "/news/2026-12-18-eksuth-warm-up/lead.jpg",
+      alt: "EKSUTH FC players in red shirts and a goalkeeper in green warming up with a ball before the ENS Unity Cup match",
+      width: 1600,
+      height: 1200,
+      caption: "EKSUTH FC warming up before their ENS Unity Cup debut.",
+    },
+    gallery: [
+      { src: "/news/2026-12-18-eksuth-warm-up/2.jpg", alt: "EKSUTH FC players in red shirts standing in a circle during their warm-up", width: 1600, height: 1200 },
+      { src: "/news/2026-12-18-eksuth-warm-up/3.jpg", alt: "EKSUTH FC players walking through their pre-match warm-up", width: 1600, height: 1200 },
+    ],
+    imageCredit: null,
+    matchId: "1a0d00df-7060-4464-9043-7b8875938d16",
+    teamIds: ["d96475f2-376d-4a94-8b36-6a3be07b86ce"],
+    competitionId: "e2db92fc-1258-4180-83ae-20b5e79ec136",
+    seoTitle: "EKSUTH FC warm up before ENS Unity Cup debut v Galacticos",
+    seoDescription: "Photos: EKSUTH FC warm up before their first ENS Unity Cup 2026 match, against Group A leaders EKSU Galacticos FC at 12:00 PM on the EKSU Pitch.",
+  },
+  {
     id: "get-well-soon-goodnews-galacticos-defender-injured",
     published: true,
     featured: true,
