@@ -159,6 +159,41 @@ const NRHT = "/news/2026-12-15-na-royal-galacticos-half-time";
 
 export const STORIES: Story[] = [
   {
+    id: "kick-off-eksuth-fc-v-eksu-galacticos-ens-unity-cup",
+    published: true,
+    featured: true,
+    category: "MATCH_REPORT",
+    kind: "report",
+    publishedAt: "2026-12-18T12:10:00+01:00",
+    headline: "Kick-off: EKSUTH FC v EKSU Galacticos FC under way in the ENS Unity Cup",
+    summary:
+      "Handshakes done, and the ENS Unity Cup Group A clash between EKSUTH FC and leaders EKSU Galacticos FC is ready to go on the EKSU Pitch.",
+    body: [
+      "The players lined up, shook hands with the match officials and with each other, and now it is time for football. EKSUTH FC and EKSU Galacticos FC meet in Group A of the ENS Unity Cup 2026 on the EKSU Pitch.",
+      "EKSUTH FC, in red, are playing their first match of the tournament. The Galacticos, in white, top the group with six points from their two games and are looking to make it three wins from three.",
+      "Galacticos starting XI, from the club's team list: Tamilore Bankole; Paul Emmanuel, Elegbeleye Seun, Folarin Yemi, Aworinde Abiodun; Akerele Joshua, Johnson Emmanuel, Ajonagbolo Marvelous; Adeola Surprise, Moses Joshua, Adefayo Funsho.",
+      "Galacticos substitutes: Adegboye Ayomide, Olusayo Ayomide, Adebiyi Adewale and Ogungbemi Desmond. Centre-back Adeboye Goodnews misses out through injury.",
+      "Follow every goal and card live on EKSU Sports Hub.",
+    ],
+    image: {
+      src: "/news/2026-12-18-eksuth-galacticos-kick-off/lead.jpg",
+      alt: "EKSUTH FC players in red and EKSU Galacticos FC players in white shaking hands in a line before kick-off",
+      width: 1600,
+      height: 1200,
+      caption: "EKSUTH FC and EKSU Galacticos FC exchange handshakes before kick-off.",
+    },
+    gallery: [
+      { src: "/news/2026-12-18-eksuth-galacticos-kick-off/2.jpg", alt: "Captains and goalkeepers greeting the match officials before kick-off", width: 1600, height: 1200 },
+      { src: "/news/2026-12-18-eksuth-galacticos-kick-off/3.jpg", alt: "EKSUTH FC players greeting the referees before the match", width: 1600, height: 1200 },
+    ],
+    imageCredit: null,
+    matchId: "1a0d00df-7060-4464-9043-7b8875938d16",
+    teamIds: ["d96475f2-376d-4a94-8b36-6a3be07b86ce", "ad5919a6-4531-49cd-8513-ab4a75826a54"],
+    competitionId: "e2db92fc-1258-4180-83ae-20b5e79ec136",
+    seoTitle: "Kick-off: EKSUTH FC v EKSU Galacticos FC, ENS Unity Cup 2026",
+    seoDescription: "EKSUTH FC and Group A leaders EKSU Galacticos FC kick off in the ENS Unity Cup 2026 on the EKSU Pitch. Line-ups and live updates.",
+  },
+  {
     id: "galacticos-captain-speaks-before-eksuth-fc-ens-unity-cup",
     published: true,
     featured: true,
