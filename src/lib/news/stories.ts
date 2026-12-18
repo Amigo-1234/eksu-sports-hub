@@ -165,14 +165,17 @@ export const STORIES: Story[] = [
     category: "TEAM_UPDATE",
     kind: "report",
     publishedAt: "2026-12-18T11:50:00+01:00",
-    headline: "Exclusive: Galacticos captain speaks ahead of EKSUTH FC clash",
+    headline: "Exclusive: \u201cWe take it one game at a time\u201d — Galacticos captain on Na Royal loss and EKSUTH FC test",
     summary:
-      "EKSU Sports Hub caught up with the EKSU Galacticos FC captain before today's ENS Unity Cup Group A match against EKSUTH FC, talking about the tournament and their last match against Na Royal FC.",
+      "The EKSU Galacticos FC captain talks the Na Royal FC defeat, leading Group A and today's ENS Unity Cup test against EKSUTH FC: \u201cWe take it one game at a time.\u201d",
     body: [
-      "Before kick-off against EKSUTH FC, EKSU Sports Hub caught up with the EKSU Galacticos FC captain for a few questions on the ENS Unity Cup 2026 and the week so far.",
-      "We asked him about the 2–0 NLO Cup defeat at Na Royal FC, how the dressing room has responded, and what the team learned from that game.",
-      "We also talked about the Unity Cup. The Galacticos top Group A with six points from their two matches, and we asked about the side's confidence, the challenge of facing EKSUTH FC in their first game of the tournament, and how the team plans to cover for injured centre-back Adeboye Goodnews.",
-      "With the captain wearing the number 3 shirt, the Galacticos looked calm and focused as they got ready for this afternoon's game.",
+      "Before kick-off against EKSUTH FC, EKSU Sports Hub caught up with the EKSU Galacticos FC captain to talk about the ENS Unity Cup 2026 and the team's last match. The Galacticos top Group A with six points from two games.",
+      "On the 2–0 NLO Cup defeat at Na Royal FC: \u201cIt wasn't the result we wanted. We didn't take our chances, and they punished us. We've looked at what went wrong and we've moved on.\u201d",
+      "On how the dressing room reacted: \u201cNobody was happy, but the spirit is still strong. We know what this team can do.\u201d",
+      "On leading Group A: \u201cTwo wins from two is a good start, but it means nothing if we drop points now. We take it one game at a time.\u201d",
+      "On today's opponents, EKSUTH FC: \u201cWe respect every team. It's their first game, so they'll come with energy. We have to match it and impose our game.\u201d",
+      "On playing without injured centre-back Adeboye Goodnews: \u201cGoodnews is a big part of this team and we wish him a quick recovery. Whoever comes in will do the job. We have depth.\u201d",
+      "And a message to the fans: \u201cThank you for always coming out. Keep supporting us, and we'll keep fighting for you.\u201d",
       "Kick-off is at 12:00 PM on the EKSU Pitch. Follow the match live, with line-ups and the Group A table, on EKSU Sports Hub.",
     ],
     image: {
