@@ -10,5 +10,8 @@ const slot = (process.env.NEXT_PUBLIC_ADSENSE_SLOT ?? "").trim();
 export const ADSENSE_CLIENT = /^ca-pub-\d{10,20}$/.test(client) ? client : null;
 export const ADSENSE_SLOT = ADSENSE_CLIENT && /^\d{6,20}$/.test(slot) ? slot : null;
 
-/** Public contact for privacy requests (phone / WhatsApp). Set NEXT_PUBLIC_CONTACT_PHONE on Render. */
-export const CONTACT_PHONE = (process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "").trim() || null;
+/** Public contacts for privacy and site requests (shown on /privacy). */
+export const CONTACT_PHONES = ["0705 151 6542", "0707 412 7197"] as const;
+export const CONTACT_EMAILS = ["olamidesamson841@gmail.com", "idrismuftau200@gmail.com"] as const;
+/** 0705… → 234705… for WhatsApp links. */
+export const whatsappLink = (phone: string) => `https://wa.me/234${phone.replace(/\D/g, "").replace(/^0/, "")}`;

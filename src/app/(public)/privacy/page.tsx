@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CONTACT_PHONE } from "@/lib/ads";
+import { CONTACT_EMAILS, CONTACT_PHONES, whatsappLink } from "@/lib/ads";
 import { SITE_NAME } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -24,7 +24,6 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 /** Privacy policy: written from what the site actually stores (keep it in step with new features). */
 export default function PrivacyPage() {
-  const wa = CONTACT_PHONE ? `https://wa.me/${CONTACT_PHONE.replace(/\D/g, "")}` : null;
   return (
     <article className="max-w-3xl space-y-7 pt-2 pb-6 sm:pt-4">
       <header>
@@ -174,17 +173,25 @@ export default function PrivacyPage() {
       </Section>
 
       <Section id="contact" title="Contact us">
-        {CONTACT_PHONE ? (
-          <p>
-            For privacy questions or requests, call or WhatsApp us on{" "}
-            <a href={wa!} className="font-semibold text-brand-fg underline" target="_blank" rel="noopener noreferrer">
-              {CONTACT_PHONE}
-            </a>
-            .
-          </p>
-        ) : (
-          <p>For privacy questions or requests, contact the EKSU Sports Hub team through the Sports Directorate.</p>
-        )}
+        <p>For privacy questions or requests (to see, correct or delete your data, or hide a player profile), contact the EKSU Sports Hub team:</p>
+        <ul className="list-disc space-y-1 pl-5">
+          {CONTACT_PHONES.map((p) => (
+            <li key={p}>
+              Call or WhatsApp{" "}
+              <a href={whatsappLink(p)} className="font-semibold text-brand-fg underline" target="_blank" rel="noopener noreferrer">
+                {p}
+              </a>
+            </li>
+          ))}
+          {CONTACT_EMAILS.map((e) => (
+            <li key={e}>
+              Email{" "}
+              <a href={`mailto:${e}`} className="font-semibold text-brand-fg underline">
+                {e}
+              </a>
+            </li>
+          ))}
+        </ul>
         <p>
           We may update this policy when the site changes; the date at the top shows the latest version. See also{" "}
           <Link href="/about" className="font-semibold text-brand-fg underline">
