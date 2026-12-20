@@ -37,12 +37,12 @@ export function ApplicationOverview({ w }: { w: TeamApplicationWindow }) {
         {isVcCup && (
           <section aria-label="Kick-off" className="rounded-card border border-accent-300 bg-accent-100 px-4 py-3">
             <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">Tournament kick-off</p>
-            <p className="mt-0.5 font-display text-xl leading-tight font-extrabold uppercase">{VC_CUP_KICKOFF.date}</p>
+            <p className="mt-0.5 font-display text-xl leading-tight font-extrabold uppercase">{VC_CUP_KICKOFF.postponed ? "Postponed" : VC_CUP_KICKOFF.date}</p>
             <p className="text-sm font-semibold">
-              {VC_CUP_KICKOFF.time} · {VC_CUP_KICKOFF.venue}
+              {VC_CUP_KICKOFF.postponed ? "New date to be announced · " + VC_CUP_KICKOFF.venue : `${VC_CUP_KICKOFF.time} · ${VC_CUP_KICKOFF.venue}`}
             </p>
             <p className="mt-0.5 text-sm">
-              <WindowCountdown target={VC_CUP_KICKOFF.iso} serverNow={now} verb="Kicks off" />
+              {!VC_CUP_KICKOFF.postponed && <WindowCountdown target={VC_CUP_KICKOFF.iso} serverNow={now} verb="Kicks off" />}
             </p>
           </section>
         )}

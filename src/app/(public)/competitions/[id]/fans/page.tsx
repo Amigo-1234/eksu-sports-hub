@@ -53,7 +53,8 @@ export default async function CompetitionFans({ params }: PageProps<"/competitio
   const next = matches.filter((m) => m.status === "SCHEDULED" && Date.parse(m.kickoffAt) > now).sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt)).slice(0, 4);
   const ids = new Set(matches.map((m) => m.id));
   const news = stories.filter((s) => s.competitionId === id || (s.matchId && ids.has(s.matchId))).slice(0, 3).map(storyItem);
-  const showCountdown = vc && Date.parse(VC_CUP.startsAt) > now;
+  const showCountdown = vc && !VC_CUP.postponed && Date.parse(VC_CUP.startsAt) > now;
+  const showPostponed = vc && VC_CUP.postponed && next.length === 0;
   const predictHref = vc ? "/predictions?tab=vc" : "/predictions";
 
   return (
@@ -65,6 +66,11 @@ export default async function CompetitionFans({ params }: PageProps<"/competitio
         <p className="mt-2 max-w-lg text-sm text-white/80">
           {vc ? "Back your faculty, call the scores and have your say. Every prediction counts for the faculty you support." : "Call the scores, have your say and follow every match."}
         </p>
+        {showPostponed && (
+          <p className="mt-4 rounded-xl bg-black/20 px-3 py-2.5 text-center text-[12px] font-extrabold tracking-[0.14em] text-white/80 uppercase ring-1 ring-white/10">
+            VC Cup postponed · new date to be announced
+          </p>
+        )}
         {showCountdown && (
           <div className="mt-4 rounded-xl bg-black/20 p-3 ring-1 ring-white/10">
             <p className="mb-2 text-center text-[11px] font-extrabold tracking-[0.16em] text-white/70 uppercase">Kick-off · 15 Dec, 10:00 am · {VC_CUP.venue}</p>

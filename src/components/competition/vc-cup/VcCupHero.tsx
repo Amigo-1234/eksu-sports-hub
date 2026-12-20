@@ -5,7 +5,8 @@ import { Crown } from "./Crown";
 
 /** Tournament hero for the VC Cup competition pages (replaces the standard branded header). */
 export function VcCupHero({ subtitle, teams, played, goals, now }: { subtitle: string; teams: number; played: number; goals: number; now: number }) {
-  const started = now >= Date.parse(VC_CUP_KICKOFF.iso);
+  const postponed = VC_CUP_KICKOFF.postponed && played === 0;
+  const started = !postponed && now >= Date.parse(VC_CUP_KICKOFF.iso);
   const stats: [string, number][] = [
     ["Teams", teams],
     ["Groups", VC_CUP_GROUPS.length],
@@ -44,8 +45,9 @@ export function VcCupHero({ subtitle, teams, played, goals, now }: { subtitle: s
 
         <div className="mx-auto mt-5 grid max-w-2xl grid-cols-3 overflow-hidden rounded-2xl border border-white/15 bg-white/[.06] text-left backdrop-blur-sm">
           {[
-            [started ? "Kicked off" : "Kick-off", "Tue 15 Dec"],
-            ["Time", "10:00 WAT"],
+            ...(postponed
+              ? [["Status", "Postponed"], ["New date", "To be announced"]]
+              : [[started ? "Kicked off" : "Kick-off", "Tue 15 Dec"], ["Time", "10:00 WAT"]]),
             ["Venue", "University Field"],
           ].map(([k, v], i) => (
             <div key={k} className={`px-3 py-2.5 sm:px-4 ${i ? "border-l border-white/10" : ""}`}>
@@ -54,7 +56,7 @@ export function VcCupHero({ subtitle, teams, played, goals, now }: { subtitle: s
             </div>
           ))}
         </div>
-        {!started && (
+        {!started && !postponed && (
           <p className="mt-2.5 text-[13px] text-[#ffe7a6]">
             <WindowCountdown target={VC_CUP_KICKOFF.iso} serverNow={now} verb="Kicks off" />
           </p>

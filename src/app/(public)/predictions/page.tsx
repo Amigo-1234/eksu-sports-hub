@@ -108,7 +108,7 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
   const stats = board?.stats ?? null;
   const signedIn = Boolean(board?.name) || Boolean(league?.me);
   const vcTheme = tab === "vc";
-  const vcCountdown = Date.parse(VC_CUP.startsAt) > serverNow;
+  const vcCountdown = !VC_CUP.postponed && Date.parse(VC_CUP.startsAt) > serverNow;
   const acc = stats ? accuracy(stats.correct, stats.settled) : null;
   const badges = extras?.badges ? badgesFrom(extras.badges) : null;
   const exactHits = history
@@ -136,6 +136,11 @@ export default async function PredictionsPage({ searchParams }: PageProps<"/pred
           <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15 inline-flex items-center gap-1.5"><CheckIcon size={13} /> Right result = 1</li>
           <li className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15 inline-flex items-center gap-1.5"><LockIcon size={13} /> Locks at kick-off</li>
         </ul>
+        {vcTheme && VC_CUP.postponed && items.length === 0 && (
+          <p className="mt-4 rounded-xl bg-black/20 px-3 py-2.5 text-center text-[12px] font-extrabold tracking-[0.14em] text-white/80 uppercase ring-1 ring-white/10">
+            VC Cup postponed · new date to be announced
+          </p>
+        )}
         {vcTheme && vcCountdown && (
           <div className="mt-4 rounded-xl bg-black/20 p-3 ring-1 ring-white/10">
             <p className="mb-2 text-center text-[11px] font-extrabold tracking-[0.16em] text-white/70 uppercase">

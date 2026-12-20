@@ -69,6 +69,8 @@ export const VC_CUP = {
   fullName: "EKSU Inter-Faculty Football Championship",
   startsAt: "2026-12-15T10:00:00+01:00",
   venue: "University Field",
+  /** Mirrors VC_CUP_KICKOFF.postponed (src/lib/registration/vc-cup.ts). */
+  postponed: true as boolean,
 } as const;
 
 /** The VC Cup competition among public competitions (by its official names). */

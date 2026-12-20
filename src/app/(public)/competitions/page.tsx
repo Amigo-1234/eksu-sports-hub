@@ -102,7 +102,8 @@ const fixture = (m: MatchSummary) => `${m.homeTeam.shortName} v ${m.awayTeam.sho
 
 /** The VC Cup, front and centre. Only the advertised opening is shown until fixtures are entered. */
 function Featured({ c, next, now }: { c: CompSummary; next: MatchSummary | null; now: number }) {
-  const beforeStart = Date.parse(VC_CUP.startsAt) > now && c.played === 0 && c.live === 0;
+  const notStarted = c.played === 0 && c.live === 0;
+  const beforeStart = !VC_CUP.postponed && Date.parse(VC_CUP.startsAt) > now && notStarted;
   const links: [string, string][] = [
     [`/competitions/${c.id}`, "Overview"],
     [`/competitions/${c.id}/fixtures`, "Fixtures"],
@@ -120,7 +121,9 @@ function Featured({ c, next, now }: { c: CompSummary; next: MatchSummary | null;
         <span className="mt-1.5 block font-display text-[28px] leading-[1.02] font-extrabold uppercase">{c.name}</span>
         <span className="mt-1 block text-sm font-bold text-accent-400">{VC_CUP.name}</span>
         <span className="mt-3 block text-sm text-white/85">
-          {beforeStart
+          {VC_CUP.postponed && notStarted && !next
+            ? "Postponed · new date to be announced"
+            : beforeStart
             ? `Kicks off ${formatShortDate(VC_CUP.startsAt)}, 10:00 · ${VC_CUP.venue}`
             : next
               ? `Next: ${formatKickoff(next.kickoffAt, now)} · ${fixture(next)}`
