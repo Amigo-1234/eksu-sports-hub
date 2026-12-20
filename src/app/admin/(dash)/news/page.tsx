@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: "News" };
 
 export default async function AdminNewsPage() {
   const [posts, ai] = await Promise.all([listNewsPosts(), newsAiStatus()]);
+  const waiting = posts.filter((p) => p.status === "DRAFT" && p.created_by === null && p.category === "MATCH_REPORT").length;
   const now = serverNow();
   return (
     <>
@@ -33,6 +34,11 @@ export default async function AdminNewsPage() {
           </>
         )}
       </div>
+      {waiting > 0 && (
+        <p className="mb-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm">
+          <b>{waiting} automatic match report{waiting === 1 ? " is" : "s are"} ready.</b> Written from the official match record at full time: check, add photos if you like, then publish.
+        </p>
+      )}
       <Card>
         {posts.length === 0 ? (
           <Empty title="No stories yet" action={<Link href="/admin/news/new" className={btn.primary}>Write the first story</Link>} />
@@ -49,6 +55,7 @@ export default async function AdminNewsPage() {
                         {p.published_at ? formatWatDateTime(p.published_at) : "Not published"} · /news/{p.slug}
                       </span>
                     </span>
+                    {p.created_by === null && p.category === "MATCH_REPORT" && <Badge tone="neutral">Auto report</Badge>}
                     {p.pinned && <Badge tone="brand">Featured</Badge>}
                     {p.status === "DRAFT" ? <Badge tone="muted">Draft</Badge> : scheduled ? <Badge tone="warn">Scheduled</Badge> : <Badge tone="ok">Published</Badge>}
                   </Link>

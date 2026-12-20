@@ -16,6 +16,8 @@ export interface AdminNewsPost {
   category: string;
   kind: "report" | "opinion";
   match_id: string | null;
+  /** null: written automatically (full-time match report). */
+  created_by: string | null;
   updated_at: string;
   images: { path: string; alt: string; caption?: string; width: number; height: number }[];
   team_ids: string[];
@@ -30,7 +32,7 @@ export interface NewsMatchOption {
   label: string;
 }
 
-const COLS = "id, slug, title, summary, body, status, published_at, pinned, category, kind, match_id, updated_at, images, team_ids, competition_id, seo_title, seo_description, player_ids";
+const COLS = "id, slug, title, summary, body, status, published_at, pinned, category, kind, match_id, updated_at, images, team_ids, competition_id, seo_title, seo_description, player_ids, created_by";
 
 export async function listNewsPosts(): Promise<AdminNewsPost[]> {
   const { db } = await adminDb();

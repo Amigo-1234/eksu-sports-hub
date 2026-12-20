@@ -4,6 +4,7 @@ import { sendAll, type ClaimedDelivery } from "@/lib/notifications/push";
 import { pushNotificationsEnabled } from "@/lib/notifications/server";
 import { loadVapidPair, vapidSelfTest, vapidSubject } from "@/lib/notifications/vapid";
 import { serviceClient } from "@/lib/registration/server";
+import { kickAutoReports } from "@/lib/news/auto-reports";
 
 /*
  * POST /api/notifications/dispatch — the notification worker.
@@ -23,6 +24,11 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   if (!dispatchAuthorised(request)) return NextResponse.json({ ok: false }, { status: 401 });
   if (new URL(request.url).searchParams.get("check") === "vapid") return NextResponse.json({ ok: true, vapid: await vapidSelfTest() });
+  // Background: draft full-time match reports for Admin → News (never delays notifications).
+  {
+    const bg = serviceClient();
+    if (bg) kickAutoReports(bg);
+  }
   if (!pushNotificationsEnabled()) return NextResponse.json({ ok: true, skipped: "disabled" });
   const pair = await loadVapidPair();
   const subject = vapidSubject();
