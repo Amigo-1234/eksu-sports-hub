@@ -7,7 +7,8 @@ import { SearchBox } from "@/components/search/SearchBox";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ChevronRightIcon, ShirtIcon } from "@/components/ui/icons";
-import { getCompetitions, getMatches, getRegisteredTeamIds, getTeams, searchPlayers } from "@/lib/data";
+import { getCompetitions, getMatches, getPlayerLinks, getRegisteredTeamIds, getTeams, searchPlayers } from "@/lib/data";
+import { playerHref } from "@/lib/players";
 import { param } from "@/lib/filters";
 import type { Team } from "@/lib/types";
 
@@ -55,7 +56,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         .map((x) => x.t)
     : [];
   const leagueHits = term ? competitions.filter((c) => score(`${c.name} ${c.shortName}`) > 0).slice(0, 8) : [];
-  const players = term.length >= 2 ? await searchPlayers(q) : [];
+  const [players, playerDir] = term.length >= 2 ? await Promise.all([searchPlayers(q), getPlayerLinks()]) : [[], null];
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const playerHits = players.filter((p) => teamById.has(p.teamId));
   const nothing = term && !teamHits.length && !leagueHits.length && !playerHits.length;
@@ -111,9 +112,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             <ul className={list}>
               {playerHits.map((p) => {
                 const t = teamById.get(p.teamId)!;
+                // The player's own profile; the team page only if they have no public profile.
+                const href = playerHref(playerDir, p.teamId, p.name) ?? teamPath(t);
                 return (
                   <li key={`${p.teamId}-${p.shirt}-${p.name}`}>
-                    <Link href={teamPath(t)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-subtle">
+                    <Link href={href} className="flex items-center gap-3 px-3 py-2.5 hover:bg-subtle">
                       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-sm font-extrabold tabular-nums">{p.shirt}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-bold">{p.name}</span>
