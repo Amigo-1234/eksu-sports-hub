@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/components/ads/AdSlot";
 import { notFound } from "next/navigation";
 import { HeadToHeadPanel, type PreMatchTeam } from "@/components/match/MatchPanels";
 import { LiveLineupsPanel, LiveMatchHero, LiveMatchProvider, LiveStatsPanel, LiveSummaryPanel } from "@/components/realtime/LiveMatch";
@@ -305,6 +306,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           ))}
         </section>
       )}
+      <AdSlot />
       <DemoNotice />
       {DATA_SOURCE_KIND === "live" && <AudienceTracker matchId={match.id} />}
     </div>

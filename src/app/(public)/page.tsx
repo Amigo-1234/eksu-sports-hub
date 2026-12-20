@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/components/ads/AdSlot";
 import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { organizationLd, webApplicationLd, websiteLd } from "@/lib/seo";
@@ -273,6 +274,7 @@ export default async function HomePage() {
           <Link href="/about" className="text-brand-fg hover:underline">About EKSU Sports Hub</Link>
         </p>
       </section>
+      <AdSlot />
       <DemoNotice />
     </div>
     </LiveScoresProvider>

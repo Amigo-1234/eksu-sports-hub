@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import Script from "next/script";
+import { ADSENSE_CLIENT } from "@/lib/ads";
 import { cookies } from "next/headers";
 import { THEME_CLASS, THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { AppHeader } from "./AppHeader";
@@ -61,6 +63,15 @@ export async function PublicShell({ children }: { children: ReactNode }) {
       <NavigationTracker />
       <VisitorGate enabled={visitors} />
       <Onboarding />
+      {ADSENSE_CLIENT && (
+        <Script
+          id="adsense"
+          async
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+        />
+      )}
       {/* Capture the native install prompt before hydration (it can fire early). */}
       <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
     </AlertsProvider>

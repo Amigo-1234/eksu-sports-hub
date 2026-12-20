@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/components/ads/AdSlot";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -210,6 +211,8 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
               See the groups and follow the tournament on the <Link href="/competitions/d3b85d22-d8f9-4dbd-ae86-6f33d18367ae" className="text-brand-fg underline underline-offset-2">official VC Cup competition page</Link>.
             </p>
           )}
+
+          <AdSlot />
 
           <div className="mt-6 border-t border-line pt-5">
             <FanZone kind="news" id={s.id} />
