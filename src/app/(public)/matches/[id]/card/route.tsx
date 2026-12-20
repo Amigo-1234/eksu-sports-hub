@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getMatch } from "@/lib/data";
 import { cardKey, readCard, writeCard } from "@/lib/card-cache";
-import { CARD_SIZE, MatchCard, cardFonts, type CardFormat } from "@/lib/match-card";
+import { CARD_DESIGN_VERSION, CARD_SIZE, MatchCard, cardFonts, type CardFormat } from "@/lib/match-card";
 import { isLive } from "@/lib/status";
 
 /** GET /matches/:id/card?format=status|wide → PNG share card for the match. */
@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: RouteContext<"/matches/[
   const cacheControl = live ? "public, max-age=30, s-maxage=30" : "public, max-age=300, s-maxage=300, stale-while-revalidate=600";
 
   // Not live: reuse the card drawn for exactly this match state, if any.
-  const key = live ? null : cardKey(match.id, format, match);
+  const key = live ? null : cardKey(match.id, format, { v: CARD_DESIGN_VERSION, match });
   if (key) {
     const saved = await readCard(key);
     if (saved) return new Response(new Uint8Array(saved), { headers: { "Content-Type": "image/png", "Cache-Control": cacheControl } });
@@ -30,7 +30,8 @@ export async function GET(request: Request, { params }: RouteContext<"/matches/[
     const png = await image.arrayBuffer();
     void writeCard(key, png);
     return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": cacheControl } });
-  } catch {
+  } catch (e) {
+    console.error("[match-card]", e instanceof Error ? e.message : e);
     return new Response("Could not draw the card", { status: 500 });
   }
 }
