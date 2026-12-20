@@ -44,7 +44,11 @@ const nextConfig: NextConfig = {
     // posts to the Render address), and Next's own assets are never redirected.
     return [
       // Short, shareable club addresses (the team page then settles on its canonical address).
-      ...["/galacticos", "/eksu-galacticos", "/eksugalacticos"].map((source) => ({ source, destination: "/teams/eksu-galacticos", permanent: true })),
+      ...["/galacticos", "/eksu-galacticos", "/eksugalacticos", "/teams/eksu-galacticos-fc", "/teams/eksu-galacticos-fa", "/teams/galacticos", "/teams/ad5919a6-4531-49cd-8513-ab4a75826a54"].map((source) => ({
+        source,
+        destination: "/teams/eksu-galacticos",
+        permanent: true,
+      })),
       ...HOST_ALIASES.map((host) => ({
         source: "/:path((?!api/|_next/).*)",
         has: [{ type: "host" as const, value: host }],
