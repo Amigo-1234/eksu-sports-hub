@@ -165,11 +165,11 @@ export const STORIES: Story[] = [
     category: "MATCH_REPORT",
     kind: "report",
     publishedAt: "2026-12-18T12:10:00+01:00",
-    headline: "Kick-off: EKSUTH FC v EKSU Galacticos FC under way in the ENS Unity Cup",
+    headline: "Kick-off: EKSUTH FC v EKSU Galacticos FA under way in the ENS Unity Cup",
     summary:
-      "Handshakes done, and the ENS Unity Cup Group A clash between EKSUTH FC and leaders EKSU Galacticos FC is ready to go on the EKSU Pitch.",
+      "Handshakes done, and the ENS Unity Cup Group A clash between EKSUTH FC and leaders EKSU Galacticos FA is ready to go on the EKSU Pitch.",
     body: [
-      "The players lined up, shook hands with the match officials and with each other, and now it is time for football. EKSUTH FC and EKSU Galacticos FC meet in Group A of the ENS Unity Cup 2026 on the EKSU Pitch.",
+      "The players lined up, shook hands with the match officials and with each other, and now it is time for football. EKSUTH FC and EKSU Galacticos FA meet in Group A of the ENS Unity Cup 2026 on the EKSU Pitch.",
       "EKSUTH FC, in red, are playing their first match of the tournament. The Galacticos, in white, top the group with six points from their two games and are looking to make it three wins from three.",
       "Galacticos starting XI, from the club's team list: Tamilore Bankole; Paul Emmanuel, Elegbeleye Seun, Folarin Yemi, Aworinde Abiodun; Akerele Joshua, Johnson Emmanuel, Ajonagbolo Marvelous; Adeola Surprise, Moses Joshua, Adefayo Funsho.",
       "Galacticos substitutes: Adegboye Ayomide, Olusayo Ayomide, Adebiyi Adewale and Ogungbemi Desmond. Centre-back Adeboye Goodnews misses out through injury.",
@@ -177,10 +177,10 @@ export const STORIES: Story[] = [
     ],
     image: {
       src: "/news/2026-12-18-eksuth-galacticos-kick-off/lead.jpg",
-      alt: "EKSUTH FC players in red and EKSU Galacticos FC players in white shaking hands in a line before kick-off",
+      alt: "EKSUTH FC players in red and EKSU Galacticos FA players in white shaking hands in a line before kick-off",
       width: 1600,
       height: 1200,
-      caption: "EKSUTH FC and EKSU Galacticos FC exchange handshakes before kick-off.",
+      caption: "EKSUTH FC and EKSU Galacticos FA exchange handshakes before kick-off.",
     },
     gallery: [
       { src: "/news/2026-12-18-eksuth-galacticos-kick-off/2.jpg", alt: "Captains and goalkeepers greeting the match officials before kick-off", width: 1600, height: 1200 },
@@ -190,8 +190,8 @@ export const STORIES: Story[] = [
     matchId: "1a0d00df-7060-4464-9043-7b8875938d16",
     teamIds: ["d96475f2-376d-4a94-8b36-6a3be07b86ce", "ad5919a6-4531-49cd-8513-ab4a75826a54"],
     competitionId: "e2db92fc-1258-4180-83ae-20b5e79ec136",
-    seoTitle: "Kick-off: EKSUTH FC v EKSU Galacticos FC, ENS Unity Cup 2026",
-    seoDescription: "EKSUTH FC and Group A leaders EKSU Galacticos FC kick off in the ENS Unity Cup 2026 on the EKSU Pitch. Line-ups and live updates.",
+    seoTitle: "Kick-off: EKSUTH FC v EKSU Galacticos FA, ENS Unity Cup 2026",
+    seoDescription: "EKSUTH FC and Group A leaders EKSU Galacticos FA kick off in the ENS Unity Cup 2026 on the EKSU Pitch. Line-ups and live updates.",
   },
   {
     id: "galacticos-captain-speaks-before-eksuth-fc-ens-unity-cup",
@@ -202,9 +202,9 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-18T11:50:00+01:00",
     headline: "Exclusive: \u201cWe take it one game at a time\u201d — Galacticos captain on Na Royal loss and EKSUTH FC test",
     summary:
-      "The EKSU Galacticos FC captain talks the Na Royal FC defeat, leading Group A and today's ENS Unity Cup test against EKSUTH FC: \u201cWe take it one game at a time.\u201d",
+      "The EKSU Galacticos FA captain talks the Na Royal FC defeat, leading Group A and today's ENS Unity Cup test against EKSUTH FC: \u201cWe take it one game at a time.\u201d",
     body: [
-      "Before kick-off against EKSUTH FC, EKSU Sports Hub caught up with the EKSU Galacticos FC captain to talk about the ENS Unity Cup 2026 and the team's last match. The Galacticos top Group A with six points from two games.",
+      "Before kick-off against EKSUTH FC, EKSU Sports Hub caught up with the EKSU Galacticos FA captain to talk about the ENS Unity Cup 2026 and the team's last match. The Galacticos top Group A with six points from two games.",
       "On the 2–0 NLO Cup defeat at Na Royal FC: \u201cIt wasn't the result we wanted. We didn't take our chances, and they punished us. We've looked at what went wrong and we've moved on.\u201d",
       "On how the dressing room reacted: \u201cNobody was happy, but the spirit is still strong. We know what this team can do.\u201d",
       "On leading Group A: \u201cTwo wins from two is a good start, but it means nothing if we drop points now. We take it one game at a time.\u201d",
@@ -215,7 +215,7 @@ export const STORIES: Story[] = [
     ],
     image: {
       src: "/news/2026-12-18-galacticos-captain-interview/lead.jpg",
-      alt: "EKSU Galacticos FC captain in the navy and gold number 3 shirt, holding a phone up for an interview before the match",
+      alt: "EKSU Galacticos FA captain in the navy and gold number 3 shirt, holding a phone up for an interview before the match",
       width: 1200,
       height: 1600,
       caption: "The Galacticos captain speaks to EKSU Sports Hub before the EKSUTH FC match.",
@@ -229,7 +229,7 @@ export const STORIES: Story[] = [
     teamIds: ["ad5919a6-4531-49cd-8513-ab4a75826a54"],
     competitionId: "e2db92fc-1258-4180-83ae-20b5e79ec136",
     seoTitle: "Galacticos captain speaks ahead of EKSUTH FC clash",
-    seoDescription: "EKSU Sports Hub speaks to the EKSU Galacticos FC captain before their ENS Unity Cup 2026 Group A match against EKSUTH FC.",
+    seoDescription: "EKSU Sports Hub speaks to the EKSU Galacticos FA captain before their ENS Unity Cup 2026 Group A match against EKSUTH FC.",
   },
   {
     id: "eksuth-fc-warm-up-before-galacticos-ens-unity-cup",
@@ -240,9 +240,9 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-18T11:45:00+01:00",
     headline: "EKSUTH FC go through their warm-up before ENS Unity Cup debut against Galacticos",
     summary:
-      "EKSUTH FC were seen warming up before their first ENS Unity Cup 2026 match, a Group A meeting with leaders EKSU Galacticos FC at 12:00 PM on the EKSU Pitch.",
+      "EKSUTH FC were seen warming up before their first ENS Unity Cup 2026 match, a Group A meeting with leaders EKSU Galacticos FA at 12:00 PM on the EKSU Pitch.",
     body: [
-      "EKSUTH FC are getting ready. The newest side in Group A of the ENS Unity Cup 2026 were seen going through their warm-up before this afternoon's meeting with EKSU Galacticos FC.",
+      "EKSUTH FC are getting ready. The newest side in Group A of the ENS Unity Cup 2026 were seen going through their warm-up before this afternoon's meeting with EKSU Galacticos FA.",
       "In their red College of Medicine shirts, the players worked through stretches and ball drills, with the goalkeeper in green and a member of the team in the blue EKSUTH FC kit keeping a close eye on the session.",
       "It is a big first test. EKSUTH FC are playing their first match of the tournament, while the Galacticos top Group A with six points from their two games.",
       "Kick-off is at 12:00 PM on the EKSU Pitch. Follow the match live, with line-ups and the Group A table, on EKSU Sports Hub.",
@@ -263,7 +263,7 @@ export const STORIES: Story[] = [
     teamIds: ["d96475f2-376d-4a94-8b36-6a3be07b86ce"],
     competitionId: "e2db92fc-1258-4180-83ae-20b5e79ec136",
     seoTitle: "EKSUTH FC warm up before ENS Unity Cup debut v Galacticos",
-    seoDescription: "Photos: EKSUTH FC warm up before their first ENS Unity Cup 2026 match, against Group A leaders EKSU Galacticos FC at 12:00 PM on the EKSU Pitch.",
+    seoDescription: "Photos: EKSUTH FC warm up before their first ENS Unity Cup 2026 match, against Group A leaders EKSU Galacticos FA at 12:00 PM on the EKSU Pitch.",
   },
   {
     id: "get-well-soon-goodnews-galacticos-defender-injured",
@@ -274,9 +274,9 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-17T20:50:00+01:00",
     headline: "Get well soon, Goodnews: Galacticos defender sidelined as injury blow hits the back line",
     summary:
-      "EKSU Galacticos FC centre-back Adeboye Goodnews picked up an injury in the NLO Cup match against Na Royal FC and has been ruled out of Saturday's game against Roms. He could miss the rest of the year.",
+      "EKSU Galacticos FA centre-back Adeboye Goodnews picked up an injury in the NLO Cup match against Na Royal FC and has been ruled out of Saturday's game against Roms. He could miss the rest of the year.",
     body: [
-      "It is not the news Galacticos fans wanted. Centre-back Adeboye Goodnews, one of the steady names in the EKSU Galacticos FC defence, picked up an injury in Tuesday's NLO Cup match against Na Royal FC.",
+      "It is not the news Galacticos fans wanted. Centre-back Adeboye Goodnews, one of the steady names in the EKSU Galacticos FA defence, picked up an injury in Tuesday's NLO Cup match against Na Royal FC.",
       "The club has confirmed he will not be available for Saturday's NLO Cup home game against Roms (4:00 PM, Saturday 19 December), and the injury could keep him out of the remaining matches this year.",
       "Goodnews wore the number 6 shirt and started at the back against Na Royal FC, a match Galacticos lost 2–0. Losing him adds to a difficult week for the side, who now have to reshuffle their defence before Roms come to town.",
       "No timeline for his return has been given yet. EKSU Sports Hub will share any update on his recovery as soon as the club confirms it.",
@@ -294,7 +294,7 @@ export const STORIES: Story[] = [
     matchId: "1469ede1-2625-4413-acce-443bb7eb1b87",
     teamIds: ["ad5919a6-4531-49cd-8513-ab4a75826a54"],
     seoTitle: "Adeboye Goodnews injury: Galacticos defender out against Roms",
-    seoDescription: "EKSU Galacticos FC centre-back Adeboye Goodnews is injured, ruled out of the NLO Cup match against Roms on 19 December, and could miss the rest of the year.",
+    seoDescription: "EKSU Galacticos FA centre-back Adeboye Goodnews is injured, ruled out of the NLO Cup match against Roms on 19 December, and could miss the rest of the year.",
   },
   {
     id: "half-time-darul-haq-0-4-satellite-humah",
@@ -342,7 +342,7 @@ export const STORIES: Story[] = [
       "Group A: Fountain FC 3–0 Surprise FC. Fountain pick up their first win after their opening defeat to Aduralere FC and move up to second.",
       "Group B: De-Light Football Academy 0–2 Igede FC, and Agbana Wonderful Football Academy 0–1 Bellatores Sports Club.",
       "Igede go top of Group B on 4 points from two games, ahead of Bellatores and De-Light on 3. Agbana have 1 point.",
-      "In Group A, EKSU Galacticos FC lead with 6 points from two wins, with Fountain and Aduralere on 3 and Surprise yet to score.",
+      "In Group A, EKSU Galacticos FA lead with 6 points from two wins, with Fountain and Aduralere on 3 and Surprise yet to score.",
       "The competition, played as the Bayo Arabi Memorial Unity Cup at the Irepodun/Ifelodun Local Football Council and powered by ENS Media Concept, continues with the remaining group fixtures. Goal scorers for today's matches have not yet been reported.",
       "Full tables, fixtures and results are on the ENS Unity Cup 2026 page on EKSU Sports Hub.",
     ],
@@ -434,11 +434,11 @@ export const STORIES: Story[] = [
     category: "MATCH_REPORT",
     kind: "report",
     publishedAt: "2026-12-15T17:05:00+01:00",
-    headline: "Half-time: Na Royal FC 1–0 EKSU Galacticos FC",
+    headline: "Half-time: Na Royal FC 1–0 EKSU Galacticos FA",
     summary:
-      "Na Royal FC lead EKSU Galacticos FC 1–0 at the break in the NLO Cup after a goal in first-half stoppage time.",
+      "Na Royal FC lead EKSU Galacticos FA 1–0 at the break in the NLO Cup after a goal in first-half stoppage time.",
     body: [
-      "Na Royal FC go into half-time 1–0 up against EKSU Galacticos FC in the NLO Cup, after scoring in the second minute of first-half stoppage time (45+2').",
+      "Na Royal FC go into half-time 1–0 up against EKSU Galacticos FA in the NLO Cup, after scoring in the second minute of first-half stoppage time (45+2').",
       "It was a tight opening 45 minutes between the sides, with Galacticos in white and navy and Na Royal in blue.",
       "Galacticos' Johnson Emmanuel was shown a yellow card in the 33rd minute.",
       "Galacticos came into the game on a four-match winning run and have the second half to respond.",
@@ -449,7 +449,7 @@ export const STORIES: Story[] = [
       alt: "A Galacticos player in white, number 2, and Na Royal FC players in blue contest the ball during the first half",
       width: 1200,
       height: 1600,
-      caption: "First-half action between Na Royal FC and EKSU Galacticos FC.",
+      caption: "First-half action between Na Royal FC and EKSU Galacticos FA.",
     },
     gallery: [
       { src: `${NRHT}/referee.jpg`, alt: "The referee in red speaks to the Galacticos captain as players from both sides look on", width: 1200, height: 1600 },
@@ -459,8 +459,8 @@ export const STORIES: Story[] = [
     ],
     imageCredit: null,
     matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
-    seoTitle: "Half-time: Na Royal FC 1–0 EKSU Galacticos FC (NLO Cup)",
-    seoDescription: "Na Royal FC lead EKSU Galacticos FC 1–0 at half-time in the NLO Cup on Tuesday 15 December 2026, with a goal in first-half stoppage time.",
+    seoTitle: "Half-time: Na Royal FC 1–0 EKSU Galacticos FA (NLO Cup)",
+    seoDescription: "Na Royal FC lead EKSU Galacticos FA 1–0 at half-time in the NLO Cup on Tuesday 15 December 2026, with a goal in first-half stoppage time.",
   },
   {
     id: "galacticos-team-talk-before-na-royal-fc-kick-off",
@@ -471,16 +471,16 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-15T16:15:00+01:00",
     headline: "Final words: Galacticos get their team talk before Na Royal FC kick-off",
     summary:
-      "EKSU Galacticos FC gathered on the pitch for a last team talk from the coaching staff before kick-off against Na Royal FC in the NLO Cup.",
+      "EKSU Galacticos FA gathered on the pitch for a last team talk from the coaching staff before kick-off against Na Royal FC in the NLO Cup.",
     body: [
-      "EKSU Galacticos FC gathered on the pitch for a final team talk before kick-off against Na Royal FC in the NLO Cup.",
+      "EKSU Galacticos FA gathered on the pitch for a final team talk before kick-off against Na Royal FC in the NLO Cup.",
       "In their white and navy match kit, the starting XI and goalkeeper huddled around the coaching staff on the touchline for last instructions.",
       "The players listened closely and talked among themselves before taking their positions for the start of the match.",
-      "Follow Na Royal FC v EKSU Galacticos FC live in the match centre on EKSU Sports Hub, with the line-ups and minute-by-minute updates.",
+      "Follow Na Royal FC v EKSU Galacticos FA live in the match centre on EKSU Sports Hub, with the line-ups and minute-by-minute updates.",
     ],
     image: {
       src: `${GALTALK}/cover.jpg`,
-      alt: "EKSU Galacticos FC players in white and navy kit gathered around a coach on the touchline before kick-off",
+      alt: "EKSU Galacticos FA players in white and navy kit gathered around a coach on the touchline before kick-off",
       width: 1600,
       height: 1200,
       caption: "Last instructions for Galacticos before kick-off against Na Royal FC.",
@@ -494,7 +494,7 @@ export const STORIES: Story[] = [
     imageCredit: null,
     matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
     seoTitle: "Galacticos team talk before Na Royal FC kick-off (NLO Cup)",
-    seoDescription: "EKSU Galacticos FC gather for a final team talk before kick-off against Na Royal FC in the NLO Cup, Tuesday 15 December 2026.",
+    seoDescription: "EKSU Galacticos FA gather for a final team talk before kick-off against Na Royal FC in the NLO Cup, Tuesday 15 December 2026.",
   },
   {
     id: "galacticos-put-through-their-paces-before-na-royal-fc",
@@ -505,17 +505,17 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-15T15:35:00+01:00",
     headline: "Galacticos put through their paces before Na Royal FC clash",
     summary:
-      "EKSU Galacticos FC players were seen training and warming up ahead of this afternoon's NLO Cup match against Na Royal FC, which kicks off at 4:00 PM.",
+      "EKSU Galacticos FA players were seen training and warming up ahead of this afternoon's NLO Cup match against Na Royal FC, which kicks off at 4:00 PM.",
     body: [
-      "EKSU Galacticos FC were put through their paces as the squad trained and warmed up before this afternoon's NLO Cup meeting with Na Royal FC.",
+      "EKSU Galacticos FA were put through their paces as the squad trained and warmed up before this afternoon's NLO Cup meeting with Na Royal FC.",
       "Players in the club's gold, navy and white kits went through jogging drills, stretches and running work across the pitch, with the goalkeepers joining in alongside the outfield players.",
       "The session ended with the squad and staff gathering in a tight huddle before heading off to get ready for kick-off.",
       "Galacticos go into the game on a four-match winning run across the NLO Cup and the ENS Unity Cup.",
-      "Kick-off is at 4:00 PM. Follow Na Royal FC v EKSU Galacticos FC live in the match centre on EKSU Sports Hub, with line-ups, score predictions and minute-by-minute updates.",
+      "Kick-off is at 4:00 PM. Follow Na Royal FC v EKSU Galacticos FA live in the match centre on EKSU Sports Hub, with line-ups, score predictions and minute-by-minute updates.",
     ],
     image: {
       src: `${GALTRN}/cover.jpg`,
-      alt: "EKSU Galacticos FC players jogging across the pitch together during their pre-match session",
+      alt: "EKSU Galacticos FA players jogging across the pitch together during their pre-match session",
       width: 1600,
       height: 1200,
       caption: "Galacticos warm up before their NLO Cup match against Na Royal FC.",
@@ -536,7 +536,7 @@ export const STORIES: Story[] = [
     imageCredit: null,
     matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
     seoTitle: "Galacticos train before Na Royal FC clash (NLO Cup)",
-    seoDescription: "EKSU Galacticos FC train and warm up before their NLO Cup match against Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
+    seoDescription: "EKSU Galacticos FA train and warm up before their NLO Cup match against Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
   },
   {
     id: "galacticos-watch-from-the-stands-before-na-royal-fc",
@@ -547,17 +547,17 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-15T09:45:00+01:00",
     headline: "Galacticos watch from the stands before Na Royal FC clash",
     summary:
-      "EKSU Galacticos FC players took in the action from the stands before their own NLO Cup meeting with Na Royal FC, which kicks off at 4:00 PM today.",
+      "EKSU Galacticos FA players took in the action from the stands before their own NLO Cup meeting with Na Royal FC, which kicks off at 4:00 PM today.",
     body: [
-      "EKSU Galacticos FC players took their places in the stands to watch the action on the pitch before their own NLO Cup match against Na Royal FC today.",
+      "EKSU Galacticos FA players took their places in the stands to watch the action on the pitch before their own NLO Cup match against Na Royal FC today.",
       "Dressed in the club's gold and navy kit, the squad lined the front of the covered stand, following the play closely as their own kick-off drew nearer.",
       "It was a chance to study the surface and settle in before stepping out themselves, with the fixture against Na Royal FC set for 4:00 PM.",
       "Galacticos go into the game on a four-match winning run across the NLO Cup and the ENS Unity Cup.",
-      "Follow EKSU Galacticos FC v Na Royal FC live in the match centre on EKSU Sports Hub, with line-ups, score predictions and minute-by-minute updates.",
+      "Follow EKSU Galacticos FA v Na Royal FC live in the match centre on EKSU Sports Hub, with line-ups, score predictions and minute-by-minute updates.",
     ],
     image: {
       src: `${GALSTD}/cover.jpg`,
-      alt: "EKSU Galacticos FC players in gold and navy kit standing in a covered stadium stand, watching the pitch",
+      alt: "EKSU Galacticos FA players in gold and navy kit standing in a covered stadium stand, watching the pitch",
       width: 1600,
       height: 1200,
       caption: "Galacticos players watch from the stands before their NLO Cup match.",
@@ -571,7 +571,7 @@ export const STORIES: Story[] = [
     imageCredit: null,
     matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
     seoTitle: "Galacticos watch from the stands before Na Royal FC (NLO Cup)",
-    seoDescription: "EKSU Galacticos FC players watch from the stands before their NLO Cup match against Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
+    seoDescription: "EKSU Galacticos FA players watch from the stands before their NLO Cup match against Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
   },
   {
     id: "galacticos-travelling-squad-na-royal-fc",
@@ -582,9 +582,9 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-15T01:15:00+01:00",
     headline: "Galacticos name 18-man travelling squad for Na Royal FC clash",
     summary:
-      "EKSU Galacticos FC travel to Na Royal FC today in the NLO Cup, with an 18-man squad named for the rescheduled fixture. Kick-off is 4:00 PM.",
+      "EKSU Galacticos FA travel to Na Royal FC today in the NLO Cup, with an 18-man squad named for the rescheduled fixture. Kick-off is 4:00 PM.",
     body: [
-      "EKSU Galacticos FC have named an 18-man travelling squad for today’s NLO Cup trip to Na Royal FC. The fixture, first set for Saturday 12 December, was postponed and now kicks off at 4:00 PM on Tuesday 15 December.",
+      "EKSU Galacticos FA have named an 18-man travelling squad for today’s NLO Cup trip to Na Royal FC. The fixture, first set for Saturday 12 December, was postponed and now kicks off at 4:00 PM on Tuesday 15 December.",
       "Goalkeepers: Tamilore Bankole and Adegboye Ayomide.",
       "Defenders: Olusayo Ayomide, Adeboye Goodnews, Elegbeleye Seun, Ogunsakin Seyi, Kayode Femi and Oyebanji Adeyemi.",
       "Midfielders: Damilola Gabriel, Peter Abiodun, Jonhnson Emmanuel, Aladejana Dotun and Adeyemi Samson.",
@@ -594,7 +594,7 @@ export const STORIES: Story[] = [
     ],
     image: {
       src: "/news/2026-12-15-galacticos-travelling-squad/poster.jpg",
-      alt: "EKSU Galacticos FC travelling squad poster for the NLO Cup away match at Na Royal FC on Tuesday 15 December 2026, listing 18 players by position",
+      alt: "EKSU Galacticos FA travelling squad poster for the NLO Cup away match at Na Royal FC on Tuesday 15 December 2026, listing 18 players by position",
       width: 1080,
       height: 1350,
       caption: "The 18 players making the trip to Na Royal FC.",
@@ -603,7 +603,7 @@ export const STORIES: Story[] = [
     imageCredit: null,
     matchId: "ed7c5cd2-14ef-4a2f-a663-1e08bfee96e9",
     seoTitle: "Galacticos travelling squad v Na Royal FC (NLO Cup)",
-    seoDescription: "EKSU Galacticos FC name an 18-man travelling squad for the NLO Cup trip to Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
+    seoDescription: "EKSU Galacticos FA name an 18-man travelling squad for the NLO Cup trip to Na Royal FC, Tuesday 15 December 2026, 4:00 PM.",
   },
   {
     id: "pharmacy-join-vc-cup-2026-2027",
@@ -816,11 +816,11 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-13T14:23:00+01:00",
     headline: "Galacticos warm up ahead of Aduralere FC match",
     summary:
-      "EKSU Galacticos FC players went through their pre-match warm-up before Sunday's ENS Unity Cup meeting with Aduralere FC.",
+      "EKSU Galacticos FA players went through their pre-match warm-up before Sunday's ENS Unity Cup meeting with Aduralere FC.",
     body: [
-      "EKSU Galacticos FC players were seen warming up on the red-earth pitch ahead of their ENS Unity Cup match against Aduralere FC.",
+      "EKSU Galacticos FA players were seen warming up on the red-earth pitch ahead of their ENS Unity Cup match against Aduralere FC.",
       "The squad moved through light runs and stretches as preparations continued before the scheduled 14:00 WAT kick-off.",
-      "See EKSU Galacticos FC v Aduralere FC in the Match centre on EKSU Sports Hub.",
+      "See EKSU Galacticos FA v Aduralere FC in the Match centre on EKSU Sports Hub.",
     ],
     image: { src: `${GALADWU}/lead.jpg`, alt: "EKSU Galacticos players warming up together on a red-earth pitch", width: 1536, height: 1152 },
     gallery: [
@@ -843,12 +843,12 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-09T15:59:00+01:00",
     headline: "Galacticos go through their paces before Surprise FC friendly",
     summary:
-      "EKSU Galacticos FC put in the work on the pitch, from laps and ball work to a team huddle, as they got ready for today's friendly against Surprise FC.",
+      "EKSU Galacticos FA put in the work on the pitch, from laps and ball work to a team huddle, as they got ready for today's friendly against Surprise FC.",
     body: [
-      "EKSU Galacticos FC were out on the pitch getting ready for today's friendly against Surprise FC.",
+      "EKSU Galacticos FA were out on the pitch getting ready for today's friendly against Surprise FC.",
       "The players ran laps in a line around the pitch, worked with the ball in small groups and stopped to listen to instructions on the touchline.",
       "Then the squad came together in a tight huddle, arms around each other, before getting back to work.",
-      "Follow EKSU Galacticos FC v Surprise FC live on EKSU Sports Hub.",
+      "Follow EKSU Galacticos FA v Surprise FC live on EKSU Sports Hub.",
     ],
     image: { src: `${GALSP}/lead.jpg`, alt: "EKSU Galacticos players in a team huddle on the pitch", width: 1600, height: 1200 },
     gallery: [
@@ -869,12 +869,12 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-09T15:35:00+01:00",
     headline: "Surprise FC arrive for today's friendly against EKSU Galacticos",
     summary:
-      "The visitors are here. Surprise FC have arrived ahead of this afternoon's friendly against EKSU Galacticos FC, with kick-off at 3:40 PM.",
+      "The visitors are here. Surprise FC have arrived ahead of this afternoon's friendly against EKSU Galacticos FA, with kick-off at 3:40 PM.",
     body: [
-      "The visitors are in town. Surprise FC have arrived for this afternoon's friendly against EKSU Galacticos FC.",
+      "The visitors are in town. Surprise FC have arrived for this afternoon's friendly against EKSU Galacticos FA.",
       "Players and officials stepped off the team bus with their kit bags and boots in hand, taking a first look around before getting ready for the game.",
       "Kick-off is at 3:40 PM.",
-      "Follow EKSU Galacticos FC v Surprise FC live on EKSU Sports Hub.",
+      "Follow EKSU Galacticos FA v Surprise FC live on EKSU Sports Hub.",
     ],
     image: { src: `${SURAR}/lead.jpg`, alt: "Surprise FC players and officials beside their team bus after arriving", width: 1600, height: 1200 },
     gallery: [
@@ -895,13 +895,13 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-08T16:53:00+01:00",
     headline: "Training under way: coach keeps a close eye on the Galacticos",
     summary:
-      "EKSU Galacticos FC's training session is under way, with the coach watching every move as the squad prepares for Saturday's NLO Cup trip to Na Royal FC.",
+      "EKSU Galacticos FA's training session is under way, with the coach watching every move as the squad prepares for Saturday's NLO Cup trip to Na Royal FC.",
     body: [
-      "Training is under way for EKSU Galacticos FC.",
+      "Training is under way for EKSU Galacticos FA.",
       "Ball at his feet and whistle around his neck, the coach watched closely from the side as the players went through their work on the pitch.",
       "The squad worked hard in the session, with players pausing to catch their breath and regroup between drills before going again.",
       "Every session counts this week. The Galacticos travel to Na Royal FC in the NLO Cup on Saturday 12 December, with kick-off at 4:00 PM.",
-      "Follow Na Royal FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "Follow Na Royal FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${GALTU}/lead.jpg`, alt: "The Galacticos coach stands on the pitch with his foot on the ball as a player jogs past", width: 1600, height: 1200 },
     gallery: [
@@ -924,13 +924,13 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-08T16:34:00+01:00",
     headline: "Galacticos back to work ahead of Na Royal FC trip",
     summary:
-      "Fresh from their 6–1 win over Telu FC, EKSU Galacticos FC have returned to training as they prepare to face Na Royal FC in the NLO Cup on Saturday.",
+      "Fresh from their 6–1 win over Telu FC, EKSU Galacticos FA have returned to training as they prepare to face Na Royal FC in the NLO Cup on Saturday.",
     body: [
-      "There was no time to dwell on the big win. Days after beating Telu FC 6–1, EKSU Galacticos FC were back on the training pitch.",
+      "There was no time to dwell on the big win. Days after beating Telu FC 6–1, EKSU Galacticos FA were back on the training pitch.",
       "The session focused on the basics: ball control, passing drills and plenty of touches, with players working in small groups across the pitch before stretching it out together.",
       "The mood was relaxed but focused, with a few laughs between drills as the squad built towards the next challenge.",
       "Next up is an away trip to Na Royal FC in the NLO Cup on Saturday 12 December, with kick-off at 4:00 PM.",
-      "Follow Na Royal FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "Follow Na Royal FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${GALNR}/lead.jpg`, alt: "A Galacticos player controls the ball on his chest at training", width: 1600, height: 1200 },
     gallery: [
@@ -950,9 +950,9 @@ export const STORIES: Story[] = [
     "kind": "report",
     "publishedAt": "2026-12-05T16:03:00+01:00",
     "headline": "Kick-off: EKSU Galacticos take on Telu FC in the NLO Cup",
-    "summary": "The NLO Cup clash between EKSU Galacticos FC and Telu FC is under way.",
+    "summary": "The NLO Cup clash between EKSU Galacticos FA and Telu FC is under way.",
     "body": [
-      "The NLO Cup meeting between EKSU Galacticos FC and Telu FC has kicked off.",
+      "The NLO Cup meeting between EKSU Galacticos FA and Telu FC has kicked off.",
       "Both teams made their way onto the pitch and exchanged pre-match greetings with the match officials before taking their positions.",
       "The Galacticos come into the fixture following a 3–0 victory over F8 Ballers, while their previous meeting with Telu FC ended in a 1–1 draw.",
       "Follow EKSU Sports Hub for live scores and match updates."
@@ -977,9 +977,9 @@ export const STORIES: Story[] = [
     summary:
       "EKSU Galacticos players are warming up on the pitch ahead of Saturday's NLO Cup match against Telu FC.",
     body: [
-      "EKSU Galacticos FC players have taken to the pitch for their warm-up ahead of the NLO Cup meeting with Telu FC.",
+      "EKSU Galacticos FA players have taken to the pitch for their warm-up ahead of the NLO Cup meeting with Telu FC.",
       "The group jogged across the turf as preparations continued before the scheduled 16:00 WAT kick-off.",
-      "Follow EKSU Galacticos FC v Telu FC live on EKSU Sports Hub.",
+      "Follow EKSU Galacticos FA v Telu FC live on EKSU Sports Hub.",
     ],
     image: { src: `${GALDECWU}/lead.jpg`, alt: "EKSU Galacticos players jogging during their pre-match warm-up", width: 1536, height: 1152 },
     gallery: [
@@ -998,11 +998,11 @@ export const STORIES: Story[] = [
     publishedAt: "2026-12-05T15:28:00+01:00",
     headline: "Telu FC warm up ahead of EKSU Galacticos clash",
     summary:
-      "Telu FC players were seen warming up on the pitch ahead of their NLO Cup meeting with EKSU Galacticos FC on Saturday.",
+      "Telu FC players were seen warming up on the pitch ahead of their NLO Cup meeting with EKSU Galacticos FA on Saturday.",
     body: [
-      "Telu FC players took to the pitch for their warm-up ahead of Saturday's NLO Cup meeting with EKSU Galacticos FC.",
+      "Telu FC players took to the pitch for their warm-up ahead of Saturday's NLO Cup meeting with EKSU Galacticos FA.",
       "The squad moved together across the turf near the goal as preparations continued before kick-off. The match is scheduled for 16:00 WAT.",
-      "Follow EKSU Galacticos FC v Telu FC live on EKSU Sports Hub.",
+      "Follow EKSU Galacticos FA v Telu FC live on EKSU Sports Hub.",
     ],
     image: { src: `${TELWU}/lead.jpg`, alt: "Telu FC players warming up together on the pitch", width: 1536, height: 1152 },
     gallery: [
@@ -1138,7 +1138,7 @@ export const STORIES: Story[] = [
     summary:
       "Fresh from their 3–0 NLO Cup win over F8 Ballers, EKSU Galacticos were back on the training pitch on Wednesday as they prepare to host Telu FC on Saturday.",
     body: [
-      "EKSU Galacticos FC were back on the training pitch on Wednesday evening, as the team representing Ekiti State University prepares for its next NLO Cup outing.",
+      "EKSU Galacticos FA were back on the training pitch on Wednesday evening, as the team representing Ekiti State University prepares for its next NLO Cup outing.",
       "A big squad turned out for the session on the red-earth pitch, working through ball drills, passing and short games, with the coaches gathering the players for instructions between exercises.",
       "The Galacticos go into the next game in good form after beating F8 Ballers 3–0 at Legacy Stadium in Lagos last Saturday, with goals from Emmanuel Olorunfemi, Olaniyan James and Abiodun Olamide.",
       "Next up is Telu FC at home on Saturday 5 December. The sides drew 1–1 when they met on 7 November.",
@@ -1194,7 +1194,7 @@ export const STORIES: Story[] = [
     summary:
       "Goals from Emmanuel Olorunfemi, Olaniyan James and Abiodun Olamide gave EKSU Galacticos a 3–0 win over F8 Ballers FC at Legacy Stadium, Lagos, two weeks after losing 4–3 to the same side.",
     body: [
-      "EKSU Galacticos FC have their revenge. The team representing Ekiti State University beat F8 Ballers FC 3–0 in the NLO Cup at Legacy Stadium in Lagos, and kept a clean sheet.",
+      "EKSU Galacticos FA have their revenge. The team representing Ekiti State University beat F8 Ballers FC 3–0 in the NLO Cup at Legacy Stadium in Lagos, and kept a clean sheet.",
       "Emmanuel Olorunfemi opened the scoring from the penalty spot in the 31st minute, and the F8 Ballers goalkeeper was booked in the same incident. The Galacticos led 1–0 at half-time.",
       "The bench made the difference after the break. Olaniyan James came on for the injured Emma in midfield in the 53rd minute and doubled the lead eight minutes later. Abiodun Olamide made it 3–0 in the 74th minute.",
       "The Galacticos also brought on Fabian for Angoria in the 63rd minute and Jose Moses for Tenge in the 78th minute. Olorunfemi and Tenge were both shown yellow cards in the second half.",
@@ -1227,12 +1227,12 @@ export const STORIES: Story[] = [
     summary:
       "Abiodun Olamide scored in the 74th minute to put EKSU Galacticos 3–0 up against F8 Ballers FC in the NLO Cup at Legacy Stadium, Lagos.",
     body: [
-      "EKSU Galacticos FC are 3–0 up against F8 Ballers FC in the NLO Cup at Legacy Stadium in Lagos.",
+      "EKSU Galacticos FA are 3–0 up against F8 Ballers FC in the NLO Cup at Legacy Stadium in Lagos.",
       "Abiodun Olamide got the third in the 74th minute, sparking celebrations with team-mates and staff on the touchline.",
       "It follows Emmanuel Olorunfemi's 31st-minute penalty and a 61st-minute goal from substitute Olaniyan James.",
       "F8 Ballers tried to respond with two changes in the 70th and 71st minutes, while Tenge was booked for the Galacticos in the 67th minute.",
       "With the clock ticking down, the school team is on course for revenge after their 4–3 defeat to F8 Ballers on 14 November. EKSU students, keep sharing the match.",
-      "Follow F8 Ballers FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "Follow F8 Ballers FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${GAL3}/lead.jpg`, alt: "EKSU Galacticos players run back smiling after scoring their third goal", width: 1600, height: 1200 },
     gallery: [
@@ -1258,12 +1258,12 @@ export const STORIES: Story[] = [
     summary:
       "Olaniyan James, on as a 53rd-minute substitute, scored in the 61st minute to put EKSU Galacticos 2–0 up against F8 Ballers FC in the NLO Cup.",
     body: [
-      "EKSU Galacticos FC now lead F8 Ballers FC 2–0 in the NLO Cup at Legacy Stadium in Lagos.",
+      "EKSU Galacticos FA now lead F8 Ballers FC 2–0 in the NLO Cup at Legacy Stadium in Lagos.",
       "The second goal came from the bench. Olaniyan James replaced the injured Emma in midfield in the 53rd minute and scored eight minutes later, in the 61st minute.",
       "It builds on Emmanuel Olorunfemi's 31st-minute penalty, which gave the Galacticos a 1–0 lead at the break. Olorunfemi was later shown a yellow card in the 59th minute.",
       "The Galacticos made a second change in the 63rd minute, with Fabian coming on for Angoria.",
       "The school team is closing in on revenge for their 4–3 defeat to F8 Ballers on 14 November. EKSU students, keep the support coming and share the match.",
-      "Follow F8 Ballers FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "Follow F8 Ballers FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${GAL2}/lead.jpg`, alt: "EKSU Galacticos players in white and purple during the second half against F8 Ballers", width: 1600, height: 1200 },
     gallery: [
@@ -1284,12 +1284,12 @@ export const STORIES: Story[] = [
     summary:
       "Emmanuel Olorunfemi converted a 31st-minute penalty to give EKSU Galacticos a 1–0 half-time lead over F8 Ballers FC in the NLO Cup at Legacy Stadium, Lagos.",
     body: [
-      "EKSU Galacticos FC lead F8 Ballers FC 1–0 at half-time in their NLO Cup meeting at Legacy Stadium in Lagos.",
+      "EKSU Galacticos FA lead F8 Ballers FC 1–0 at half-time in their NLO Cup meeting at Legacy Stadium in Lagos.",
       "The breakthrough came from the spot. The Galacticos were awarded a penalty in the 31st minute, and the F8 Ballers goalkeeper was shown a yellow card in the same incident. Emmanuel Olorunfemi stepped up and scored it.",
       "It was a physical first half, with plenty of tough challenges in midfield. Play was stopped more than once for players to receive treatment, and the Galacticos' medical staff were called on to the pitch.",
       "The Galacticos are 45 minutes away from avenging their 4–3 defeat to F8 Ballers on 14 November.",
       "EKSU students, keep backing the school team and share the match with your friends. Predictions are closed, but you can still cheer the team on in the Fans tab.",
-      "Follow F8 Ballers FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "Follow F8 Ballers FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${GALHT}/lead.jpg`, alt: "The EKSU Galacticos captain carries the ball forward as an F8 Ballers player lies on the turf", width: 1600, height: 1200 },
     gallery: [
@@ -1316,12 +1316,12 @@ export const STORIES: Story[] = [
     summary:
       "EKSU Galacticos and F8 Ballers FC have kicked off their NLO Cup meeting at Legacy Stadium in Lagos, two weeks after F8 Ballers won the reverse fixture 4–3.",
     body: [
-      "The NLO Cup clash between F8 Ballers FC and EKSU Galacticos FC is under way at Legacy Stadium in Lagos.",
+      "The NLO Cup clash between F8 Ballers FC and EKSU Galacticos FA is under way at Legacy Stadium in Lagos.",
       "The two teams walked out together behind the match officials and shook hands down the line before kick-off. The Galacticos, in white and purple, gathered in a huddle and applauded before taking their positions, while F8 Ballers wore maroon and black.",
       "The Galacticos have lined up in a 4-3-3: Ayomide in goal; Gavi, Abuja, Goodnews and Samson in defence; Dotun, Emma and Abiodun Olamide in midfield; and Tenge, Emmanuel Olorunfemi and Angoria in attack.",
       "There is a score to settle. F8 Ballers won the last meeting 4–3 on 14 November, and the Galacticos, carrying the name of Ekiti State University, are out to put that right.",
       "EKSU students, get behind the team and share the match with your friends.",
-      "Follow F8 Ballers FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "Follow F8 Ballers FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${GALKO}/lead.jpg`, alt: "EKSU Galacticos, in white and purple, and F8 Ballers, in maroon and black, shake hands before kick-off", width: 1600, height: 1200 },
     gallery: [
@@ -1345,12 +1345,12 @@ export const STORIES: Story[] = [
     publishedAt: "2026-11-28T10:46:00+01:00",
     headline: "F8 Ballers FC begin warm-up ahead of EKSU Galacticos clash",
     summary:
-      "F8 Ballers FC players have arrived and begun warm-up drills ahead of today’s 12:00 NLO Cup meeting with EKSU Galacticos FC at Legacy Stadium, Lagos.",
+      "F8 Ballers FC players have arrived and begun warm-up drills ahead of today’s 12:00 NLO Cup meeting with EKSU Galacticos FA at Legacy Stadium, Lagos.",
     body: [
-      "F8 Ballers FC players have arrived for training ahead of their NLO Cup fixture against EKSU Galacticos FC at Legacy Stadium, Lagos. Kick-off is scheduled for 12:00 WAT on Saturday 28 November.",
+      "F8 Ballers FC players have arrived for training ahead of their NLO Cup fixture against EKSU Galacticos FA at Legacy Stadium, Lagos. Kick-off is scheduled for 12:00 WAT on Saturday 28 November.",
       "The squad were pictured jogging through warm-up drills along the edge of the pitch, with cones set out for the session.",
       "The photos offer an early look at F8 Ballers FC’s preparations. Further team news will be shared when confirmed.",
-      "EKSU students, get behind Galacticos and share the match with fellow supporters. Follow F8 Ballers FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "EKSU students, get behind Galacticos and share the match with fellow supporters. Follow F8 Ballers FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${F8WU}/lead.jpg`, alt: "F8 Ballers FC players jogging through warm-up drills beside the pitch", width: 1280, height: 960 },
     gallery: [
@@ -1371,11 +1371,11 @@ export const STORIES: Story[] = [
     summary:
       "The EKSU Galacticos squad went through their warm-up at Legacy Stadium in Lagos ahead of this afternoon's 12:00 NLO Cup meeting with F8 Ballers FC.",
     body: [
-      "EKSU Galacticos FC are on the pitch and getting ready. The squad went through their warm-up at Legacy Stadium in Lagos ahead of today's NLO Cup clash with F8 Ballers FC.",
+      "EKSU Galacticos FA are on the pitch and getting ready. The squad went through their warm-up at Legacy Stadium in Lagos ahead of today's NLO Cup clash with F8 Ballers FC.",
       "The players jogged in groups across the artificial turf, worked through running drills and gathered around the staff for instructions, with the goalkeepers warming up alongside them.",
       "Kick-off is at 12:00. The Galacticos are out to avenge their 4–3 defeat to F8 Ballers on 14 November, a seven-goal thriller.",
       "The team is carrying the name of Ekiti State University. EKSU students, get behind them: predict the score on the match page for a chance to win a prize, and share the match with your friends.",
-      "Follow F8 Ballers FC v EKSU Galacticos FC live on EKSU Sports Hub.",
+      "Follow F8 Ballers FC v EKSU Galacticos FA live on EKSU Sports Hub.",
     ],
     image: { src: `${GALWU}/lead.jpg`, alt: "EKSU Galacticos players jog together during their warm-up at Legacy Stadium", width: 1600, height: 1200 },
     gallery: [
@@ -1400,15 +1400,15 @@ export const STORIES: Story[] = [
     summary:
       "The EKSU Galacticos squad has arrived safely ahead of Saturday's 12:00 NLO Cup meeting with F8 Ballers FC at Legacy Stadium, Lagos, and EKSU Sports Hub is travelling with the team.",
     body: [
-      "EKSU Galacticos FC have arrived safely ahead of tomorrow's NLO Cup clash with F8 Ballers FC.",
+      "EKSU Galacticos FA have arrived safely ahead of tomorrow's NLO Cup clash with F8 Ballers FC.",
       "The team representing Ekiti State University now turns its focus to Saturday's game, which kicks off at 12:00 on Saturday 28 November at Legacy Stadium, Lagos State.",
       "It is a chance for revenge. F8 Ballers won the last meeting between the sides 4–3 on 14 November, in a seven-goal thriller.",
       "EKSU Sports Hub is travelling with the Galacticos and will bring you every goal, card and substitution live from the match.",
       "EKSU students, get behind the school team: follow the match live on EKSU Sports Hub and share it with your friends.",
     ],
     image: { src: `${EGF8}/poster.jpg`, alt: "Nationwide League One match poster: EKSU Galacticos v F8 Ballers, 12pm, 28 November 2026, Legacy Stadium, Lagos State", width: 1044, height: 1600 },
-    gallery: [{ src: `${EGF8}/crest-2.jpg`, alt: "The EKSU Galacticos FC crest", width: 1600, height: 1200 }],
-    imageCredit: "EKSU Galacticos FC",
+    gallery: [{ src: `${EGF8}/crest-2.jpg`, alt: "The EKSU Galacticos FA crest", width: 1600, height: 1200 }],
+    imageCredit: "EKSU Galacticos FA",
     matchId: "697df93b-5cd8-4be1-bc69-9130c7c0b52e",
   },
   {
@@ -1420,18 +1420,18 @@ export const STORIES: Story[] = [
     publishedAt: "2026-11-27T14:45:59+01:00",
     headline: "EKSU Galacticos — Representing EKSU: revenge mission against F8 Ballers in the NLO Cup",
     summary:
-      "EKSU Galacticos FC face F8 Ballers FC on Saturday at 12:00 at Legacy Stadium, Lagos, in the NLO Cup, two weeks after a seven-goal thriller between the sides went 4–3 to F8 Ballers.",
+      "EKSU Galacticos FA face F8 Ballers FC on Saturday at 12:00 at Legacy Stadium, Lagos, in the NLO Cup, two weeks after a seven-goal thriller between the sides went 4–3 to F8 Ballers.",
     body: [
-      "EKSU Galacticos FC carry the name of Ekiti State University into the NLO Cup again on Saturday 28 November, when they face F8 Ballers FC at Legacy Stadium in Lagos State. Kick-off is at 12:00.",
+      "EKSU Galacticos FA carry the name of Ekiti State University into the NLO Cup again on Saturday 28 November, when they face F8 Ballers FC at Legacy Stadium in Lagos State. Kick-off is at 12:00.",
       "There is unfinished business. When the two sides met on 14 November, F8 Ballers edged a seven-goal thriller 4–3, and the Galacticos will be out to put that right.",
       "The Galacticos' NLO Cup campaign so far has been eventful. They lost 3–2 to Roms on 25 October, beat Na Royal FC 4–2 on 1 November and drew 1–1 with Telu FC on 7 November before that defeat to F8 Ballers.",
       "Their summer form shows what they can do. In the NLO Division Two League, Ado-Ekiti Centre, in August, they went five games unbeaten: 5–0 against Elebuibon Boys FC, 0–0 with Kamal FA, 4–1 against Rehoboth FA, 2–0 at TSI FA and 1–1 with Hommydays FC.",
       "After Saturday, the NLO Cup run continues with Telu FC at home on 5 December, Na Royal FC away on 12 December, Roms at home on 19 December and Oba's FA away on 2 January.",
       "This is the school's team. EKSU students, come out and back the Galacticos, and follow every goal, card and change live on EKSU Sports Hub, where our correspondent is travelling with the team.",
     ],
-    image: { src: `${EGF8}/crest-2.jpg`, alt: "The EKSU Galacticos FC crest", width: 1600, height: 1200 },
+    image: { src: `${EGF8}/crest-2.jpg`, alt: "The EKSU Galacticos FA crest", width: 1600, height: 1200 },
     gallery: [{ src: `${EGF8}/poster.jpg`, alt: "Nationwide League One match poster: EKSU Galacticos v F8 Ballers, 12pm, 28 November 2026, Legacy Stadium, Lagos State", width: 1044, height: 1600 }],
-    imageCredit: "EKSU Galacticos FC",
+    imageCredit: "EKSU Galacticos FA",
     matchId: "697df93b-5cd8-4be1-bc69-9130c7c0b52e",
   },
   {

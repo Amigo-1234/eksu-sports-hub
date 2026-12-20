@@ -87,7 +87,7 @@ const GOLD = "#e8b84a";
 /** "Na Royal FC Player 7" placeholders carry no real name: show the minute only. */
 const scorerName = (label: string) => (/\bPlayer(\s+\d+)?$/i.test(label) ? "" : label);
 
-/** Strip the internal "(EKSU Galacticos FC)" suffix some competitions carry. */
+/** Strip the internal "(EKSU Galacticos FA)" suffix some competitions carry. */
 const compName = (n: string) => n.replace(/\s*\(.*\)\s*$/, "");
 
 /**

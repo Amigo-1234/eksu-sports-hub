@@ -15,7 +15,7 @@ export interface FeaturedMatchConfig {
 }
 
 export const FEATURED_MATCH: FeaturedMatchConfig | null = {
-  matchId: "0969369f-59f0-452b-ab15-e01c89b16c22", // EKSU Galacticos FC v Telu FC, NLO Cup, Sat 5 Dec 2026 16:00 WAT
+  matchId: "0969369f-59f0-452b-ab15-e01c89b16c22", // EKSU Galacticos FA v Telu FC, NLO Cup, Sat 5 Dec 2026 16:00 WAT
   kicker: "EKSU Galacticos — Matchday Countdown",
   hideAfterHours: 4,
 };

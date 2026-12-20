@@ -4,8 +4,8 @@ export interface PredictionPrize {
 }
 
 export const PREDICTION_PRIZES: Record<string, PredictionPrize> = {
-  // F8 Ballers FC v EKSU Galacticos FC, NLO Cup, Sat 28 Nov 2026 12:00
-  "697df93b-5cd8-4be1-bc69-9130c7c0b52e": { sponsor: "EKSU Galacticos FC" },
+  // F8 Ballers FC v EKSU Galacticos FA, NLO Cup, Sat 28 Nov 2026 12:00
+  "697df93b-5cd8-4be1-bc69-9130c7c0b52e": { sponsor: "EKSU Galacticos FA" },
 };
 
 export const predictionPrizeFor = (matchId: string): PredictionPrize | null => PREDICTION_PRIZES[matchId] ?? null;
