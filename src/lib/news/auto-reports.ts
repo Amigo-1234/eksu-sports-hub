@@ -21,6 +21,10 @@ const WINDOW_MS = 36 * 3600_000; // only matches that finished in the last 36 ho
 const RETRY_MS = 15 * 60_000;
 const MAX_TRIES = 3;
 
+/** Extra rules for unattended reports: nobody watched the match for us, so describe nothing beyond the record. */
+const AUTO_NOTES =
+  "This report is written automatically from the official match record; no reporter saw the match. Report ONLY what the verified facts state: the result, the competition, date and kick-off, and each recorded event with its minute and player. Do NOT describe the play, the tempo, chances, defending, pressure, momentum, atmosphere, the crowd or the weather, and do not say a half was goalless or tight unless the recorded events prove it. Do not name any player who is not in the recorded events. If few events are recorded, keep the story short and plain.";
+
 let running = false;
 const tries = new Map<string, { n: number; at: number }>();
 
@@ -89,13 +93,18 @@ async function draftNextReport(db: SupabaseClient): Promise<void> {
   if (!(await siteQuotaLeft(db))) return;
   tries.set(m.id, { n: (tries.get(m.id)?.n ?? 0) + 1, at: Date.now() });
 
-  const input = { type: "REPORT" as const, length: "standard" as const, notes: "", photoCount: 0 };
+  const input: { type: "REPORT"; length: "short" | "standard"; notes: string; photoCount: number } = {
+    type: "REPORT",
+    length: "standard",
+    notes: AUTO_NOTES,
+    photoCount: 0,
+  };
   const req: AiRequest = {
     action: "generate",
     type: input.type,
     length: input.length,
     photos: [],
-    notes: "",
+    notes: AUTO_NOTES,
     matchId: m.id,
     competitionId: m.competition_id,
     teamIds: [m.home_team_id, m.away_team_id],
@@ -103,6 +112,8 @@ async function draftNextReport(db: SupabaseClient): Promise<void> {
   };
   const facts = await loadFacts(req, db);
   if (!facts.match?.score) return;
+  // Thin record (few or no logged events): a short, plain result story.
+  if (facts.match.events.length < 3 || facts.match.goalsIncomplete) input.length = "short";
 
   let draft: AiDraft;
   if (aiMode() === "mock") {

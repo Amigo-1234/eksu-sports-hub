@@ -64,6 +64,8 @@ export interface AiFacts {
     status: string;
     score: { home: number; away: number } | null;
     halfTime?: { home: number; away: number } | null;
+    /** Fewer goals were logged than the final score shows: timing and scorers are unknown. */
+    goalsIncomplete?: boolean;
     events: string[];
   };
   competition?: string;
@@ -172,6 +174,8 @@ export function factsBlock(f: AiFacts): string {
     if (m.halfTime) lines.push(`- Half-time: ${m.home} ${m.halfTime.home}–${m.halfTime.away} ${m.away}`);
     if (m.events.length) lines.push(`- Recorded events: ${m.events.join("; ")}`);
     else if (m.status === "Full time") lines.push("- Recorded events: none recorded (do not name scorers)");
+    if (m.goalsIncomplete)
+      lines.push("- IMPORTANT: not every goal was logged. The half-time score, when the goals came and who scored the unlogged goals are UNKNOWN. Do not state or imply any of them, and do not describe how the match unfolded.");
   } else if (f.competition) {
     lines.push(`- Competition: ${f.competition}`);
   }

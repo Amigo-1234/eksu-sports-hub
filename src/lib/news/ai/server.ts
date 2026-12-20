@@ -75,6 +75,9 @@ export async function loadFacts(req: AiRequest, db: SupabaseClient): Promise<AiF
         return `${min} ${EVENT[e.type]} — ${who} (${e.type === "OWN_GOAL" ? `credited to ${forTeam}` : forTeam})${assist}`;
       });
     const venue = m.venue?.name && !/to be confirmed/i.test(m.venue.name) ? m.venue.name : null;
+    // A half-time score can only be worked out when every goal is in the record.
+    const loggedGoals = m.events.filter((e) => e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL").length;
+    const goalsIncomplete = m.score ? loggedGoals < m.score.home + m.score.away : false;
     const started = m.status !== "SCHEDULED" && m.status !== "POSTPONED" && m.status !== "CANCELLED";
     facts.match = {
       home: m.homeTeam.name,
@@ -86,7 +89,8 @@ export async function loadFacts(req: AiRequest, db: SupabaseClient): Promise<AiF
       venue,
       status: m.status === "FULL_TIME" ? "Full time" : statusLongLabel(m.status),
       score: started ? m.score : null,
-      halfTime: m.status === "FULL_TIME" ? halfTimeScore(m) : null,
+      halfTime: m.status === "FULL_TIME" && !goalsIncomplete ? halfTimeScore(m) : null,
+      goalsIncomplete,
       events,
     };
   }
