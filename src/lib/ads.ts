@@ -4,8 +4,9 @@
  *   NEXT_PUBLIC_ADSENSE_SLOT   = 1234567890               (one responsive display ad unit)
  * With no client set, no ad code loads and /ads.txt returns 404.
  */
-const client = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT ?? "").trim();
-const slot = (process.env.NEXT_PUBLIC_ADSENSE_SLOT ?? "").trim();
+// EKSU Sports Hub's AdSense account (public values; env vars can override them).
+const client = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT ?? "").trim() || "ca-pub-5330784001821858";
+const slot = (process.env.NEXT_PUBLIC_ADSENSE_SLOT ?? "").trim() || "3464283341";
 
 export const ADSENSE_CLIENT = /^ca-pub-\d{10,20}$/.test(client) ? client : null;
 export const ADSENSE_SLOT = ADSENSE_CLIENT && /^\d{6,20}$/.test(slot) ? slot : null;
