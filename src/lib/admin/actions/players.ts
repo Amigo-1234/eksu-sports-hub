@@ -236,6 +236,14 @@ export async function importSquadList(_: ActionState, fd: FormData): Promise<Act
 }
 
 /** Show or hide a player's public profile page (consent / safeguarding). Squad lists are unchanged. */
+export async function setPlayerJerseyName(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const name = text(fd, "jersey_name", { label: "Jersey name", max: 20 });
+    check(await db.rpc("admin_set_player_jersey_name", { p_player_id: id(fd, "player_id", "Player"), p_jersey_name: name }));
+    return done(name ? `Jersey name set to ${name.toUpperCase()}.` : "Jersey name cleared.");
+  });
+}
+
 export async function setPlayerPublicProfile(_: ActionState, fd: FormData): Promise<ActionState> {
   return adminAction(async ({ db }) => {
     const show = fd.get("public") === "1";

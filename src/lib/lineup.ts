@@ -257,6 +257,7 @@ export function playerName(p: { name: string | null; shirt_number: number }): st
 export interface PitchPlayer {
   shirt: number;
   name: string | null;
+  jerseyName?: string | null;
   x: number;
   y: number;
   position: string | null;
@@ -272,6 +273,7 @@ interface LineupLike {
   players: {
     shirtNumber: number;
     name?: string | null;
+    jerseyName?: string | null;
     role: LineupRole;
     x?: number | null;
     y?: number | null;
@@ -312,7 +314,7 @@ export function currentPitch(lineup: LineupLike, teamId: string, events: SubLike
   for (const p of lineup.players) {
     if (p.role !== "STARTER" || p.x == null || p.y == null) continue;
     onPitch.set(p.shirtNumber, {
-      shirt: p.shirtNumber, name: p.name ?? null, x: p.x, y: p.y, position: p.position ?? null,
+      shirt: p.shirtNumber, name: p.name ?? null, jerseyName: p.jerseyName ?? null, x: p.x, y: p.y, position: p.position ?? null,
       captain: p.captain, goalkeeper: p.goalkeeper, booked: p.booked, goals: p.goals,
     });
   }
@@ -344,7 +346,7 @@ export function currentPitch(lineup: LineupLike, teamId: string, events: SubLike
     if (!spot || !incoming) continue;
     onPitch.delete(off);
     onPitch.set(on, {
-      shirt: on, name: incoming.name ?? null, x: spot.x, y: spot.y, position: spot.position,
+      shirt: on, name: incoming.name ?? null, jerseyName: incoming.jerseyName ?? null, x: spot.x, y: spot.y, position: spot.position,
       captain: incoming.captain, goalkeeper: spot.goalkeeper, booked: incoming.booked, goals: incoming.goals,
       cameOn: { minute: e.minute, extra: e.addedTime ?? 0 },
     });
@@ -357,7 +359,7 @@ export function startingPitch(lineup: LineupLike): PitchPlayer[] {
   return lineup.players
     .filter((p) => p.role === "STARTER" && p.x != null && p.y != null)
     .map((p) => ({
-      shirt: p.shirtNumber, name: p.name ?? null, x: p.x!, y: p.y!, position: p.position ?? null,
+      shirt: p.shirtNumber, name: p.name ?? null, jerseyName: p.jerseyName ?? null, x: p.x!, y: p.y!, position: p.position ?? null,
       captain: p.captain, goalkeeper: p.goalkeeper, booked: p.booked, goals: p.goals,
     }))
     .sort((a, b) => b.y - a.y || a.x - b.x);

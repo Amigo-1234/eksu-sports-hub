@@ -126,14 +126,20 @@ export function LiveSummaryPanel({ preMatch }: { preMatch: { home: PreMatchTeam;
 }
 
 /** Line-ups tab: updates with the same realtime resync as the score (substitutions, dismissals, publication). */
-export function LiveLineupsPanel({ predicted = [] }: { predicted?: PublicLineup[] }) {
+export function LiveLineupsPanel({ predicted = [], jerseys = {} }: { predicted?: PublicLineup[]; jerseys?: Record<string, string> }) {
   const match = useLiveMatch();
   // Undefined: the data source has no line-ups (demo data).
   if (match.lineups === undefined) return <NotAvailablePanel kind="lineups" />;
+  // Jersey names ("teamId:shirt") are applied on every render, so live refreshes keep them.
+  const withJerseys = (l: PublicLineup): PublicLineup => ({
+    ...l,
+    players: l.players.map((p) => (jerseys[`${l.teamId}:${p.shirtNumber}`] ? { ...p, jerseyName: jerseys[`${l.teamId}:${p.shirtNumber}`] } : p)),
+  });
+  const lineups = match.lineups.map(withJerseys);
   // Predicted sheets only before kick-off, and only for teams without a confirmed one.
-  const confirmed = new Set(match.lineups.map((l) => l.teamId));
-  const extra = match.status === "SCHEDULED" ? predicted.filter((p) => !confirmed.has(p.teamId)) : [];
-  return <LineupsPanel match={match} predicted={extra} />;
+  const confirmed = new Set(lineups.map((l) => l.teamId));
+  const extra = match.status === "SCHEDULED" ? predicted.filter((p) => !confirmed.has(p.teamId)).map(withJerseys) : [];
+  return <LineupsPanel match={{ ...match, lineups }} predicted={extra} />;
 }
 
 /** Stats tab (DEMO SHOWCASE matches carry demonstration stats; others show the empty state). */

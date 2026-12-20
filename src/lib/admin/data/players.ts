@@ -124,6 +124,14 @@ export interface PlayerDetail {
   }[];
 }
 
+/** The player's jersey (shirt) name; null if unset or the column does not exist yet. */
+export async function getPlayerJerseyName(id: string): Promise<string | null> {
+  const { db } = await adminDb();
+  const res = await db.from("players").select("jersey_name").eq("id", id).maybeSingle();
+  if (res.error) return null;
+  return ((res.data as { jersey_name?: string | null } | null)?.jersey_name ?? null) || null;
+}
+
 export async function getPlayerDetail(id: string): Promise<PlayerDetail | null> {
   const { db } = await adminDb();
   const res = await db.rpc("admin_player_detail", { p_player_id: id });

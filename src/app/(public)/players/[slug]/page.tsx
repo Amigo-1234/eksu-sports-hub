@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { TeamCrest } from "@/components/team/TeamCrest";
+import { JerseyShirt } from "@/components/player/JerseyShirt";
 import { BackLink } from "@/components/ui/BackLink";
-import { getCompetitions, getPlayerDirectory, getPlayerProfile, getTeams, type PlayerProfileData } from "@/lib/data";
+import { getCompetitions, getJerseyNames, getPlayerDirectory, getPlayerProfile, getTeams, type PlayerProfileData } from "@/lib/data";
 import { crestOf } from "@/lib/crests";
 import { formatShortDate } from "@/lib/format";
 import { matchHref } from "@/lib/match";
@@ -71,6 +72,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[slug]"
 
   const places = profile.teams.map((t) => ({ ...t, team: teamById.get(t.teamId) })).filter((t) => t.team);
   const main = places[0];
+  const jersey = (await getJerseyNames(profile.teams.map((x) => x.teamId))).byPlayer[profile.id] ?? null;
   const t = profile.totals;
   const url = absoluteUrl(entry.path);
   const competitionsPlayed = profile.byCompetition.map((c) => ({ ...c, comp: compById.get(c.competitionId) })).filter((c) => c.comp);
@@ -128,11 +130,19 @@ export default async function PlayerPage({ params }: PageProps<"/players/[slug]"
         {main && <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: main.team!.colors.primary }} aria-hidden="true" />}
         <div className="flex items-center gap-4">
           {main && <TeamCrest team={main.team!} size="xl" />}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">EKSU football player</p>
             <h1 className="font-display text-[26px] leading-none font-extrabold tracking-[0.01em] uppercase sm:text-[32px]">{profile.name}</h1>
+            {jersey && (
+              <p className="mt-1 text-sm font-semibold">
+                Jersey name: <span className="font-display tracking-wide uppercase">{jersey}</span>
+              </p>
+            )}
             <p className="mt-1 text-sm text-ink-muted">{summaryLine(profile, main?.team)}</p>
           </div>
+          {main && (jersey || main.shirtNumber != null) && (
+            <JerseyShirt name={jersey} number={main.shirtNumber} primary={main.team!.colors.primary} secondary={main.team!.colors.secondary} className="hidden size-24 shrink-0 min-[420px]:block sm:size-28" />
+          )}
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
           {places.map((p) => (

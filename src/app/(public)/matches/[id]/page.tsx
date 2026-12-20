@@ -13,7 +13,7 @@ import { AudienceTracker } from "@/components/audience/AudienceTracker";
 import { BackLink } from "@/components/ui/BackLink";
 import { DemoNotice } from "@/components/ui/DemoNotice";
 import Link from "next/link";
-import { DATA_SOURCE_KIND, getHeadToHead, getMatch, getMatches, getNow, getPlayerLinks, getStandings } from "@/lib/data";
+import { DATA_SOURCE_KIND, getHeadToHead, getJerseyNames, getMatch, getMatches, getNow, getPlayerLinks, getStandings } from "@/lib/data";
 import { playerHref } from "@/lib/players";
 import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
@@ -178,13 +178,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   const related = (await allStories().catch(() => [])).filter((s) => s.matchId === match.id).map(storyItem);
   const confirmed = new Set((match.lineups ?? []).map((l) => l.teamId));
   const wantPredicted = match.status === "SCHEDULED" && !match.isDemo;
-  const [meetings, homeForm, awayForm, standings, predHome, predAway] = await Promise.all([
+  const [meetings, homeForm, awayForm, standings, predHome, predAway, jerseyMap] = await Promise.all([
     getHeadToHead(match.homeTeamId, match.awayTeamId, { excludeMatchId: match.id, limit: 10 }),
     recentForm(match.homeTeamId),
     recentForm(match.awayTeamId),
     getStandings(match.competitionId),
     wantPredicted && !confirmed.has(match.homeTeamId) ? predictedLineup(match.homeTeamId, match.id, match.competitionId).catch(() => null) : null,
     wantPredicted && !confirmed.has(match.awayTeamId) ? predictedLineup(match.awayTeamId, match.id, match.competitionId).catch(() => null) : null,
+    getJerseyNames([match.homeTeamId, match.awayTeamId]),
   ]);
   const predicted = [predHome, predAway].filter((l): l is PublicLineup => l !== null);
   // Crawlable links to the public profiles of players named in this match
@@ -267,7 +268,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                 </>
               ),
             },
-            { id: "lineups", label: "Lineups", content: <LiveLineupsPanel predicted={predicted} /> },
+            { id: "lineups", label: "Lineups", content: <LiveLineupsPanel predicted={predicted} jerseys={jerseyMap.byShirt} /> },
             { id: "stats", label: "Stats", content: <LiveStatsPanel /> },
             { id: "h2h", label: "H2H", content: <HeadToHeadPanel match={match} meetings={meetings} serverNow={now} /> },
             ...(related.length > 0

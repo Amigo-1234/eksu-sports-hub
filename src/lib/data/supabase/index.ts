@@ -477,6 +477,21 @@ export interface PlayerProfileData {
   }[];
 }
 
+/** Jersey names of public players, by "teamId:shirt" and by player id. Empty if the database has no such function yet. */
+export async function jerseyNames(teamIds: string[]): Promise<{ byShirt: Record<string, string>; byPlayer: Record<string, string> }> {
+  const out = { byShirt: {} as Record<string, string>, byPlayer: {} as Record<string, string> };
+  const ids = teamIds.filter((t) => UUID.test(t));
+  if (ids.length === 0) return out;
+  const res = await client(LIST_TTL).rpc("public_jersey_names", { p_team_ids: ids });
+  if (missingFunction(res.error)) return out;
+  if (res.error) throw new Error(`Could not load jersey names: ${res.error.message}`);
+  for (const r of (res.data ?? []) as { team_id: string; shirt_number: number | null; player_id: string; jersey_name: string }[]) {
+    if (r.shirt_number != null) out.byShirt[`${r.team_id}:${r.shirt_number}`] = r.jersey_name;
+    out.byPlayer[r.player_id] = r.jersey_name;
+  }
+  return out;
+}
+
 /** One public player's profile and recorded statistics; null only when the player is not public or unknown. Throws on failure. */
 export async function playerProfile(playerId: string): Promise<PlayerProfileData | null> {
   if (!UUID.test(playerId)) return null;

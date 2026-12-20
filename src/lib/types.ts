@@ -293,6 +293,8 @@ export interface PublicLineup {
 export interface PublicLineupPlayer {
   shirtNumber: number;
   name: string | null;
+  /** Name on the shirt (pitch label); `name` stays the full name. */
+  jerseyName?: string | null;
   role: "STARTER" | "SUBSTITUTE";
   position: string | null;
   /** Normalised pitch coordinates (0–100, attacking upwards); starters only. */

@@ -57,7 +57,7 @@ function PlayerDot({ p, team, onOpen }: { p: PitchPlayer; team: Team; onOpen: ()
         {p.cameOn && <span className="absolute -bottom-1 -left-1.5 grid size-3.5 place-items-center rounded-full bg-win text-[9px] font-black text-white">↑</span>}
       </span>
       <span aria-hidden="true" className="mt-0.5 max-w-full truncate rounded bg-black/55 px-1 text-[9.5px] leading-[15px] font-semibold text-white min-[400px]:text-[10.5px]">
-        {shortName(p.name, p.shirt)}
+        {p.jerseyName ? p.jerseyName.toUpperCase() : shortName(p.name, p.shirt)}
       </span>
     </button>
   );

@@ -4,7 +4,7 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { featuredMatchSetting, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit, type PlayerProfileData } from "./supabase";
+import { featuredMatchSetting, jerseyNames, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit, type PlayerProfileData } from "./supabase";
 import { buildDirectory, type PlayerDirectory } from "../players";
 
 export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
@@ -173,4 +173,16 @@ export async function getPlayerLinks(): Promise<PlayerDirectory> {
 export async function getPlayerProfile(playerId: string): Promise<PlayerProfileData | null> {
   await connection();
   return config.kind === "supabase" ? playerProfile(playerId) : null;
+}
+
+/** Jersey (shirt) names for these teams' public players. Never throws: names fall back to full names. */
+export async function getJerseyNames(teamIds: string[]): Promise<{ byShirt: Record<string, string>; byPlayer: Record<string, string> }> {
+  const empty = { byShirt: {}, byPlayer: {} };
+  if (config.kind !== "supabase") return empty;
+  try {
+    return await jerseyNames(teamIds);
+  } catch (e) {
+    console.error("[players] jersey names unavailable:", e instanceof Error ? e.message : e);
+    return empty;
+  }
 }

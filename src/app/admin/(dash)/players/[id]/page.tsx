@@ -5,10 +5,10 @@ import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { Disclosure } from "@/components/admin/Disclosure";
 import { EligibilityBadge, ScreeningActions, ScreeningBadge } from "@/components/admin/Screening";
 import { Badge, btn, Card, Empty, Field, inputCls, PageTitle, selectCls } from "@/components/admin/ui";
-import { openScreening, setPlayerPublicProfile, updatePlayer } from "@/lib/admin/actions/players";
+import { openScreening, setPlayerJerseyName, setPlayerPublicProfile, updatePlayer } from "@/lib/admin/actions/players";
 import { getPlayerLinks } from "@/lib/data";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
-import { getPlayerDetail } from "@/lib/admin/data/players";
+import { getPlayerDetail, getPlayerJerseyName } from "@/lib/admin/data/players";
 import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import { formatWatDateTime } from "@/lib/admin/time";
@@ -28,12 +28,13 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
   const sp = await searchParams;
   const registered = sp.registered === "1";
   const notice = typeof sp.notice === "string" ? sp.notice.slice(0, 200) : "";
-  const [detail, teams, seasons, faculties, competitions] = await Promise.all([
+  const [detail, teams, seasons, faculties, competitions, jerseyName] = await Promise.all([
     getPlayerDetail(id),
     listTeamRefs(),
     listSeasons(),
     listFaculties(),
     listCompetitionOptions(),
+    getPlayerJerseyName(id),
   ]);
   if (!detail) notFound();
   const publicProfile = (await getPlayerLinks()).byId.get(id) ?? null;
@@ -78,6 +79,28 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-6">
+          <Card title="Names" id="names" description="Full name is the player name (profile heading, squad lists, search). The jersey name is what is printed on the shirt: it shows on the line-up pitch and on the profile's shirt.">
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-ink-muted">Full name</dt>
+                <dd className="font-semibold">{player.name ?? "Not recorded"}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-muted">Jersey name</dt>
+                <dd className="font-semibold uppercase">{jerseyName ?? "Not set"}</dd>
+              </div>
+            </dl>
+            <ActionForm action={setPlayerJerseyName}>
+              <input type="hidden" name="player_id" value={id} />
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <Field label="Jersey name (max 20)" scope={`${id}-jersey`}>
+                  <input name="jersey_name" maxLength={20} defaultValue={jerseyName ?? ""} placeholder="e.g. GOODNEWS" className={inputCls} />
+                </Field>
+                <Submit className={btn.secondary}>Save jersey name</Submit>
+              </div>
+              <p className="mt-1.5 text-xs text-ink-muted">Leave empty and save to clear it. Change the full name under Private details → Edit details.</p>
+            </ActionForm>
+          </Card>
           <Card title="Public profile" id="public-profile" description="Searchable profile page: name, team, position, shirt number and recorded match stats. Never matric numbers, phone numbers or screening details.">
             {publicProfile ? (
               <p className="text-sm">
