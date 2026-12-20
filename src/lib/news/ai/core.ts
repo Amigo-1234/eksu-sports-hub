@@ -66,6 +66,8 @@ export interface AiFacts {
     halfTime?: { home: number; away: number } | null;
     /** Fewer goals were logged than the final score shows: timing and scorers are unknown. */
     goalsIncomplete?: boolean;
+    /** Every goal is stamped 90'+: entered after the match, so minutes are not real. */
+    timingUnreliable?: boolean;
     events: string[];
   };
   competition?: string;
@@ -174,6 +176,8 @@ export function factsBlock(f: AiFacts): string {
     if (m.halfTime) lines.push(`- Half-time: ${m.home} ${m.halfTime.home}–${m.halfTime.away} ${m.away}`);
     if (m.events.length) lines.push(`- Recorded events: ${m.events.join("; ")}`);
     else if (m.status === "Full time") lines.push("- Recorded events: none recorded (do not name scorers)");
+    if (m.timingUnreliable)
+      lines.push("- IMPORTANT: every goal in the record is stamped at the 90th minute or later. These goals were logged after the final whistle, so their minutes are NOT real. Do not mention goal minutes, the half-time score, a goalless spell or a late finish; just report who scored (if named) and the result.");
     if (m.goalsIncomplete)
       lines.push("- IMPORTANT: not every goal was logged. The half-time score, when the goals came and who scored the unlogged goals are UNKNOWN. Do not state or imply any of them, and do not describe how the match unfolded.");
   } else if (f.competition) {

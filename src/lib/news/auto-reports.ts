@@ -113,7 +113,7 @@ async function draftNextReport(db: SupabaseClient): Promise<void> {
   const facts = await loadFacts(req, db);
   if (!facts.match?.score) return;
   // Thin record (few or no logged events): a short, plain result story.
-  if (facts.match.events.length < 3 || facts.match.goalsIncomplete) input.length = "short";
+  if (facts.match.events.length < 3 || facts.match.goalsIncomplete || facts.match.timingUnreliable) input.length = "short";
 
   let draft: AiDraft;
   if (aiMode() === "mock") {

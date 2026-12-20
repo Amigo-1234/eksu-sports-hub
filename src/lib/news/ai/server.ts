@@ -78,6 +78,9 @@ export async function loadFacts(req: AiRequest, db: SupabaseClient): Promise<AiF
     // A half-time score can only be worked out when every goal is in the record.
     const loggedGoals = m.events.filter((e) => e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL").length;
     const goalsIncomplete = m.score ? loggedGoals < m.score.home + m.score.away : false;
+    // Several goals all stamped 90' (or later) almost always means they were entered after the final whistle.
+    const goalMinutes = m.events.filter((e) => e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL").map((e) => e.minute);
+    const timingUnreliable = goalMinutes.length >= 2 && goalMinutes.every((min) => min >= 90);
     const started = m.status !== "SCHEDULED" && m.status !== "POSTPONED" && m.status !== "CANCELLED";
     facts.match = {
       home: m.homeTeam.name,
@@ -89,8 +92,9 @@ export async function loadFacts(req: AiRequest, db: SupabaseClient): Promise<AiF
       venue,
       status: m.status === "FULL_TIME" ? "Full time" : statusLongLabel(m.status),
       score: started ? m.score : null,
-      halfTime: m.status === "FULL_TIME" && !goalsIncomplete ? halfTimeScore(m) : null,
+      halfTime: m.status === "FULL_TIME" && !goalsIncomplete && !timingUnreliable ? halfTimeScore(m) : null,
       goalsIncomplete,
+      timingUnreliable,
       events,
     };
   }
