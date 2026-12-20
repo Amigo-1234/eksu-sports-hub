@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import { CapIcon, TargetIcon } from "@/components/ui/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -155,7 +156,7 @@ export default async function CompetitionFans({ params }: PageProps<"/competitio
           ["Teams", `/competitions/${id}/teams`],
         ].map(([label, href]) => (
           <Link key={label} href={href} className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-4 text-[13px] font-bold text-ink-muted hover:text-ink">
-            {label} →
+            {label}<GoArrow />
           </Link>
         ))}
       </nav>

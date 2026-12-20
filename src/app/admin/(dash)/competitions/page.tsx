@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FORMAT_LABEL } from "@/components/admin/CompetitionFields";
@@ -59,7 +60,7 @@ function Folded({ title, note, rows }: { title: string; note?: string; rows: Row
         <Badge tone="muted">{rows.length}</Badge>
         {note && <span className="text-xs text-ink-muted">{note}</span>}
         <span className="ml-auto text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true">
-          ›
+          <GoArrow />
         </span>
       </summary>
       <div className="border-t border-line px-4 pb-3">

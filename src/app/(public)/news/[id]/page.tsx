@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import { AdSlot } from "@/components/ads/AdSlot";
 import Image from "next/image";
@@ -221,12 +222,10 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
           {s.matchId && (
             <Link
               href={matchHref(s.matchId)}
-              className="mt-6 flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3.5 font-bold shadow-card hover:border-brand-300 hover:bg-brand-50"
+              className="group mt-6 flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3.5 font-bold shadow-card hover:border-brand-300 hover:bg-brand-50"
             >
               <span>Match centre: details, line-ups and live score</span>
-              <span aria-hidden="true" className="text-brand-fg">
-                →
-              </span>
+              <GoArrow className="size-6 text-brand-fg" />
             </Link>
           )}
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GoArrow } from "@/components/ui/GoArrow";
 import { KickoffCountdown } from "@/components/match/KickoffCountdown";
 import { formatLongDate, formatTime } from "@/lib/format";
 import { matchHref, outcomeFor } from "@/lib/match";
@@ -91,8 +92,9 @@ function MatchCard({ label, m, team, now, kind }: { label: string; m: MatchSumma
           <KickoffCountdown kickoffAt={m.kickoffAt} serverNow={now} />
         </div>
       )}
-      <Link href={matchHref(m.id)} className="mt-auto pt-2.5 text-sm font-bold text-brand-fg hover:underline">
-        {kind === "last" ? "Match report, line-ups and stats →" : "Match centre →"}
+      <Link href={matchHref(m.id)} className="group mt-auto inline-flex items-center self-start pt-2.5 text-sm font-bold text-brand-fg hover:underline">
+        {kind === "last" ? "Match report, line-ups and stats" : "Match centre"}
+        <GoArrow />
       </Link>
     </article>
   );

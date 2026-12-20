@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,7 +36,7 @@ export default async function AdminLineupPage({ params }: PageProps<"/admin/matc
         }
         actions={
           <Link href={`/admin/matches/${id}/lineup/${other}`} className={btn.secondary}>
-            {other === "home" ? row.home.short_name : row.away.short_name} line-up →
+            {other === "home" ? row.home.short_name : row.away.short_name} line-up<GoArrow />
           </Link>
         }
       />

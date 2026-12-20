@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import { createMatchDraft } from "@/lib/admin/actions/news";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -375,7 +376,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
             )}
             {detail.audit.length > 30 && (
               <Link href={`/admin/audit?match=${id}`} className={`${btn.ghost} mt-2`}>
-                See all {detail.audit.length} entries →
+                See all {detail.audit.length} entries<GoArrow />
               </Link>
             )}
           </Card>

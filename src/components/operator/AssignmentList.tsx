@@ -1,5 +1,6 @@
 "use client";
 
+import { GoArrow } from "@/components/ui/GoArrow";
 import { AlertIcon, CheckIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
@@ -91,7 +92,7 @@ function AssignmentCard({ row }: { row: Row }) {
         </p>
         {live && (
           <span className="mt-3 flex h-12 items-center justify-center rounded-lg bg-live text-base font-extrabold tracking-wide text-white uppercase">
-            Open live console →
+            Open live console<GoArrow />
           </span>
         )}
       </Link>

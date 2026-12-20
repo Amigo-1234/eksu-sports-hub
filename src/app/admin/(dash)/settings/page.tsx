@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, btn, Card, PageTitle } from "@/components/admin/ui";
@@ -33,7 +34,7 @@ export default async function SettingsPage() {
     <>
       <PageTitle title="Settings" description="Operational settings that exist in the system today." />
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Current season" actions={<Link href="/admin/seasons" className={btn.ghost}>Manage seasons →</Link>}>
+        <Card title="Current season" actions={<Link href="/admin/seasons" className={btn.ghost}>Manage seasons<GoArrow /></Link>}>
           {current ? (
             <p>
               <span className="font-bold">{current.name}</span>

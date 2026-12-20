@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonDiff } from "@/components/admin/JsonDiff";
@@ -104,7 +105,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
                       </span>
                       {a.match_id && (
                         <Link href={`/admin/matches/${a.match_id}`} className="text-xs font-semibold text-brand-700 hover:underline">
-                          Match →
+                          Match<GoArrow />
                         </Link>
                       )}
                     </div>
@@ -128,7 +129,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
           )}
           {hasMore && (
             <Link href={`/admin/audit${qs((f.page ?? 0) + 1)}`} className={btn.secondary}>
-              Older →
+              Older<GoArrow />
             </Link>
           )}
         </nav>

@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LiveMatchCard } from "@/components/admin/LiveMatchCard";
@@ -67,7 +68,7 @@ export default async function AdminDashboard() {
 
       <div className="mt-6 grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
-          <Card title="Live now" actions={<Link href="/admin/live" className={btn.ghost}>Live monitor →</Link>}>
+          <Card title="Live now" actions={<Link href="/admin/live" className={btn.ghost}>Live monitor<GoArrow /></Link>}>
             {d.live.length === 0 ? (
               <p className="flex items-center gap-2.5 rounded-xl bg-subtle/60 px-4 py-3 text-sm text-ink-muted">
                 <span className="size-2 rounded-full bg-ink-faint" aria-hidden="true" />
@@ -123,7 +124,7 @@ export default async function AdminDashboard() {
               </ul>
             )}
           </Card>
-          <Card title="Today's fixtures" actions={<Link href="/admin/matches?when=today" className={btn.ghost}>All fixtures →</Link>}>
+          <Card title="Today's fixtures" actions={<Link href="/admin/matches?when=today" className={btn.ghost}>All fixtures<GoArrow /></Link>}>
             {d.todayMatches.length === 0 ? <Empty title="No fixtures today" /> : <MatchTable rows={d.todayMatches} />}
           </Card>
         </div>
@@ -155,7 +156,7 @@ export default async function AdminDashboard() {
                     <Badge tone="warn">{list.length}</Badge>
                     <span className="min-w-0 flex-1 text-sm font-bold">{ROUTINE_LABEL[kind] ?? kind}</span>
                     <span className="text-xs text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true">
-                      ›
+                      <GoArrow />
                     </span>
                   </summary>
                   <ul className="divide-y divide-line border-t border-line">

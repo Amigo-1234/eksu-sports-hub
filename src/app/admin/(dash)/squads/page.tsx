@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
@@ -64,7 +65,7 @@ export default async function SquadsPage({ searchParams }: PageProps<"/admin/squ
           description={`${data.members.filter((m) => m.active).length} active players`}
           actions={
             <Link href={`/admin/teams/${team.id}`} className={btn.ghost}>
-              Team page →
+              Team page<GoArrow />
             </Link>
           }
         >

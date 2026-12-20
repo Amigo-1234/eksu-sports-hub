@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { teamPath } from "@/lib/seo";
@@ -14,7 +15,7 @@ export function VcCupDraw({ teams, tableHref }: { teams: Team[]; tableHref: stri
           <h2 id="vc-draw" className="font-display text-2xl leading-tight font-extrabold uppercase">The groups</h2>
         </div>
         <Link href="/news/vc-cup-2026-2027-official-group-stage-draw" className="shrink-0 text-sm font-bold text-brand-fg hover:underline">
-          Draw story →
+          Draw story<GoArrow />
         </Link>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -67,7 +68,7 @@ export function VcCupDraw({ teams, tableHref }: { teams: Team[]; tableHref: stri
         })}
       </div>
       <Link href={tableHref} className="inline-flex px-1 text-sm font-bold text-brand-fg hover:underline">
-        Group standings →
+        Group standings<GoArrow />
       </Link>
     </section>
   );

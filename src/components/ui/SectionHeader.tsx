@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronRightIcon } from "./icons";
+import { GoArrow } from "./GoArrow";
 
 /** Compact section title bar: uppercase label, optional adornment, "see all" link. */
 export function SectionHeader({
@@ -26,10 +26,10 @@ export function SectionHeader({
       {href && (
         <Link
           href={href}
-          className="-mr-1.5 flex h-8 items-center gap-0.5 rounded-full px-2 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
+          className="group -mr-1.5 flex h-8 items-center rounded-full px-2 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
         >
           {linkLabel}
-          <ChevronRightIcon size={15} />
+          <GoArrow />
           <span className="sr-only">: {title}</span>
         </Link>
       )}

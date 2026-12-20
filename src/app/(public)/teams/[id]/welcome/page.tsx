@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -83,7 +84,7 @@ export default async function TeamWelcomePage({ params }: PageProps<"/teams/[id]
             href={`/teams/${id}`}
             className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 text-[15px] font-bold tracking-[0.1em] text-white uppercase shadow-sm transition-colors hover:bg-brand-600"
           >
-            View your team <span aria-hidden="true">→</span>
+            View your team<GoArrow />
           </Link>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}

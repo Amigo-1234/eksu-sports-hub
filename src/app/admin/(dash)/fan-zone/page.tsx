@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmAction } from "@/components/admin/ConfirmAction";
@@ -30,7 +31,7 @@ export default async function FanZoneAdmin({ searchParams }: PageProps<"/admin/f
         description="Comments fans leave on matches and news. A comment is hidden automatically after three reports from different devices; you can hide or restore any comment here."
         actions={
           <Link href="/admin/fan-zone/league" className={btn.primary}>
-            Polls &amp; Prediction League →
+            Polls &amp; Prediction League<GoArrow />
           </Link>
         }
       />

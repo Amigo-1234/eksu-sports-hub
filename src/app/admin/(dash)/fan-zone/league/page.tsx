@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
@@ -141,7 +142,7 @@ export default async function FanLeagueAdmin({ searchParams }: PageProps<"/admin
               </dl>
               <p className="mt-3 text-sm">
                 <Link href="/predictions" className="font-bold text-brand-700 hover:underline">
-                  Open the public Prediction League →
+                  Open the public Prediction League<GoArrow />
                 </Link>
               </p>
             </Card>

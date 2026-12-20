@@ -1,5 +1,6 @@
 "use client";
 
+import { GoArrow } from "@/components/ui/GoArrow";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
@@ -193,7 +194,7 @@ function Welcome({ onDone }: { onDone: (name: string) => void }) {
                 disabled={!validName}
                 className="mt-8 flex h-14 w-full items-center justify-center gap-2 bg-brand-600 text-[15px] font-bold tracking-[0.12em] uppercase transition-colors hover:bg-brand-500 disabled:bg-brand-700/60 disabled:text-white/45"
               >
-                Continue <span aria-hidden="true">›</span>
+                Continue<GoArrow />
               </button>
             </form>
           ) : (
@@ -232,7 +233,7 @@ function Welcome({ onDone }: { onDone: (name: string) => void }) {
                 disabled={busy || !contact.trim()}
                 className="mt-8 flex h-14 w-full items-center justify-center gap-2 bg-brand-600 text-[15px] font-bold tracking-[0.12em] uppercase transition-colors hover:bg-brand-500 disabled:bg-brand-700/60 disabled:text-white/45"
               >
-                {busy ? "Saving…" : "Continue"} <span aria-hidden="true">›</span>
+                {busy ? "Saving…" : "Continue"}<GoArrow />
               </button>
               <div className="mt-3 flex items-center justify-between">
                 <button type="button" onClick={() => setStep(0)} className="h-11 text-sm font-semibold text-white/65 hover:text-white">

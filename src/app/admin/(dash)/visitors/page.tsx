@@ -1,3 +1,4 @@
+import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { btn, Card, Empty, inputCls, PageTitle, TableWrap, td, th } from "@/components/admin/ui";
@@ -92,7 +93,7 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/admin/v
           )}
           {hasMore && (
             <Link href={`/admin/visitors${qs(page + 1)}`} className={btn.secondary}>
-              Next →
+              Next<GoArrow />
             </Link>
           )}
         </nav>
