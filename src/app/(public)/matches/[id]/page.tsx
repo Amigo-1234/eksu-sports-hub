@@ -5,6 +5,8 @@ import { HeadToHeadPanel, type PreMatchTeam } from "@/components/match/MatchPane
 import { LiveLineupsPanel, LiveMatchHero, LiveMatchProvider, LiveStatsPanel, LiveSummaryPanel } from "@/components/realtime/LiveMatch";
 import { LiveMatchAlerts, LiveSoundControls } from "@/components/realtime/LiveAlerts";
 import { MatchTabs } from "@/components/match/MatchTabs";
+import { FollowPrompt } from "@/components/team/FollowPrompt";
+import { identityOf } from "@/lib/team-identity";
 import { FanZone } from "@/components/fan/FanZone";
 import { PredictionPrizeBanner } from "@/components/fan/PredictionPrizeBanner";
 import { predictionPrizeFor } from "@/lib/prediction-prizes";
@@ -238,6 +240,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           <PredictionPrizeBanner prize={prize} compact />
         </div>
       )}
+      {!match.isDemo &&
+        [match.homeTeam, match.awayTeam]
+          .filter((t) => identityOf(t.id))
+          .map((t) => (
+            <div key={t.id} className="mt-3">
+              <FollowPrompt teamId={t.id} teamName={t.name} compact />
+            </div>
+          ))}
       <div className="mt-2">
         <MatchTabs
           initial={tab === "fans" || tab === "lineups" ? tab : undefined}

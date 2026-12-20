@@ -27,6 +27,9 @@ import { recordSentences, teamRecord } from "@/lib/team-profile";
 import { identityOf, teamIdForSlugAlias } from "@/lib/team-identity";
 import { cleanCompetitionName, lastAndNext, TeamAtAGlance, teamIntro } from "@/components/team/TeamAtAGlance";
 import { formatTime } from "@/lib/format";
+import { REACH_THRESHOLD, teamReach } from "@/lib/team-reach";
+import { FollowPrompt } from "@/components/team/FollowPrompt";
+import { UsersIcon } from "@/components/ui/icons";
 
 const WAT_SHORT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 
@@ -65,7 +68,7 @@ export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Pr
   };
 }
 
-export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
+export default async function TeamPage({ params, searchParams }: PageProps<"/teams/[id]">) {
   const param = decodeURIComponent((await params).id);
   const team = await getTeam(teamIdForSlugAlias(param) ?? param);
   if (!team) notFound();
@@ -115,6 +118,9 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   const identity = identityOf(id);
   const { last: lastMatch, next: nextMatch } = lastAndNext(results, upcoming, now);
   const intro = teamIntro(team, identity, teamCompetitions, recordSentences(team.name, record)[0], lastMatch, nextMatch);
+  const reach = await teamReach(id, [...new Set([...results, ...upcoming, ...live].map((m) => m.id))]);
+  const showReach = reach !== null && reach >= REACH_THRESHOLD;
+  const followLink = (await searchParams).follow === "1";
 
   // A table window around the team: two places either side.
   const idx = standings.findIndex((s) => s.teamId === id);
@@ -172,9 +178,17 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <FollowTeamButton teamId={team.id} teamName={team.name} initialCount={followers} />
+            <FollowTeamButton teamId={team.id} teamName={team.name} initialCount={showReach ? null : followers} />
             <TeamFollowButton teamId={team.id} teamName={team.name} />
           </div>
+          {showReach && (
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-muted">
+              <UsersIcon size={15} className="shrink-0 text-brand-fg" />
+              <span>
+                <strong className="text-ink tabular-nums">{reach!.toLocaleString("en-NG")}</strong> fans follow {team.name} matches on EKSU Sports Hub
+              </span>
+            </p>
+          )}
         </div>
       </section>
 
@@ -195,7 +209,17 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
         </div>
       </dl>
 
+      {followLink && (
+        <div className="mt-3">
+          <FollowPrompt teamId={team.id} teamName={team.name} highlight />
+        </div>
+      )}
       <TeamAtAGlance team={team} identity={identity} intro={intro} last={lastMatch} next={nextMatch} now={now} />
+      {!followLink && (
+        <div className="mt-3">
+          <FollowPrompt teamId={team.id} teamName={team.name} />
+        </div>
+      )}
 
       <div className="mt-5 grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-5">
