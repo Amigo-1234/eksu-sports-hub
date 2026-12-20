@@ -107,6 +107,8 @@ export default async function PlayerPage({ params }: PageProps<"/players/[slug]"
                 ? {
                     memberOf: places.map((p) => ({
                       "@type": "SportsTeam",
+                      // Same identifier as the club page's own SportsTeam, so search engines join the two.
+                      "@id": `${absoluteUrl(teamPath(p.team!))}#team`,
                       name: p.team!.name,
                       url: absoluteUrl(teamPath(p.team!)),
                       sport: "Football",
@@ -114,6 +116,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[slug]"
                   }
                 : {}),
               affiliation: { "@type": "CollegeOrUniversity", name: "Ekiti State University", alternateName: "EKSU" },
+              ...(jersey && jersey.toLowerCase() !== profile.name.toLowerCase() ? { alternateName: jersey } : {}),
             },
           },
           breadcrumbLd([

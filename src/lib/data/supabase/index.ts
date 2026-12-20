@@ -57,7 +57,7 @@ function toTeam(t: any): Team {
     name: t.name,
     shortName: t.short_name,
     code: t.code,
-    kind: t.kind === "DEPARTMENT" ? "department" : "faculty",
+    kind: t.kind === "DEPARTMENT" ? "department" : t.kind === "OTHER" ? "club" : "faculty",
     category: (t.category ?? "MEN").toLowerCase(),
     colors: { primary: t.color_primary, secondary: t.color_secondary },
     slug: t.slug ?? undefined,
@@ -391,14 +391,18 @@ export async function registeredTeamIds(): Promise<string[]> {
  * Public matches for the sitemap: id and last change only. Demo matches live
  * in draft competitions, which the database already hides from the public.
  */
-export async function sitemapMatches(): Promise<{ id: string; updatedAt: string }[]> {
+export async function sitemapMatches(): Promise<{ id: string; updatedAt: string; teamIds: string[] }[]> {
   const res = await client(LIST_TTL)
     .from("matches")
-    .select("id, updated_at")
+    .select("id, updated_at, home_team_id, away_team_id")
     .order("scheduled_at", { ascending: false })
     .limit(5000);
   if (res.error) throw new Error(`Could not load matches for the sitemap: ${res.error.message}`);
-  return ((res.data ?? []) as { id: string; updated_at: string }[]).map((m) => ({ id: m.id, updatedAt: m.updated_at }));
+  return ((res.data ?? []) as { id: string; updated_at: string; home_team_id: string; away_team_id: string }[]).map((m) => ({
+    id: m.id,
+    updatedAt: m.updated_at,
+    teamIds: [m.home_team_id, m.away_team_id],
+  }));
 }
 
 export interface PlayerHit {

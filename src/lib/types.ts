@@ -47,7 +47,7 @@ export interface Competition {
   hasGroups?: boolean;
 }
 
-export type TeamKind = "faculty" | "department";
+export type TeamKind = "faculty" | "department" | "club";
 
 export interface Team {
   id: ID;

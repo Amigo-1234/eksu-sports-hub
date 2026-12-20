@@ -5,6 +5,7 @@ import { pushNotificationsEnabled } from "@/lib/notifications/server";
 import { loadVapidPair, vapidSelfTest, vapidSubject } from "@/lib/notifications/vapid";
 import { serviceClient } from "@/lib/registration/server";
 import { kickAutoReports } from "@/lib/news/auto-reports";
+import { kickIndexNowMatches } from "@/lib/indexnow-matches";
 
 /*
  * POST /api/notifications/dispatch — the notification worker.
@@ -27,7 +28,10 @@ export async function POST(request: Request) {
   // Background: draft full-time match reports for Admin → News (never delays notifications).
   {
     const bg = serviceClient();
-    if (bg) kickAutoReports(bg);
+    if (bg) {
+      kickAutoReports(bg);
+      kickIndexNowMatches(bg);
+    }
   }
   if (!pushNotificationsEnabled()) return NextResponse.json({ ok: true, skipped: "disabled" });
   const pair = await loadVapidPair();

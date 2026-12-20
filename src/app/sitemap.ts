@@ -38,6 +38,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(images && images.length ? { images: images.map(absoluteUrl) } : {}),
   });
   const indexableTeamIds = new Set(teams.filter(isIndexableTeam).map((t) => t.id));
+  // A team page changes when one of its matches does (fixture added, result, line-up).
+  const teamUpdated = new Map<string, string>();
+  for (const m of matches) for (const t of m.teamIds) if (!teamUpdated.has(t) || m.updatedAt > teamUpdated.get(t)!) teamUpdated.set(t, m.updatedAt);
 
   return [
     page("/", 1, "hourly"),
@@ -58,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(c.format === "league" ? [page(`/competitions/${c.id}/table`, 0.6, "daily")] : []),
       ...(c.format === "league" || c.regulations ? [page(`/competitions/${c.id}/scorers`, 0.5, "daily")] : []),
     ]),
-    ...teams.filter(isIndexableTeam).map((t) => page(teamPath(t), 0.9, "daily", null, crestOf(t) ? [crestOf(t)!] : [])),
+    ...teams.filter(isIndexableTeam).map((t) => page(teamPath(t), 0.9, "daily", teamUpdated.get(t.id) ?? null, crestOf(t) ? [crestOf(t)!] : [])),
     ...[...players.byId.values()]
       .filter((e) => e.teams.some((t) => indexableTeamIds.has(t.teamId)))
       .map((e) => page(e.path, 0.7, "weekly", e.player.lastActivityAt)),

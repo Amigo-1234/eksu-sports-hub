@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { indexNowHistory } from "@/lib/indexnow";
+import { formatWatDateTime } from "@/lib/admin/time";
 import { Card, PageTitle } from "@/components/admin/ui";
 import sitemap from "@/app/sitemap";
 import { getPlayerDirectory, getSitemapMatches, getTeams } from "@/lib/data";
@@ -59,6 +61,26 @@ export default async function SeoPage() {
         <a href={`${SITE_URL}/robots.txt`} className="font-semibold text-brand-700 underline" target="_blank" rel="noreferrer">robots.txt</a>
       </p>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card
+          title="Search engine notifications (IndexNow)"
+          description="Sent automatically when a story is published, a match is added or finishes, or a player is edited. Reaches Bing and other IndexNow search engines; Google uses the sitemap and Search Console instead. 200/202 means accepted. This log resets when the server restarts."
+        >
+          {indexNowHistory().length === 0 ? (
+            <p className="px-4 py-3 text-sm text-ink-muted">Nothing sent since the server last started.</p>
+          ) : (
+            <ul className="max-h-80 divide-y divide-line overflow-auto text-sm">
+              {indexNowHistory().map((h) => (
+                <li key={h.at + h.reason} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2">
+                  <span className="text-ink-muted tabular-nums">{formatWatDateTime(h.at)}</span>
+                  <span className="font-semibold">{h.reason}</span>
+                  <span>{h.urls} page{h.urls === 1 ? "" : "s"}</span>
+                  <span className={typeof h.status === "number" && h.status < 300 ? "font-bold text-win" : "font-bold text-loss"}>{h.status}</span>
+                  {h.detail && <span className="w-full text-xs text-ink-muted">{h.detail}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
         <Card title={`Public teams with no player profiles (${noPlayers.length})`} description="Their squad pages have no linked players. Register the squad (or clear screening) to give these players profiles.">
           <ul className="max-h-80 space-y-1 overflow-auto px-4 py-3 text-sm">
             {noPlayers.map((t) => <li key={t.id}><Link href={teamPath(t)} className="text-brand-700 hover:underline" target="_blank">{t.name}</Link></li>)}

@@ -24,21 +24,36 @@ import { crestOf } from "@/lib/crests";
 import { outcomeFor } from "@/lib/match";
 import { absoluteUrl, breadcrumbLd, isIndexableTeam, SITE_NAME, teamPath } from "@/lib/seo";
 import { recordSentences, teamRecord } from "@/lib/team-profile";
+import { identityOf, teamIdForSlugAlias } from "@/lib/team-identity";
+import { cleanCompetitionName, lastAndNext, TeamAtAGlance, teamIntro } from "@/components/team/TeamAtAGlance";
+import { formatTime } from "@/lib/format";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const WAT_SHORT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 
 export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Promise<Metadata> {
-  const team = await getTeam((await params).id);
+  const param = (await params).id;
+  const team = await getTeam(teamIdForSlugAlias(param) ?? param);
   if (!team) return { title: "Team not found", robots: { index: false } };
-  const results = await getMatches({ scope: "results", teamId: team.id }).catch(() => []);
-  const record = teamRecord(team.id, results);
-  const r = record;
-  const lead =
-    r.played > 0
-      ? `${team.name}: ${r.won}W ${r.drawn}D ${r.lost}L in ${r.played} recorded ${r.played === 1 ? "match" : "matches"}.${recordSentences(team.name, r)[1] ? ` ${recordSentences(team.name, r)[1]}` : ""}`
-      : `${team.name} — EKSU football team profile.`;
-  const description = `${lead} Fixtures, results, squad and stats on EKSU Sports Hub.`;
-  const title = `${team.name} — EKSU football team: fixtures, results & squad`;
+  const [results, upcoming, now] = await Promise.all([
+    getMatches({ scope: "results", teamId: team.id }).catch(() => []),
+    getMatches({ scope: "upcoming", teamId: team.id }).catch(() => []),
+    getNow(),
+  ]);
+  const r = teamRecord(team.id, results);
+  const identity = identityOf(team.id);
+  const { last, next } = lastAndNext(results, upcoming, now);
+  const opp = (m: { homeTeamId: string; homeTeam: { name: string }; awayTeam: { name: string } }) => (m.homeTeamId === team.id ? m.awayTeam.name : m.homeTeam.name);
+  const parts = [
+    identity?.institution ? `${team.name}, ${identity.institution.name} football club.` : `${team.name}: EKSU football team profile.`,
+    last && last.score
+      ? `Latest: ${last.homeTeam.name} ${last.score.home}–${last.score.away} ${last.awayTeam.name} (${WAT_SHORT.format(new Date(last.kickoffAt))}).`
+      : "",
+    next ? `Next: v ${opp(next)}, ${WAT_SHORT.format(new Date(next.kickoffAt))} ${formatTime(next.kickoffAt)} WAT.` : "",
+    r.played > 0 ? `Record ${r.won}W ${r.drawn}D ${r.lost}L.` : "",
+    "Fixtures, results, players and stats.",
+  ];
+  const description = parts.filter(Boolean).join(" ");
+  const title = `${team.name} — fixtures, results, players & latest score`;
   const crest = crestOf(team);
   return {
     title: { absolute: `${title} | ${SITE_NAME}` },
@@ -51,11 +66,11 @@ export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Pr
 }
 
 export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
-  const param = (await params).id;
-  const team = await getTeam(param);
+  const param = decodeURIComponent((await params).id);
+  const team = await getTeam(teamIdForSlugAlias(param) ?? param);
   if (!team) notFound();
-  // One address per team: old id links move permanently to the readable one.
-  if (UUID.test(param) && team.slug) permanentRedirect(teamPath(team));
+  // One address per team: id links, old slugs and short aliases move permanently to the readable one.
+  if (param !== (team.slug ?? team.id)) permanentRedirect(teamPath(team));
   const id = team.id;
 
   const followers = await getTeamFollowerCount(team.id);
@@ -97,6 +112,10 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
     .reverse()
     .map((m) => ({ matchId: m.id, outcome: outcomeFor(m, id)! }));
 
+  const identity = identityOf(id);
+  const { last: lastMatch, next: nextMatch } = lastAndNext(results, upcoming, now);
+  const intro = teamIntro(team, identity, teamCompetitions, recordSentences(team.name, record)[0], lastMatch, nextMatch);
+
   // A table window around the team: two places either side.
   const idx = standings.findIndex((s) => s.teamId === id);
   const start = Math.max(0, Math.min(idx - 2, standings.length - 5));
@@ -110,13 +129,17 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
             "@type": "SportsTeam",
             "@id": `${absoluteUrl(teamPath(team))}#team`,
             name: team.name,
-            alternateName: team.shortName !== team.name ? team.shortName : undefined,
+            alternateName: [...new Set([team.shortName, ...(identity?.aliases ?? [])].filter((n) => n.toLowerCase() !== team.name.toLowerCase()))],
             sport: "Football",
             url: absoluteUrl(teamPath(team)),
             logo: crestOf(team) ? absoluteUrl(crestOf(team)!) : undefined,
-            description: recordSentences(team.name, record)[0] ?? `${team.name} is an EKSU football team.`,
+            description: intro.join(" "),
             location: { "@type": "Place", name: "Ekiti State University, Ado-Ekiti, Nigeria" },
-            memberOf: teamCompetitions.map((c) => ({ "@type": "SportsOrganization", name: c.name, url: absoluteUrl(`/competitions/${c.id}`) })),
+            ...(identity?.institution
+              ? { parentOrganization: { "@type": "CollegeOrUniversity", name: identity.institution.name, alternateName: identity.institution.shortName, url: identity.institution.url } }
+              : {}),
+            ...(identity?.motto ? { slogan: identity.motto } : {}),
+            memberOf: teamCompetitions.map((c) => ({ "@type": "SportsOrganization", name: cleanCompetitionName(c.name), url: absoluteUrl(`/competitions/${c.id}`) })),
             athlete: squad.map((p) => ({ "@type": "Person", name: p.name, ...(hrefFor(p.name) ? { url: absoluteUrl(hrefFor(p.name)!) } : {}) })),
           },
           breadcrumbLd([
@@ -133,7 +156,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
         <div className="min-w-0">
           <h1 className="font-display text-[26px] leading-none font-extrabold tracking-[0.01em] uppercase sm:text-[32px]">{team.name}</h1>
           <p className="mt-0.5 text-sm text-ink-muted">
-            {team.kind === "faculty" ? "Faculty side" : "Departmental side"} ·{" "}
+            {team.kind === "club" ? (identity?.institution ? `Football club · ${identity.institution.name}` : "Football club") : team.kind === "faculty" ? "Faculty side" : "Departmental side"} ·{" "}
             {team.category === "women" ? "Women" : "Men"}
           </p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -171,6 +194,8 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
           </dd>
         </div>
       </dl>
+
+      <TeamAtAGlance team={team} identity={identity} intro={intro} last={lastMatch} next={nextMatch} now={now} />
 
       <div className="mt-5 grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-5">

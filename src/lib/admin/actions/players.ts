@@ -5,6 +5,8 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
 import type { ActionState } from "../types";
+import { notifyIndexNow } from "@/lib/indexnow";
+import { getPlayerLinks, getTeams } from "@/lib/data";
 import type { SquadMemberRow } from "../data/players";
 import { describeDbError } from "../errors";
 import { SQUAD_PASTE_MAX, squadPasteIssues, type PastedPlayer } from "../squad-paste";
@@ -55,6 +57,19 @@ export async function registerPlayer(_: ActionState, fd: FormData): Promise<Acti
   return res;
 }
 
+/** Tell IndexNow search engines a player's profile (and their team page) changed. Never throws. */
+async function pingPlayer(playerId: string) {
+  try {
+    const [dir, teams] = await Promise.all([getPlayerLinks(), getTeams()]);
+    const e = dir.byId.get(playerId);
+    if (!e) return;
+    const teamPaths = e.teams.map((t) => teams.find((x) => x.id === t.teamId)).map((t) => (t ? `/teams/${t.slug ?? t.id}` : null));
+    notifyIndexNow([e.path, ...teamPaths, "/players"], "player updated");
+  } catch {
+    /* discovery pings are best effort */
+  }
+}
+
 export async function updatePlayer(_: ActionState, fd: FormData): Promise<ActionState> {
   return adminAction(async ({ db }) => {
     check(
@@ -66,6 +81,7 @@ export async function updatePlayer(_: ActionState, fd: FormData): Promise<Action
         p_department_id: optionalId(fd, "department_id"),
       }),
     );
+    void pingPlayer(String(fd.get("player_id")));
     return done("Player details saved.");
   });
 }
@@ -240,6 +256,7 @@ export async function setPlayerJerseyName(_: ActionState, fd: FormData): Promise
   return adminAction(async ({ db }) => {
     const name = text(fd, "jersey_name", { label: "Jersey name", max: 20 });
     check(await db.rpc("admin_set_player_jersey_name", { p_player_id: id(fd, "player_id", "Player"), p_jersey_name: name }));
+    void pingPlayer(String(fd.get("player_id")));
     return done(name ? `Jersey name set to ${name.toUpperCase()}.` : "Jersey name cleared.");
   });
 }
@@ -248,6 +265,7 @@ export async function setPlayerPublicProfile(_: ActionState, fd: FormData): Prom
   return adminAction(async ({ db }) => {
     const show = fd.get("public") === "1";
     check(await db.rpc("admin_set_player_public_profile", { p_player_id: id(fd, "player_id", "Player"), p_public: show }));
+    void pingPlayer(String(fd.get("player_id")));
     return done(show ? "Public profile shown." : "Public profile hidden. It disappears from the site and sitemap within a minute.");
   });
 }

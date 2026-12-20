@@ -6,6 +6,8 @@ import { getHeadToHead, getMatch, getMatches } from "@/lib/data";
 import { halfTimeScore } from "@/lib/events";
 import { outcomeFor } from "@/lib/match";
 import { revalidatePath, updateTag } from "next/cache";
+import { notifyIndexNow } from "@/lib/indexnow";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
 import { NEWS_CATEGORIES } from "@/lib/news/feed";
@@ -99,6 +101,17 @@ function playerIds(fd: FormData) {
 
 const slugTaken = (e: unknown) => typeof e === "object" && e !== null && "code" in e && (e as { code?: string }).code === "23505";
 
+/** Tell IndexNow search engines about a published story and the pages that list it. */
+async function pingPublishedStory(db: SupabaseClient, row: { status: string; slug: string; team_ids?: string[]; match_id?: string | null }, slug: string) {
+  if (row.status !== "PUBLISHED") return;
+  let teamPaths: string[] = [];
+  if (row.team_ids?.length) {
+    const { data } = await db.from("teams").select("id, slug").in("id", row.team_ids);
+    teamPaths = ((data ?? []) as { id: string; slug: string | null }[]).map((t) => `/teams/${t.slug ?? t.id}`);
+  }
+  notifyIndexNow([`/news/${slug}`, "/news", "/", ...teamPaths, row.match_id ? `/matches/${row.match_id}` : null], "news published");
+}
+
 export async function createNews(_: ActionState, fd: FormData): Promise<ActionState> {
   let newId: string | null = null;
   const res = await adminAction(async ({ db }) => {
@@ -109,6 +122,7 @@ export async function createNews(_: ActionState, fd: FormData): Promise<ActionSt
       const { data, error } = await db.from("news_posts").insert({ ...row, slug }).select("id").single();
       if (!error) {
         newId = (data as { id: string }).id;
+        await pingPublishedStory(db, row, slug).catch(() => undefined);
         return done(row.status === "PUBLISHED" ? "Story published." : "Draft saved.");
       }
       if (!slugTaken(error)) check({ data: null, error });
@@ -127,6 +141,7 @@ export async function updateNews(_: ActionState, fd: FormData): Promise<ActionSt
     const { error } = await db.from("news_posts").update(row).eq("id", postId);
     if (error && slugTaken(error)) throw new Invalid("Another story already uses that web address.");
     check({ data: null, error });
+    await pingPublishedStory(db, row, row.slug).catch(() => undefined);
     return done(row.status === "PUBLISHED" ? "Story saved and published." : "Saved as a draft (not public).");
   });
 }

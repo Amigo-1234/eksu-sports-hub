@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
     // Pages only: /api/* stays reachable on these hosts (the push-notification dispatcher
     // posts to the Render address), and Next's own assets are never redirected.
     return [
+      // Short, shareable club addresses (the team page then settles on its canonical address).
+      ...["/galacticos", "/eksu-galacticos", "/eksugalacticos"].map((source) => ({ source, destination: "/teams/eksu-galacticos", permanent: true })),
       ...HOST_ALIASES.map((host) => ({
         source: "/:path((?!api/|_next/).*)",
         has: [{ type: "host" as const, value: host }],
