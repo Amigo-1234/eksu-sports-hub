@@ -1,5 +1,8 @@
 import "server-only";
 import { dateKey } from "@/lib/format";
+import { STORIES } from "@/lib/news/stories";
+import { buildTasks, venueConfirmed, type TaskGroup } from "../matchday";
+import { formatWatDateTime } from "../time";
 import type { LiveMatch, MatchRow } from "../types";
 import { adminDb, must } from "./db";
 import { listLiveMatches, listMatches } from "./matches";
@@ -30,6 +33,8 @@ export interface Dashboard {
   todayMatches: MatchRow[];
   warnings: Warning[];
   readiness: Readiness[];
+  /** Actionable to-do lists (results, operators, line-ups, reports, news drafts). */
+  tasks: TaskGroup[];
 }
 
 /** Pre-match checklist for one upcoming match (next 7 days). */
@@ -44,8 +49,6 @@ export interface Readiness {
   venue: boolean;
   officials: boolean;
 }
-
-const SOON_MS = 3 * 60 * 60 * 1000; // warn about kick-offs in the next 3 hours
 
 async function count(q: PromiseLike<{ count: number | null; error: unknown }>): Promise<number> {
   const r = await q;
@@ -78,19 +81,6 @@ export async function getDashboard(): Promise<Dashboard> {
   const now = Date.now();
   const upcomingScheduled = scheduled.rows.filter((m) => Date.parse(m.scheduled_at) >= now - 15 * 60_000);
   const withoutOperator = upcomingScheduled.filter((m) => !m.assignments.some((a) => a.role === "PRIMARY"));
-  for (const m of withoutOperator) {
-    const t = Date.parse(m.scheduled_at);
-    if (t - now <= SOON_MS) {
-      warnings.push({
-        kind: "no-primary",
-        severity: "high",
-        title: `${m.home.short_name} v ${m.away.short_name} has no primary operator`,
-        detail: t < now ? "Kick-off time has passed." : `Kicks off in ${Math.max(1, Math.round((t - now) / 60_000))} min.`,
-        href: `/admin/matches/${m.id}#operators`,
-      });
-    }
-  }
-
   const squadSize = new Map<string, number>();
   for (const s of (must(squads, "squads") as any[]) ?? []) squadSize.set(`${s.team_id}:${s.season_id}`, s.squad_players?.[0]?.count ?? 0);
   const flagged = new Set<string>();
@@ -128,35 +118,13 @@ export async function getDashboard(): Promise<Dashboard> {
 
   // Extra checks are best-effort: a failure here must never take the dashboard down.
   let readiness: Readiness[] = [];
+  let tasks: TaskGroup[] = [];
   try {
     const checks = must(await db.rpc("admin_dashboard_checks"), "dashboard checks") as {
       stale: { id: string; label: string }[];
       unnamed: { match_id: string; label: string; n: number }[];
       readiness: { id: string; home_lineup: boolean; away_lineup: boolean; venue: string; officials: boolean }[];
     };
-
-    // Past fixtures still "scheduled": the result was never entered (grouped, oldest first).
-    const stale = checks.stale ?? [];
-    if (stale.length > 0) {
-      warnings.push({
-        kind: "no-result",
-        severity: "high",
-        title: `${stale.length} past fixture${stale.length === 1 ? " has" : "s have"} no result`,
-        detail: `${stale.slice(0, 3).map((m) => m.label).join(", ")}${stale.length > 3 ? "…" : ""}. Enter the result, or mark them postponed / cancelled. Team records and Google need it.`,
-        href: `/admin/matches/${stale[0].id}`,
-      });
-    }
-
-    // Goals recorded without a scorer (live and finished matches).
-    for (const u of checks.unnamed ?? []) {
-      warnings.push({
-        kind: "scorer",
-        severity: "medium",
-        title: `${u.label}: ${u.n} goal${u.n === 1 ? "" : "s"} without a scorer`,
-        detail: "Name the scorer on the match page (Events → Name the player). Goal counts are already right.",
-        href: `/admin/matches/${u.match_id}#events`,
-      });
-    }
 
     // Readiness for the next 7 days.
     const info = new Map((checks.readiness ?? []).map((x) => [x.id, x]));
@@ -172,9 +140,45 @@ export async function getDashboard(): Promise<Dashboard> {
         operator: m.assignments.some((a) => a.role === "PRIMARY"),
         homeLineup: !!x?.home_lineup,
         awayLineup: !!x?.away_lineup,
-        venue: !!venueName && !/to be confirmed|\btbc\b|\btba\b/i.test(venueName),
+        venue: venueConfirmed(venueName),
         officials: !!x?.officials,
       };
+    });
+
+    const [recentFt, news] = await Promise.all([
+      listMatches({ status: "ft", from: dateKey(now - 7 * 864e5) }, 100),
+      db.from("news_posts").select("id, title, status, match_id, updated_at").order("updated_at", { ascending: false }).limit(300),
+    ]);
+    const posts = (must(news, "news") as { id: string; title: string; status: string; match_id: string | null; updated_at: string }[]) ?? [];
+    const reported = new Set<string>([
+      ...posts.filter((p) => p.match_id).map((p) => p.match_id as string),
+      ...STORIES.filter((s) => s.published && s.matchId).map((s) => s.matchId as string),
+    ]);
+    tasks = buildTasks({
+      now,
+      formatTime: formatWatDateTime,
+      stale: checks.stale ?? [],
+      unnamed: checks.unnamed ?? [],
+      upcoming: weekAhead.map((m) => {
+        const x = info.get(m.id);
+        return {
+          id: m.id,
+          label: `${m.home.short_name} v ${m.away.short_name}`,
+          competition: m.competition.short_name,
+          scheduledAt: m.scheduled_at,
+          primary: m.assignments.some((a) => a.role === "PRIMARY"),
+          homeLineup: !!x?.home_lineup,
+          awayLineup: !!x?.away_lineup,
+          homeName: m.home.short_name,
+          awayName: m.away.short_name,
+          venueName: x?.venue ?? m.venue?.short_name ?? null,
+        };
+      }),
+      finishedWithoutReport: recentFt.rows
+        .filter((m) => !reported.has(m.id))
+        .reverse()
+        .map((m) => ({ id: m.id, label: `${m.home.short_name} ${m.home_score}–${m.away_score} ${m.away.short_name}`, scheduledAt: m.scheduled_at })),
+      newsDrafts: posts.filter((p) => p.status === "DRAFT").map((p) => ({ id: p.id, title: p.title, updatedAt: p.updated_at })),
     });
   } catch (e) {
     console.error("[dashboard] extra checks unavailable:", e instanceof Error ? e.message : e);
@@ -182,6 +186,7 @@ export async function getDashboard(): Promise<Dashboard> {
 
   return {
     readiness,
+    tasks,
     counts: {
       live: live.length,
       today: todayMatches.rows.length,

@@ -70,9 +70,17 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
         back={{ href: "/admin/matches", label: "Fixtures" }}
         description={`${row.competition.name}${row.round_label ? ` · ${row.round_label}` : ""} · ${formatWatDateTime(row.scheduled_at)} WAT · ${row.venue?.short_name ?? "Venue TBC"}`}
         actions={
-          <Link href={`/admin/audit?match=${id}`} className={btn.secondary}>
-            Full audit trail
-          </Link>
+          <>
+            <Link href={`/admin/matchday?m=${id}`} className={btn.primary}>
+              Matchday checklist
+            </Link>
+            <Link href={`/admin/matches/new?from=${id}`} className={btn.secondary}>
+              Duplicate
+            </Link>
+            <Link href={`/admin/audit?match=${id}`} className={btn.secondary}>
+              Full audit trail
+            </Link>
+          </>
         }
       />
       {created && <p className="mb-4 rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold text-win">Fixture created. Assign a primary operator below.</p>}
@@ -219,7 +227,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
             )}
           </Card>
 
-          <Card title="Match officials" description="Shown on the public match page. Leave a field empty to remove it.">
+          <Card title="Match officials" id="officials" description="Shown on the public match page. Leave a field empty to remove it.">
             <ActionForm action={setOfficials} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="match_id" value={id} />
               {(
@@ -550,7 +558,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
           </Card>
 
           {status === "SCHEDULED" && (
-            <Card title="Edit fixture" description="Only scheduled fixtures can be edited.">
+            <Card title="Edit fixture" id="fixture" description="Only scheduled fixtures can be edited.">
               <ActionForm action={updateFixture}>
                 <input type="hidden" name="match_id" value={id} />
                 <FixtureFields

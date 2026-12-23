@@ -14,6 +14,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
   {
     heading: "Match day",
     items: [
+      { href: "/admin/matchday", label: "Matchday Control", icon: "check" },
       { href: "/admin/matches", label: "Fixtures / Matches", icon: "calendar" },
       { href: "/admin/assignments", label: "Assignments", icon: "clipboard" },
       { href: "/admin/standings", label: "Standings", icon: "table" },

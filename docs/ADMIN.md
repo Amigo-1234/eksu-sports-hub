@@ -16,9 +16,10 @@ can use it; everyone else sees `/admin/unauthorized`.
 
 | Route | Purpose |
 | --- | --- |
-| `/admin` | Dashboard: live / today / upcoming / completed counts, active competitions, teams, operators, fixtures without a primary operator, LIVE NOW, warnings (kick-off within 3 h without a primary operator, unfinished competition setup, entered teams without a squad) |
+| `/admin` | Dashboard: counts, **To do** list (past fixtures without a result, kick-off within 3 h and not ready, matches without an operator, line-ups to prepare per side, venue TBC, goals without a scorer, results without a match report, news drafts, competition setup / squads), live now, 7-day readiness, today's fixtures. Every item links to the exact fix page |
+| `/admin/matchday` | **Matchday Control Centre**: search/pick a match (live, today, next 7 days, last 2 days) → checklist (fixture & venue, operator, line-ups, officials, homepage countdown, ready-for-kick-off verdict, live, verify result, match report) with inline operator assignment, line-up shortcuts and report draft. `?m=<match id>` selects a match. Logic: `src/lib/admin/matchday.ts` (pure, tested) |
 | `/admin/live` | Live monitor (score, minute, period, venue, operator in control, last event, last activity; auto-refresh 15 s) |
-| `/admin/matches` · `/new` · `/[id]` | Fixture list with filters (date, competition, status, team, venue, operator assignment); create; match management & inspection |
+| `/admin/matches` · `/new` · `/[id]` | Fixture list with filters (date, competition, status, team, venue, operator assignment); create (`/new?from=<match id>` duplicates competition, stage, group, round, venue and kick-off); match management & inspection |
 | `/admin/assignments` | Fast PRIMARY/BACKUP assignment for upcoming and live fixtures, operator load |
 | `/admin/standings` | Read-only tables per competition / group, recompute button |
 | `/admin/competitions` · `/new` · `/[id]` | Competitions, status (draft/active/archived), rules, stages, groups, entries |
@@ -113,4 +114,4 @@ realtime, notifications, public accounts.
   void/add corrections with score + standings recompute, outcomes, abandon,
   roles, deactivation, audit immutability).
 * `npm run test:backend` — API-level refusal for anon/operators, admin RPCs.
-* `npm run test:admin` — WAT conversion and error mapping.
+* `npm run test:admin` — WAT conversion, error mapping, matchday checklist and dashboard task rules.

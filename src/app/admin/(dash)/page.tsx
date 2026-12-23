@@ -27,14 +27,15 @@ function Stat({ label, value, href, alert }: { label: string; value: number; hre
 const ROUTINE_LABEL: Record<string, string> = {
   squad: "Teams entered in a competition without a squad",
   setup: "Competitions with unfinished setup",
-  scorer: "Matches with goals but no scorer named",
 };
+
+const TASK_TONE = { high: "bad", medium: "warn", low: "muted" } as const;
+const SHOW = 6;
 
 export default async function AdminDashboard() {
   const d = await getDashboard();
   const now = serverNow();
   const c = d.counts;
-  const urgent = d.warnings.filter((w) => w.severity === "high");
   const routineMap = new Map<string, typeof d.warnings>();
   for (const w of d.warnings) if (w.severity !== "high") routineMap.set(w.kind, [...(routineMap.get(w.kind) ?? []), w]);
   const routine = [...routineMap.entries()];
@@ -45,7 +46,10 @@ export default async function AdminDashboard() {
         description="Today's operations at a glance. All times are campus time (WAT)."
         actions={
           <>
-            <Link href="/admin/matches/new" className={btn.primary}>
+            <Link href="/admin/matchday" className={btn.primary}>
+              Matchday Control
+            </Link>
+            <Link href="/admin/matches/new" className={btn.secondary}>
               New fixture
             </Link>
             <Link href="/admin/assignments" className={btn.secondary}>
@@ -67,7 +71,70 @@ export default async function AdminDashboard() {
       </div>
 
       <div className="mt-6 grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-6">
+        <Card
+          className="2xl:order-2"
+          title="To do"
+          description="Everything that needs you, most urgent first. Tap an item to go straight to the fix."
+          actions={<Link href="/admin/matchday" className={btn.ghost}>Control centre<GoArrow /></Link>}
+        >
+          {d.tasks.length === 0 && routine.length === 0 ? (
+            <Empty title="Nothing needs attention" />
+          ) : (
+            <div className="space-y-2">
+              {d.tasks.map((g) => (
+                <details key={g.key} open={g.severity === "high"} className={`group rounded-lg border ${g.severity === "high" ? "border-loss/30 bg-live-soft/30" : "border-line"}`}>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 p-3 hover:bg-subtle [&::-webkit-details-marker]:hidden">
+                    <Badge tone={TASK_TONE[g.severity]}>{g.items.length}</Badge>
+                    <span className="min-w-0 flex-1 text-sm font-bold">{g.label}</span>
+                    <span className="text-xs text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true">
+                      <GoArrow />
+                    </span>
+                  </summary>
+                  <ul className="divide-y divide-line border-t border-line">
+                    {g.items.slice(0, SHOW).map((w) => (
+                      <li key={w.href + w.title}>
+                        <Link href={w.href} className="block px-3 py-2.5 hover:bg-subtle">
+                          <p className="text-sm font-semibold break-words">{w.title}</p>
+                          <p className="text-xs text-ink-muted">{w.detail}</p>
+                        </Link>
+                      </li>
+                    ))}
+                    {g.items.length > SHOW && (
+                      <li className="px-3 py-2 text-xs text-ink-muted">
+                        +{g.items.length - SHOW} more.{" "}
+                        <Link href={g.key === "news" ? "/admin/news" : g.key === "no-result" ? "/admin/matches?status=scheduled" : "/admin/matchday"} className="font-semibold text-brand-700 underline">
+                          See all
+                        </Link>
+                      </li>
+                    )}
+                  </ul>
+                </details>
+              ))}
+              {routine.map(([kind, list]) => (
+                <details key={kind} className="group rounded-lg border border-line">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 p-3 hover:bg-subtle [&::-webkit-details-marker]:hidden">
+                    <Badge tone="warn">{list.length}</Badge>
+                    <span className="min-w-0 flex-1 text-sm font-bold">{ROUTINE_LABEL[kind] ?? kind}</span>
+                    <span className="text-xs text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true">
+                      <GoArrow />
+                    </span>
+                  </summary>
+                  <ul className="divide-y divide-line border-t border-line">
+                    {list.map((w, i) => (
+                      <li key={i}>
+                        <Link href={w.href} className="block px-3 py-2 hover:bg-subtle">
+                          <p className="text-sm font-semibold break-words">{w.title}</p>
+                          <p className="text-xs text-ink-muted">{w.detail}</p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          )}
+        </Card>
+        <div className="min-w-0 space-y-6 2xl:order-1">
           <Card title="Live now" actions={<Link href="/admin/live" className={btn.ghost}>Live monitor<GoArrow /></Link>}>
             {d.live.length === 0 ? (
               <p className="flex items-center gap-2.5 rounded-xl bg-subtle/60 px-4 py-3 text-sm text-ink-muted">
@@ -98,7 +165,7 @@ export default async function AdminDashboard() {
                   const done = checks.filter(([, ok]) => ok).length;
                   return (
                     <li key={r.id}>
-                      <Link href={`/admin/matches/${r.id}`} className="block py-2.5 hover:bg-subtle">
+                      <Link href={`/admin/matchday?m=${r.id}`} className="block py-2.5 hover:bg-subtle">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="min-w-0 truncate text-sm font-bold">{r.label}</p>
                           <span className={`shrink-0 text-xs font-bold tabular-nums ${done === checks.length ? "text-win" : "text-ink-muted"}`}>
@@ -128,52 +195,6 @@ export default async function AdminDashboard() {
             {d.todayMatches.length === 0 ? <Empty title="No fixtures today" /> : <MatchTable rows={d.todayMatches} />}
           </Card>
         </div>
-        <Card title="Needs attention" description="Urgent items first; routine checks are grouped below.">
-          {d.warnings.length === 0 ? (
-            <Empty title="Nothing needs attention" />
-          ) : (
-            <div className="space-y-2">
-              {urgent.length > 0 && (
-                <ul className="space-y-2">
-                  {urgent.map((w, i) => (
-                    <li key={i}>
-                      <Link href={w.href} className="block rounded-lg border border-loss/30 bg-live-soft/40 p-3 hover:bg-live-soft">
-                        <div className="flex items-start gap-2">
-                          <Badge tone="bad">Urgent</Badge>
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold break-words">{w.title}</p>
-                            <p className="text-xs text-ink-muted">{w.detail}</p>
-                          </div>
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {routine.map(([kind, list]) => (
-                <details key={kind} className="group rounded-lg border border-line">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 p-3 hover:bg-subtle [&::-webkit-details-marker]:hidden">
-                    <Badge tone="warn">{list.length}</Badge>
-                    <span className="min-w-0 flex-1 text-sm font-bold">{ROUTINE_LABEL[kind] ?? kind}</span>
-                    <span className="text-xs text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true">
-                      <GoArrow />
-                    </span>
-                  </summary>
-                  <ul className="divide-y divide-line border-t border-line">
-                    {list.map((w, i) => (
-                      <li key={i}>
-                        <Link href={w.href} className="block px-3 py-2 hover:bg-subtle">
-                          <p className="text-sm font-semibold break-words">{w.title}</p>
-                          <p className="text-xs text-ink-muted">{w.detail}</p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ))}
-            </div>
-          )}
-        </Card>
       </div>
     </>
   );
