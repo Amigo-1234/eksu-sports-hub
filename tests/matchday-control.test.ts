@@ -102,6 +102,14 @@ test("live match shows the live monitor step and defers verification", () => {
   assert.ok(!steps.some((s) => s.key === "kickoff"));
 });
 
+test("past scheduled match with no events asks for the result", () => {
+  const late = matchdaySteps(facts({ scheduledAt: "2026-12-20T12:00:00Z" }), NOW);
+  const r = late.find((s) => s.key === "result")!;
+  assert.equal(r.state, "todo");
+  assert.equal(r.href, `/admin/matches/${ID}#result`);
+  assert.ok(!matchdaySteps(facts(), NOW).some((s) => s.key === "result")); // kick-off still ahead
+});
+
 test("postponed / cancelled matches only offer fixture details", () => {
   assert.deepEqual(matchdaySteps(facts({ status: "POSTPONED" }), NOW).map((s) => s.key), ["fixture", "officials"]);
 });
@@ -123,7 +131,7 @@ test("dashboard tasks: grouped, urgent first, each item links to the exact fix",
   assert.deepEqual(groups.map((g) => g.key), ["no-result", "soon", "operator", "lineup", "venue", "verify", "report", "news"]);
   const by = Object.fromEntries(groups.map((g) => [g.key, g]));
   assert.equal(by["no-result"].severity, "high");
-  assert.equal(by["no-result"].items[0].href, "/admin/matches/s1");
+  assert.equal(by["no-result"].items[0].href, "/admin/matches/s1#result");
   assert.equal(by.soon.items.length, 1);
   assert.equal(by.soon.items[0].detail, "no operator · GAL line-up");
   assert.equal(by.operator.items[0].href, "/admin/matchday?m=a#operators");

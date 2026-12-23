@@ -13,7 +13,7 @@ import { LiveClock } from "@/components/admin/LiveClock";
 import { clockLabel } from "@/lib/admin/clock";
 import { eventLabel } from "@/components/admin/LiveMatchCard";
 import { Badge, btn, Card, Empty, Field, inputCls, PageTitle, StatusBadge } from "@/components/admin/ui";
-import { clearAssignments, rescheduleMatch, setMatchOutcome, setOfficials, updateFixture, voidEvent } from "@/lib/admin/actions/matches";
+import { clearAssignments, recordResult, rescheduleMatch, setMatchOutcome, setOfficials, updateFixture, voidEvent } from "@/lib/admin/actions/matches";
 import { setLineupOverride } from "@/lib/admin/actions/lineups";
 import { recomputeStandings } from "@/lib/admin/actions/competitions";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
@@ -157,6 +157,10 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
               </>
             )}
           </Card>
+
+          {status === "SCHEDULED" && detail.state.events.length === 0 && (
+            <ResultEntry id={id} home={row.home.short_name} away={row.away.short_name} open={startsIn < 0} />
+          )}
 
           <Card
             title="Line-ups"
@@ -632,5 +636,50 @@ function LineupSummary({
         {scheduled ? (lineup ? "Edit line-up" : "Prepare line-up") : "View / correct"}
       </Link>
     </div>
+  );
+}
+
+/** Walkover or result without live scoring (admin_record_result). Shown only for scheduled fixtures with no events. */
+function ResultEntry({ id, home, away, open }: { id: string; home: string; away: string; open: boolean }) {
+  const form = (
+    <ActionForm action={recordResult} className="space-y-3">
+      <input type="hidden" name="match_id" value={id} />
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="mb-1 text-sm font-bold">Type</legend>
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm has-checked:border-brand-500 has-checked:bg-brand-50">
+          <input type="radio" name="kind" value="RESULT" defaultChecked className="size-4 accent-brand-700" /> Played (scorers later)
+        </label>
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm has-checked:border-brand-500 has-checked:bg-brand-50">
+          <input type="radio" name="kind" value="WALKOVER" className="size-4 accent-brand-700" /> Walkover
+        </label>
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+        <Field label={home} hint="Goals">
+          <input type="number" name="home_score" min={0} max={50} required inputMode="numeric" className={`${inputCls} text-[16px]`} />
+        </Field>
+        <Field label={away} hint="Goals">
+          <input type="number" name="away_score" min={0} max={50} required inputMode="numeric" className={`${inputCls} text-[16px]`} />
+        </Field>
+      </div>
+      <Field label="Note (required, public)" hint="e.g. “Result from the tournament chairman” or “Walkover: Darul Salam did not show up”.">
+        <input name="note" required maxLength={250} className={`${inputCls} text-[16px]`} />
+      </Field>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="confirm" required className="mt-0.5 size-4 accent-brand-700" />
+        <span>I have checked the score. The match becomes full-time, standings update and followers get the full-time notification.</span>
+      </label>
+      <Submit className={btn.primary} pendingLabel="Saving result…">
+        Save result
+      </Submit>
+    </ActionForm>
+  );
+  return (
+    <Card
+      title="Enter result"
+      id="result"
+      description="For matches not run on the live console. Played: goals are recorded without a scorer, then name them under Events. Walkover: awarded score, no events. Audited."
+    >
+      {open ? form : <details><summary className="cursor-pointer font-bold text-brand-700">Kick-off is still ahead — open the form anyway</summary><div className="mt-3">{form}</div></details>}
+    </Card>
   );
 }

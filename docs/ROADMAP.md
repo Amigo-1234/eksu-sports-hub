@@ -47,15 +47,27 @@ scoring, operator console, realtime, notifications, standings, statistics,
 news, SEO and sitemap untouched. The control centre adds one fixtures read
 and one existing readiness RPC per page view.
 
-## Phase 2 — recommendations
+## Phase 2a — result entry & shirt swaps (Dec 2026) ✅
 
-1. **Result entry for unplayed fixtures** — an audited admin RPC for walkovers
-   and "result only" entries (scorers unknown), instead of SQL by hand. Would
-   clear the backlog of past fixtures still marked scheduled.
+* **Enter result** card on `/admin/matches/[id]#result` (scheduled fixtures
+  with no events): *Played (scorers later)* records each goal as an event
+  without a player at the end of the 2nd half, so the score stays
+  event-derived and the goals appear under "goals without a scorer" for
+  naming; *Walkover* sets the awarded score with no events. Note required,
+  confirmation tick, audited (`ADMIN_RESULT_ENTERED` / `ADMIN_WALKOVER`),
+  standings recomputed, normal full-time notification. RPC
+  `admin_record_result` (migration `20261223090000_admin_record_result.sql`).
+* Matchday checklist shows "Result not entered" for past fixtures; dashboard
+  "Past fixtures without a result" links straight to the form.
+* **Swap shirt numbers** in the squad editor: one audited step
+  (`admin_swap_shirts`), no temporary number.
+* Migration is additive only (two new admin functions; no table or data
+  changes). Both refuse non-admins, not executable by `anon`.
+
+## Phase 2 — remaining recommendations
+
 2. **Bulk fixture creation** — paste a fixture list (like squad paste) and
    create a round in one go.
-3. **Shirt-number swaps** — a one-step swap between two squad members (today
-   it needs a temporary number).
 4. **Duplicate-player detection** — warn on similar names in the same squad
    before registering.
 5. **Recent teams & competitions** — remember the last ones used in fixture,

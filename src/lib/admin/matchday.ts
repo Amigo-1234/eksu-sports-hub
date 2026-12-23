@@ -31,7 +31,7 @@ export interface MatchFacts {
 }
 
 export interface Step {
-  key: "fixture" | "operators" | "lineups" | "officials" | "homepage" | "kickoff" | "live" | "verify" | "report";
+  key: "fixture" | "operators" | "lineups" | "officials" | "homepage" | "kickoff" | "result" | "live" | "verify" | "report";
   title: string;
   state: StepState;
   detail: string;
@@ -134,6 +134,16 @@ export function matchdaySteps(f: MatchFacts, now: number): Step[] {
       href: blockers.length === 0 ? `${m}#operators` : !f.primary ? `/admin/matchday?m=${f.id}#operators` : steps[2].href,
       cta: blockers.length === 0 ? "View" : "Fix",
     });
+    if (kickoffPassed && f.events === 0) {
+      steps.push({
+        key: "result",
+        title: "Result not entered",
+        state: "todo",
+        detail: "Not run on the live console? Enter the result or walkover on the match page, or mark it postponed.",
+        href: `${m}#result`,
+        cta: "Enter result",
+      });
+    }
   }
 
   if (live) {
@@ -228,7 +238,7 @@ export function buildTasks(i: TaskInput): TaskGroup[] {
       key: "no-result",
       label: "Past fixtures without a result",
       severity: "high",
-      items: i.stale.map((m) => ({ title: m.label, detail: "Enter the result, or mark it postponed / cancelled.", href: `/admin/matches/${m.id}` })),
+      items: i.stale.map((m) => ({ title: m.label, detail: "Enter the result, or mark it postponed / cancelled.", href: `/admin/matches/${m.id}#result` })),
     },
     {
       key: "soon",

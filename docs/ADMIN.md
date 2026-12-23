@@ -55,7 +55,8 @@ src/lib/admin/types.ts, errors.ts, time.ts, clock.ts
   `admin_set_match_outcome` (POSTPONED / CANCELLED / ABANDONED with reason),
   `admin_reschedule_match`, `admin_assign_operators`, `admin_clear_assignments`,
   `admin_void_event`, `admin_add_event`, plus `admin_grant_role`,
-  `admin_revoke_role`, `admin_set_staff_active`, `admin_list_staff`,
+  `admin_revoke_role`, `admin_record_result` (walkover / result without live
+  scoring, scheduled fixtures with no events), `admin_swap_shirts`, `admin_set_staff_active`, `admin_list_staff`,
   `admin_match_detail`, `admin_live_matches`, `admin_set_current_season`.
 * Corrections are event-based: the score is always re-derived from events;
   a correction after full-time recomputes standings.

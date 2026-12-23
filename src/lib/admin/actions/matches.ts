@@ -193,3 +193,21 @@ export async function setOfficials(_: ActionState, fd: FormData): Promise<Action
     return done(officials.length ? "Match officials saved." : "Match officials cleared.");
   });
 }
+
+/**
+ * Result for a fixture that was not run on the live console: a walkover
+ * (awarded score, no events) or a played match whose scorers come later
+ * (goals recorded without a player, so they show up for naming).
+ */
+export async function recordResult(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const kind = oneOf(fd, "kind", ["RESULT", "WALKOVER"] as const, "result type");
+    const home = int(fd, "home_score", "Home score", 0, 50);
+    const away = int(fd, "away_score", "Away score", 0, 50);
+    const note = text(fd, "note", { label: "Note", required: true, max: 250 });
+    if (kind === "WALKOVER" && home === away) throw new Invalid("A walkover needs a winner (e.g. 3–0).");
+    if (fd.get("confirm") !== "on") throw new Invalid("Tick the box to confirm the result.");
+    check(await db.rpc("admin_record_result", { p_match_id: id(fd, "match_id", "Match"), p_kind: kind, p_home: home, p_away: away, p_note: note }));
+    return done(kind === "WALKOVER" ? `Walkover recorded (${home}–${away}). Standings updated.` : `Result recorded (${home}–${away}). Name the scorers under Events.`);
+  });
+}

@@ -4,7 +4,7 @@ import { ConfirmAction } from "./ConfirmAction";
 import { Disclosure } from "./Disclosure";
 import { EligibilityBadge } from "./Screening";
 import { Badge, btn, Check, Empty, Field, inputCls, selectCls } from "./ui";
-import { addSquadPlayer, setSquadPlayerActive, updateSquadPlayer } from "@/lib/admin/actions/players";
+import { addSquadPlayer, setSquadPlayerActive, swapShirts, updateSquadPlayer } from "@/lib/admin/actions/players";
 import type { SquadMemberRow } from "@/lib/admin/data/players";
 
 const POS = { GK: "Goalkeeper", DF: "Defender", MF: "Midfielder", FW: "Forward" } as const;
@@ -95,6 +95,42 @@ export function SquadEditor({
             </li>
           ))}
         </ul>
+      )}
+
+      {active.length >= 2 && (
+        <details className="mt-4 rounded-lg border border-line bg-canvas p-3">
+          <summary className="cursor-pointer text-sm font-extrabold uppercase">Swap shirt numbers</summary>
+          <p className="mt-1 text-xs text-ink-muted">Two players swap numbers in one step (no temporary number needed). Audited.</p>
+          <ActionForm action={swapShirts} className="mt-3">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+              <Field label="Player" scope={`${squadId}-swap-a`}>
+                <select name="a" required defaultValue="" className={selectCls}>
+                  <option value="" disabled>
+                    Choose
+                  </option>
+                  {active.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.shirt_number} · {m.name ?? "Unnamed player"}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Swaps with" scope={`${squadId}-swap-b`}>
+                <select name="b" required defaultValue="" className={selectCls}>
+                  <option value="" disabled>
+                    Choose
+                  </option>
+                  {active.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.shirt_number} · {m.name ?? "Unnamed player"}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Submit className={btn.secondary}>Swap numbers</Submit>
+            </div>
+          </ActionForm>
+        </details>
       )}
 
       <div className="mt-4 rounded-lg border border-line bg-canvas p-3">

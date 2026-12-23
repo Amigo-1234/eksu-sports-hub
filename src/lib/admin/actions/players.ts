@@ -269,3 +269,14 @@ export async function setPlayerPublicProfile(_: ActionState, fd: FormData): Prom
     return done(show ? "Public profile shown." : "Public profile hidden. It disappears from the site and sitemap within a minute.");
   });
 }
+
+/** Swap two squad members' shirt numbers in one audited step. */
+export async function swapShirts(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const a = id(fd, "a", "First player");
+    const b = id(fd, "b", "Second player");
+    if (a === b) throw new Invalid("Choose two different players.");
+    check(await db.rpc("admin_swap_shirts", { p_a: a, p_b: b }));
+    return done("Shirt numbers swapped.");
+  });
+}
