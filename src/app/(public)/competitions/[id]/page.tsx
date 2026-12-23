@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MediaSection } from "@/components/media/MediaSection";
 import { notFound } from "next/navigation";
 import { MatchCardList, MatchesByDate } from "@/components/match/MatchList";
 import { StandingsTable } from "@/components/standings/StandingsTable";
@@ -200,6 +201,7 @@ export default async function CompetitionOverview({ params, searchParams }: Page
             </section>
           </>
         )}
+        <MediaSection filter={{ competitionId: competition.id }} id="c-media" moreHref={`/media?competition=${competition.id}`} />
         {isVcCup && <VcCupStories />}
         {brand && !isVcCup && entered.length > 0 && (
           <section aria-labelledby="c-teams">

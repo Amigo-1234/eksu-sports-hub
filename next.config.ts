@@ -14,7 +14,7 @@ const HOST_ALIASES = [
   "eksu-sports-hub.vercel.app",
 ];
 /** Private areas: never indexed, even if linked from elsewhere. */
-const NOINDEX = ["/admin/:path*", "/op/:path*", "/auth/:path*", "/practice/:path*", "/api/:path*", "/notifications"];
+const NOINDEX = ["/admin/:path*", "/media-desk/:path*", "/op/:path*", "/auth/:path*", "/practice/:path*", "/api/:path*", "/notifications"];
 
 const nextConfig: NextConfig = {
   // The server runs in 512 MB (Render free). Keep Next's in-memory page/data

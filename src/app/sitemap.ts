@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCompetitions, getPlayerDirectory, getSitemapMatches, getTeams } from "@/lib/data";
 import { crestOf } from "@/lib/crests";
+import { mediaSitemapEntries } from "@/lib/media/public";
 import { allStories } from "@/lib/news/dashboard";
 import { absoluteUrl, isIndexableTeam, teamPath } from "@/lib/seo";
 
@@ -17,12 +18,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // No fallbacks: if any source fails the sitemap answers 500 and search
   // engines retry later, keeping the URLs they already know. A partial
   // sitemap would instead tell them hundreds of pages had gone.
-  const [competitions, teams, matches, stories, players] = await Promise.all([
+  const [competitions, teams, matches, stories, players, media] = await Promise.all([
     getCompetitions(),
     getTeams(),
     getSitemapMatches(),
     allStories({ strict: true }),
     getPlayerDirectory(),
+    mediaSitemapEntries(),
   ]);
   const page = (
     path: string,
@@ -49,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/table", 0.7, "daily"),
     page("/competitions", 0.7, "weekly"),
     page("/news", 0.8, "daily"),
+    page("/media", 0.7, "daily"),
     page("/players", 0.8, "daily"),
     page("/install", 0.6, "monthly"),
     page("/about", 0.5, "monthly"),
@@ -66,6 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((e) => e.teams.some((t) => indexableTeamIds.has(t.teamId)))
       .map((e) => page(e.path, 0.7, "weekly", e.player.lastActivityAt)),
     ...matches.map((m) => page(`/matches/${m.id}`, 0.6, "daily", m.updatedAt)),
+    ...media.map((m) => page(`/media/${m.slug}`, 0.6, "monthly", m.updatedAt)),
     ...stories.map((s) =>
       page(`/news/${s.id}`, 0.7, "monthly", s.publishedAt, [s.image?.src, ...s.gallery.map((g) => g.src)].filter((src): src is string => Boolean(src))),
     ),

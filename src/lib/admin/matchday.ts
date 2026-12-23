@@ -222,6 +222,8 @@ export interface TaskInput {
   unnamed: { match_id: string; label: string; n: number }[];
   finishedWithoutReport: { id: string; label: string; scheduledAt: string }[];
   newsDrafts: { id: string; title: string; updatedAt: string }[];
+  /** Media Centre submissions waiting for an editor. */
+  mediaQueue?: number;
   formatTime: (iso: string) => string;
 }
 
@@ -294,6 +296,12 @@ export function buildTasks(i: TaskInput): TaskGroup[] {
       label: "Results without a match report",
       severity: "low",
       items: i.finishedWithoutReport.map((m) => ({ title: m.label, detail: `Played ${i.formatTime(m.scheduledAt)}`, href: `/admin/matchday?m=${m.id}#report` })),
+    },
+    {
+      key: "media",
+      label: "Media submissions to review",
+      severity: "medium",
+      items: i.mediaQueue ? [{ title: `${i.mediaQueue} submission${i.mediaQueue === 1 ? "" : "s"} waiting`, detail: "Photos, videos and stories from team media representatives.", href: "/admin/media" }] : [],
     },
     {
       key: "news",

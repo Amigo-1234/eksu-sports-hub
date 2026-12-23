@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MediaSection } from "@/components/media/MediaSection";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { MatchCardList } from "@/components/match/MatchList";
@@ -262,6 +263,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
               <EmptyState compact title="No goals yet" description="Players who score for this team will be listed here." />
             )}
           </section>
+          <MediaSection filter={{ teamId: team.id }} id="t-media" moreHref={`/media?team=${team.id}`} />
           <TeamRecordCard team={team} record={record} sentences={recordSentences(team.name, record)} competitions={teamCompetitions} />
           {news.length > 0 && (
             <section aria-labelledby="t-news">

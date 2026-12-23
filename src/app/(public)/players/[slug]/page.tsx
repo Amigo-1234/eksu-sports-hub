@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MediaSection } from "@/components/media/MediaSection";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -224,6 +225,10 @@ export default async function PlayerPage({ params }: PageProps<"/players/[slug]"
           </div>
         </section>
       )}
+
+      <div className="mt-5">
+        <MediaSection filter={{ playerId: profile.id }} id="player-media" />
+      </div>
 
       <section aria-labelledby="matches-h" className="mt-5">
         <h2 id="matches-h" className="mb-2 px-1 font-display text-lg font-extrabold uppercase">Recent matches</h2>

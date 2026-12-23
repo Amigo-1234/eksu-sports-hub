@@ -1,4 +1,5 @@
 import "server-only";
+import { mediaAwaitingReview } from "./media";
 import { dateKey } from "@/lib/format";
 import { STORIES } from "@/lib/news/stories";
 import { buildTasks, venueConfirmed, type TaskGroup } from "../matchday";
@@ -145,9 +146,10 @@ export async function getDashboard(): Promise<Dashboard> {
       };
     });
 
-    const [recentFt, news] = await Promise.all([
+    const [recentFt, news, mediaQueue] = await Promise.all([
       listMatches({ status: "ft", from: dateKey(now - 7 * 864e5) }, 100),
       db.from("news_posts").select("id, title, status, match_id, updated_at").order("updated_at", { ascending: false }).limit(300),
+      mediaAwaitingReview(),
     ]);
     const posts = (must(news, "news") as { id: string; title: string; status: string; match_id: string | null; updated_at: string }[]) ?? [];
     const reported = new Set<string>([
@@ -179,6 +181,7 @@ export async function getDashboard(): Promise<Dashboard> {
         .reverse()
         .map((m) => ({ id: m.id, label: `${m.home.short_name} ${m.home_score}–${m.away_score} ${m.away.short_name}`, scheduledAt: m.scheduled_at })),
       newsDrafts: posts.filter((p) => p.status === "DRAFT").map((p) => ({ id: p.id, title: p.title, updatedAt: p.updated_at })),
+      mediaQueue,
     });
   } catch (e) {
     console.error("[dashboard] extra checks unavailable:", e instanceof Error ? e.message : e);

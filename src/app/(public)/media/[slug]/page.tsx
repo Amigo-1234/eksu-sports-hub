@@ -1,0 +1,165 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Gallery } from "@/components/media/Gallery";
+import { MediaGrid } from "@/components/media/MediaCards";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { BackLink } from "@/components/ui/BackLink";
+import { getMatch, getPlayerLinks } from "@/lib/data";
+import { categoryLabel, videoProvider } from "@/lib/media/core";
+import { getMediaBySlug, relatedMedia } from "@/lib/media/public";
+import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL, teamPath } from "@/lib/seo";
+
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
+
+export async function generateMetadata({ params }: PageProps<"/media/[slug]">): Promise<Metadata> {
+  const item = await getMediaBySlug((await params).slug).catch(() => null);
+  if (!item) return { title: "Media not found", robots: { index: false } };
+  const description = (item.description || `${item.kind === "VIDEO" ? "Video" : "Photos"}: ${item.title}${item.team ? ` — ${item.team.name}` : ""}. EKSU Sports Hub Media Centre.`).slice(0, 160);
+  const image = item.kind === "VIDEO" && item.videoId ? videoProvider(item.videoProvider)?.thumbnail(item.videoId) : item.photos[0]?.src;
+  return {
+    title: item.title,
+    description,
+    alternates: { canonical: `/media/${item.slug}` },
+    openGraph: {
+      type: item.kind === "VIDEO" ? "video.other" : "article",
+      title: item.title,
+      description,
+      url: `/media/${item.slug}`,
+      images: image ? [{ url: image }] : undefined,
+    },
+    twitter: { card: "summary_large_image", title: item.title, description, images: image ? [image] : undefined },
+  };
+}
+
+export default async function MediaItemPage({ params }: PageProps<"/media/[slug]">) {
+  const item = await getMediaBySlug((await params).slug);
+  if (!item) notFound();
+  const [related, players, match] = await Promise.all([
+    relatedMedia(item),
+    item.playerIds.length ? getPlayerLinks() : null,
+    item.matchId ? getMatch(item.matchId).catch(() => null) : null,
+  ]);
+  const tagged = (players ? item.playerIds.map((id) => players.byId.get(id)).filter((p) => p != null) : []) as { player: { name: string }; path: string }[];
+  const url = `/media/${item.slug}`;
+  const vp = videoProvider(item.videoProvider);
+
+  const ld: Record<string, unknown>[] = [
+    breadcrumbLd([
+      { name: "Home", path: "/" },
+      { name: "Media", path: "/media" },
+      { name: item.title, path: url },
+    ]),
+    item.kind === "VIDEO" && vp && item.videoId
+      ? {
+          "@type": "VideoObject",
+          name: item.title,
+          description: item.description || item.title,
+          thumbnailUrl: [vp.thumbnail(item.videoId)],
+          uploadDate: item.publishedAt,
+          embedUrl: vp.embedUrl(item.videoId).split("?")[0],
+          contentUrl: vp.watchUrl(item.videoId),
+          url: absoluteUrl(url),
+          publisher: { "@id": `${SITE_URL}/#organization` },
+        }
+      : {
+          "@type": "ImageGallery",
+          name: item.title,
+          description: item.description || item.title,
+          url: absoluteUrl(url),
+          datePublished: item.publishedAt,
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          image: item.photos.slice(0, 20).map((p) => ({ "@type": "ImageObject", contentUrl: p.src, caption: p.caption ?? p.alt, width: p.width, height: p.height, ...(item.credit ? { creditText: item.credit } : {}) })),
+        },
+  ];
+
+  return (
+    <article className="space-y-5 pt-3">
+      <JsonLd data={ld} />
+      <BackLink fallbackHref="/media" label="Media" />
+      <header className="space-y-2">
+        <p className="text-xs font-bold tracking-wide text-brand-fg uppercase">
+          {item.kind === "VIDEO" ? "Video" : "Photos"} · {categoryLabel(item.category)}
+        </p>
+        <h1 className="font-display text-3xl leading-tight font-extrabold uppercase sm:text-4xl">{item.title}</h1>
+        <p className="text-sm text-ink-muted">
+          <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
+          {item.kind === "PHOTOS" ? ` · ${item.photos.length} photo${item.photos.length === 1 ? "" : "s"}` : ""}
+        </p>
+      </header>
+
+      {item.kind === "VIDEO" && item.videoId ? <VideoPlayer provider={item.videoProvider} videoId={item.videoId} title={item.title} priority /> : <Gallery photos={item.photos} title={item.title} />}
+
+      {item.description && <p className="max-w-prose text-[15px] leading-relaxed whitespace-pre-line">{item.description}</p>}
+
+      <dl className="flex flex-wrap gap-x-6 gap-y-3 rounded-card border border-line bg-surface p-4 text-sm">
+        {item.team && (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted uppercase">Team</dt>
+            <dd>
+              <Link href={teamPath({ id: item.team.id, slug: item.team.slug ?? undefined })} className="font-semibold text-brand-fg hover:underline">
+                {item.team.name}
+              </Link>
+            </dd>
+          </div>
+        )}
+        {match && (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted uppercase">Match</dt>
+            <dd>
+              <Link href={`/matches/${match.id}`} className="font-semibold text-brand-fg hover:underline">
+                {match.homeTeam.name} v {match.awayTeam.name}
+              </Link>
+            </dd>
+          </div>
+        )}
+        {item.competition && (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted uppercase">Competition</dt>
+            <dd>
+              <Link href={`/competitions/${item.competition.id}`} className="font-semibold text-brand-fg hover:underline">
+                {item.competition.name}
+              </Link>
+            </dd>
+          </div>
+        )}
+        {tagged.length > 0 && (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted uppercase">Players</dt>
+            <dd className="flex flex-wrap gap-x-2">
+              {tagged.map((p) => (
+                <Link key={p.path} href={p.path} className="font-semibold text-brand-fg hover:underline">
+                  {p.player.name}
+                </Link>
+              ))}
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt className="text-xs font-bold text-ink-muted uppercase">Credit</dt>
+          <dd>{item.credit || (item.team ? `${item.team.name} media` : SITE_NAME)}</dd>
+        </div>
+        {item.kind === "VIDEO" && vp && item.videoId && (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted uppercase">Watch on</dt>
+            <dd>
+              <a href={vp.watchUrl(item.videoId)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-fg hover:underline">
+                {vp.label}
+              </a>
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {related.length > 0 && (
+        <section aria-labelledby="related-media" className="space-y-2">
+          <h2 id="related-media" className="font-display text-xl font-extrabold tracking-wide uppercase">
+            More media
+          </h2>
+          <MediaGrid items={related} />
+        </section>
+      )}
+    </article>
+  );
+}

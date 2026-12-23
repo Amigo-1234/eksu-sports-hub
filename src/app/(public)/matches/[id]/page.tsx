@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MediaSection } from "@/components/media/MediaSection";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { notFound } from "next/navigation";
 import { HeadToHeadPanel, type PreMatchTeam } from "@/components/match/MatchPanels";
@@ -316,6 +317,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           ))}
         </section>
       )}
+      <div className="mt-5">
+        <MediaSection filter={{ matchId: match.id }} id="match-media" title="Match photos & videos" />
+      </div>
       <AdSlot />
       <DemoNotice />
       {DATA_SOURCE_KIND === "live" && <AudienceTracker matchId={match.id} />}

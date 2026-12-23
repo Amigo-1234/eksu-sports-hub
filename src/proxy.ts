@@ -4,7 +4,7 @@ import { decide, lookupPlayer, profileSlug } from "@/lib/player-gate";
 import { idKeyFromSlug } from "@/lib/players";
 
 /**
- * Refreshes the Supabase session cookie for staff routes (/op, /admin, /auth)
+ * Refreshes the Supabase session cookie for staff routes (/op, /admin, /auth, /media-desk)
  * and sends signed-out visitors to the right login page. Authorization itself
  * happens on the server (requireAdmin) and in Postgres (RLS + RPC checks on
  * auth.uid()); this is only session plumbing.
@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const path = request.nextUrl.pathname;
   if (path.startsWith("/players/")) return playerGate(request, { url, key });
-  const area = path.startsWith("/admin") ? "admin" : path.startsWith("/auth") ? "auth" : "op";
+  const area = path.startsWith("/admin") ? "admin" : path.startsWith("/auth") ? "auth" : path.startsWith("/media-desk") ? "media" : "op";
 
   // The operator console may run on the in-browser demo backend (no session).
   if (area === "op" && process.env.NEXT_PUBLIC_OPERATOR_BACKEND !== "supabase") {
@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getUser();
   if (data.user || area === "auth") return response;
 
-  const loginPath = area === "admin" ? "/admin/login" : "/op/login";
+  const loginPath = area === "admin" ? "/admin/login" : area === "media" ? "/media-desk/login" : "/op/login";
   if (path.startsWith(loginPath)) return response;
   const login = request.nextUrl.clone();
   login.pathname = loginPath;
@@ -77,5 +77,5 @@ async function playerGate(request: NextRequest, env: { url?: string; key?: strin
 }
 
 export const config = {
-  matcher: ["/op/:path*", "/admin/:path*", "/auth/:path*", "/players/:slug"],
+  matcher: ["/op/:path*", "/admin/:path*", "/auth/:path*", "/media-desk/:path*", "/players/:slug"],
 };

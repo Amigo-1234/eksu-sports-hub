@@ -29,6 +29,8 @@ can use it; everyone else sees `/admin/unauthorized`.
 | `/admin/squads` | Team → season → squad: add CLEARED players only (players already representing a team in a shared competition are shown and blocked), shirt/position/captain, deactivate with reason (history kept), ineligible members flagged. Competition settings hold the "players may represent more than one entered team" rule (off by default) |
 | `/admin/matches/[id]/lineup/[home\|away]` | Line-up builder: formation, starting XI by position, substitutes, captain → save draft → confirm (public). After kick-off: ADMIN correction with an audited reason. The match page also holds the audited emergency kick-off override |
 | `/admin/seasons`, `/admin/faculties`, `/admin/venues` | Reference data |
+| `/admin/media` · `/[id]` · `/reps` | **Media Centre** editorial inbox (status tabs), review page (preview, rights/consent checks, edit, approve / request changes / reject / publish / unpublish / remove / create news draft, history) and media representatives (invite, assign/remove teams, suspend, revoke). See `docs/MEDIA.md` |
+| `/media-desk` · `/new` · `/[id]` | Team media representatives' desk (role MEDIA; admins too): submit photos, YouTube videos, story notes; status and feedback |
 | `/admin/staff` · `/[id]` | Staff accounts, roles, activation, invite / password links, assignments |
 | `/admin/audit` | Read-only audit viewer with filters and before/after diffs |
 | `/admin/settings` | Current season and system status (only settings that exist) |

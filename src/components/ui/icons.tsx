@@ -222,6 +222,13 @@ export const NewsIcon = (p: IconProps) => (
   </svg>
 );
 
+export const MediaIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m10 9.5 4.5 2.5-4.5 2.5z" fill="currentColor" />
+  </svg>
+);
+
 /** Back arrow used by every back button. */
 export const BackArrowIcon = (p: IconProps) => (
   <svg {...base({ strokeWidth: 2.2, ...p })}>

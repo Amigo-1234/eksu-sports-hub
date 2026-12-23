@@ -3,6 +3,39 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 3 — Media Centre & team media representatives (Dec 2026) ✅
+
+Details: [MEDIA.md](./MEDIA.md).
+
+### Audit findings
+
+| # | Finding | Decision |
+| --- | --- | --- |
+| 1 | Only admins could add content; teams' own photos/videos reached the site by WhatsApp. | New `MEDIA` role, team-scoped, submit-only. |
+| 2 | One public bucket (`news-media`, 3 files, ~6.5 MB); uploads went through the Render server (5 MB cap). | Private upload bucket + public bucket; uploads go browser → Storage directly; no Render disk or memory. |
+| 3 | No video support. | YouTube embeds via a provider registry; nothing stored by us. |
+| 4 | News CMS (`news_posts`) already handles stories, images, team/player/competition links and AI drafting. | Reused: story proposals become newsroom drafts with contributor credit. No second CMS. |
+| 5 | Supabase is on Pro (100 GB storage / 250 GB egress included). | No new paid service; images served from the storage CDN without transformations. |
+
+### Shipped
+
+* Public **Media Centre** `/media`, item pages `/media/[slug]`, media sections
+  on team, match, player and competition pages, nav entry, sitemap, JSON-LD.
+* **Media desk** `/media-desk` for representatives (mobile-first): submit
+  photos (multi-upload, compression, progress, captions, drafts), YouTube
+  videos (preview), story notes; status and feedback; revise.
+* **Editorial inbox** `/admin/media`: statuses, review page with preview,
+  checks, edit, approve / request changes / reject / publish / unpublish /
+  remove / send to newsroom, history; representatives page (invite, assign,
+  reassign, suspend, revoke, history); dashboard task.
+* Migrations `20261223120000_media_centre.sql`, `20261223120100_media_centre_rpcs.sql`
+  (additive). Tests: `npm run test:media`.
+
+### Not in this release
+
+Raw video hosting (provider abstraction is ready), automatic approved-channel
+checks (editors verify the channel at review), email notifications to reps.
+
 ## Phase 1 — Holiday release: admin & matchday workflow (Dec 2026) ✅
 
 ### Audit findings

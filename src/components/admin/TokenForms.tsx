@@ -32,6 +32,9 @@ export function SetPasswordForm() {
               <Link href="/op" className={btn.secondary}>
                 Operator console
               </Link>
+              <Link href="/media-desk" className={btn.secondary}>
+                Media desk
+              </Link>
             </div>
           </div>
         ) : (
