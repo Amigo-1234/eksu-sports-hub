@@ -60,9 +60,23 @@ export async function getTeam(id: string) {
   return source.getTeam(id);
 }
 
-export async function getMatches(query?: Parameters<SportsDataSource["getMatches"]>[0]) {
+type MatchQueryArg = Parameters<SportsDataSource["getMatches"]>[0];
+
+/**
+ * Identical match-list reads within one request share a single database call
+ * (the header's live badge, the page and the live table all ask for live
+ * matches). Keyed by the query's JSON; React's cache lasts for one request only.
+ */
+const matchesByKey = cache(async (key: string) => {
   await connection();
-  return source.getMatches(query);
+  return source.getMatches(JSON.parse(key) as MatchQueryArg);
+});
+
+export function getMatches(query?: MatchQueryArg) {
+  const q = query ?? {};
+  const key = JSON.stringify(Object.keys(q).sort().reduce<Record<string, unknown>>((o, k) => ((o[k] = (q as Record<string, unknown>)[k]), o), {}));
+  // A fresh array per caller: one caller sorting in place cannot reorder another's list.
+  return matchesByKey(key).then((list) => list.slice());
 }
 
 /**
@@ -101,7 +115,7 @@ export async function getStandings(competitionId: string) {
   await connection();
   const [rows, live] = await Promise.all([
     source.getStandings(competitionId),
-    source.getMatches({ scope: "live", competitionId }).catch(() => []),
+    getMatches({ scope: "live", competitionId }).catch(() => []),
   ]);
   return applyLiveMatches(rows, live);
 }

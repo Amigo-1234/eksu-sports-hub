@@ -382,7 +382,7 @@ export const supabaseDataSource: SportsDataSource = {
 
 /** Teams registered for the current season (active squad), so fans can follow them before their first fixture. */
 export async function registeredTeamIds(): Promise<string[]> {
-  const res = await client(LIST_TTL).rpc("public_registered_teams");
+  const res = await client(REFERENCE_TTL).rpc("public_registered_teams"); // changes about once a season
   if (res.error) return []; // older database without the function: no extra teams
   return ((res.data ?? []) as unknown[]).map((r) => (typeof r === "string" ? r : String((r as Record<string, unknown>).public_registered_teams)));
 }
@@ -457,7 +457,8 @@ export async function playerIndex(): Promise<import("../../players").PublicPlaye
   // PostgREST returns at most 1,000 rows per request: page through so the
   // directory, search and sitemap never silently drop players past the first 1,000.
   const PAGE = 1000;
-  const db = client(LIST_TTL);
+  // Squad data: admin player/squad changes clear the public cache tag at once, so 5 minutes is safe.
+  const db = client(REFERENCE_TTL);
   const rows: any[] = [];
   for (let from = 0; ; from += PAGE) {
     const res = await db.rpc("public_player_index").order("player_id").order("team_id").range(from, from + PAGE - 1);
