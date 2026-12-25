@@ -21,7 +21,7 @@ import { clockFromCanonical, type CanonicalMatch } from "../../operator/canonica
 import { elapsedSeconds } from "../../operator/clock";
 import type { Competition, FormResult, ID, MatchDetail, MatchSummary, Sport, StandingRow, Team, Venue } from "../../types";
 import { PUBLIC_DATA_TAG } from "../cacheTags";
-import type { MatchQuery, SportsDataSource } from "../source";
+import type { MatchPage, MatchQuery, MatchStub, SportsDataSource } from "../source";
 import { sortEvents, toEvent, toLineups, toOfficials, toPublicClock, toPublicStatus, toStats } from "./map";
 import { parseRegulations, parseSpecialRules } from "../../rules/special";
 import { newsImageUrl } from "../../news/media";
@@ -177,16 +177,21 @@ const LIVE = ["1H", "HT", "2H"];
 const DISRUPTED = "(POSTPONED,CANCELLED,ABANDONED)";
 const DEFAULT_LIMIT = 200;
 
-async function queryMatches(q: MatchQuery): Promise<MatchSummary[]> {
+/** Anything that can be live (or change minute to minute) is always read fresh. */
+function mustBeFresh(q: MatchQuery): boolean {
+  const scope = q.scope ?? "all";
+  return scope === "live" || scope === "all" || q.date === dateKey(Date.now());
+}
+
+/** A match list query: filters and order, without a limit. */
+function matchList<T extends string>(db: SupabaseClient, cols: T, q: MatchQuery, count?: "exact") {
   const scope = q.scope ?? "all";
   const today = dateKey(Date.now());
-  // Anything that can be live (or change minute to minute) is always fresh.
-  const fresh = scope === "live" || q.date === today || scope === "all";
-  const db = client(fresh ? "fresh" : LIST_TTL);
-  let query = db.from("matches").select(MATCH_COLS);
+  let query = db.from("matches").select(cols, count ? { count } : undefined);
   if (scope === "live") query = query.in("status", LIVE);
   // A fixture still SCHEDULED well after kick-off has no result: it is not upcoming, it is listed with results as "No result".
-  const noResultBefore = new Date(Date.now() - NO_RESULT_AFTER_MS).toISOString();
+  // Rounded to 5 minutes: with the exact time in the request, no two reads were alike and nothing was ever cached.
+  const noResultBefore = new Date(Math.floor((Date.now() - NO_RESULT_AFTER_MS) / 300_000) * 300_000).toISOString();
   if (scope === "upcoming")
     query = query.or(`and(status.eq.SCHEDULED,scheduled_at.gte.${noResultBefore}),and(status.in.${DISRUPTED},scheduled_at.gte.${dayStartIso(today)})`);
   if (scope === "results")
@@ -194,11 +199,28 @@ async function queryMatches(q: MatchQuery): Promise<MatchSummary[]> {
   if (q.competitionId) query = UUID.test(q.competitionId) ? query.eq("competition_id", q.competitionId) : query.eq("id", "00000000-0000-0000-0000-000000000000");
   if (q.teamId) query = UUID.test(q.teamId) ? query.or(`home_team_id.eq.${q.teamId},away_team_id.eq.${q.teamId}`) : query.eq("id", "00000000-0000-0000-0000-000000000000");
   if (q.date) query = query.gte("scheduled_at", dayStartIso(q.date)).lt("scheduled_at", dayEndIso(q.date));
-  query = query.order("scheduled_at", { ascending: scope !== "results" }).order("id").limit(q.limit ?? DEFAULT_LIMIT);
-  const [rows, cached] = await Promise.all([query, loadRefs()]);
-  const list = must(rows, "matches") as any[];
+  return query.order("scheduled_at", { ascending: scope !== "results" }).order("id");
+}
+
+async function toSummaries(list: any[], cached: Refs): Promise<MatchSummary[]> {
   const refs = await refsCovering(list, cached);
   return list.map((m) => toSummary(m, refs)).filter((m): m is MatchSummary => m !== null);
+}
+
+async function queryMatches(q: MatchQuery): Promise<MatchSummary[]> {
+  const db = client(mustBeFresh(q) ? "fresh" : LIST_TTL);
+  const [rows, cached] = await Promise.all([matchList(db, MATCH_COLS, q).limit(q.limit ?? DEFAULT_LIMIT), loadRefs()]);
+  return toSummaries(must(rows, "matches") as any[], cached);
+}
+
+/** One page of a list. Only that page's rows leave the database, however long the history gets. */
+async function queryMatchPage(q: MatchQuery, page: number, size: number): Promise<MatchPage> {
+  const db = client(mustBeFresh(q) ? "fresh" : LIST_TTL);
+  const from = (page - 1) * size;
+  const [rows, cached] = await Promise.all([matchList(db, MATCH_COLS, q, "exact").range(from, from + size - 1), loadRefs()]);
+  // Past the last page (an old link): PostgREST answers 416, not an outage.
+  if (rows.error?.code === "PGRST103") return { items: [], total: (page - 1) * size };
+  return { items: await toSummaries(must(rows, "matches") as any[], cached), total: rows.count ?? 0 };
 }
 
 async function formFor(competitionId: ID): Promise<Map<ID, FormResult[]>> {
@@ -260,6 +282,13 @@ export const supabaseDataSource: SportsDataSource = {
   },
 
   getMatches: (query = {}) => queryMatches(query),
+
+  getMatchPage: queryMatchPage,
+
+  async getMatchIndex(scope) {
+    const rows = must(await matchList(client(LIST_TTL * 2), "scheduled_at, competition_id", { scope }).limit(1000), "match dates") as any[];
+    return rows.map((m): MatchStub => ({ kickoffAt: m.scheduled_at, competitionId: m.competition_id }));
+  },
 
   async getMatch(id, options) {
     if (!UUID.test(id)) return null;
@@ -420,6 +449,20 @@ export async function searchPlayers(q: string): Promise<PlayerHit[]> {
     shirt: r.shirt_number,
     teamId: r.team_id,
   }));
+}
+
+export interface MatchRef {
+  competitionId: string;
+  homeTeamId: string;
+  awayTeamId: string;
+}
+
+/** Which teams and competition these matches belong to (labels and links on news and media). Cached; empty on failure. */
+export async function matchRefs(ids: string[]): Promise<Map<string, MatchRef>> {
+  const wanted = [...new Set(ids.filter((i) => UUID.test(i)))].sort();
+  if (wanted.length === 0) return new Map();
+  const res = await client(REFERENCE_TTL).from("matches").select("id, competition_id, home_team_id, away_team_id").in("id", wanted);
+  return new Map(((res.data ?? []) as any[]).map((m) => [m.id, { competitionId: m.competition_id, homeTeamId: m.home_team_id, awayTeamId: m.away_team_id }]));
 }
 
 /** Public follower count of a team (a number only). */

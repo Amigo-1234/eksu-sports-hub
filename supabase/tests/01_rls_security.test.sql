@@ -28,7 +28,7 @@ select is(
   (select coalesce(string_agg(p.proname, ',' order by p.proname), '')
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')),
-  'has_role,is_staff', 'authenticated can execute only the RLS helpers in private');
+  'has_role,is_staff,media_can_upload', 'authenticated can execute only the RLS helpers in private');
 
 -- ── anon ──────────────────────────────────────────────────────────────────
 select tests.login_anon();

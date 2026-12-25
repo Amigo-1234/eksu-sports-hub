@@ -96,24 +96,25 @@ export interface MediaFilter {
   playerId?: string;
 }
 
-export async function listMedia(filter: MediaFilter = {}, page = 1, size = MEDIA_PAGE_SIZE): Promise<{ items: MediaCard[]; hasMore: boolean; ok: boolean }> {
+export async function listMedia(filter: MediaFilter = {}, page = 1, size = MEDIA_PAGE_SIZE): Promise<{ items: MediaCard[]; hasMore: boolean; total: number; ok: boolean }> {
   const db = client();
-  if (!db) return { items: [], hasMore: false, ok: true };
+  if (!db) return { items: [], hasMore: false, total: 0, ok: true };
   try {
-    let q = db.from("media_items").select(COLUMNS).eq("status", "PUBLISHED");
+    let q = db.from("media_items").select(COLUMNS, { count: "exact" }).eq("status", "PUBLISHED");
     if (filter.kind) q = q.eq("kind", filter.kind);
     if (filter.teamId) q = q.eq("team_id", filter.teamId);
     if (filter.competitionId) q = q.eq("competition_id", filter.competitionId);
     if (filter.matchId) q = q.eq("match_id", filter.matchId);
     if (filter.playerId) q = q.contains("player_ids", [filter.playerId]);
     const from = (page - 1) * size;
-    const { data, error } = await q.order("published_at", { ascending: false }).range(from, from + size);
+    const { data, error, count } = await q.order("published_at", { ascending: false }).order("id").range(from, from + size - 1);
+    if (error?.code === "PGRST103") return { items: [], hasMore: false, total: from, ok: true }; // past the last page
     if (error) throw error;
-    const rows = (data ?? []).map(toCard);
-    return { items: rows.slice(0, size), hasMore: rows.length > size, ok: true };
+    const total = count ?? 0;
+    return { items: (data ?? []).map(toCard), hasMore: total > from + size, total, ok: true };
   } catch (e) {
     console.error("[media] list unavailable:", e instanceof Error ? e.message : e);
-    return { items: [], hasMore: false, ok: false };
+    return { items: [], hasMore: false, total: 0, ok: false };
   }
 }
 

@@ -88,7 +88,7 @@ export function PlayerMarker({
           {player.shirt}
         </span>
         {player.captain && (
-          <span className="absolute -top-1 -left-1.5 grid size-4 place-items-center rounded-full bg-ink text-[9px] font-black text-white">C</span>
+          <span className="absolute -top-1 -left-1.5 grid size-4 place-items-center rounded-full bg-ink text-[9px] font-black text-surface">C</span>
         )}
         {player.booked && <span className="absolute -top-1 -right-1 h-3 w-2 rounded-[2px] bg-accent-400 ring-1 ring-ink/40" />}
         {!!player.goals && (

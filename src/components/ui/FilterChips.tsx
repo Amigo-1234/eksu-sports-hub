@@ -20,7 +20,7 @@ export function FilterChips({ label, options }: { label: string; options: ChipOp
               href={o.href}
               scroll={false}
               aria-current={o.active ? "true" : undefined}
-              className={`inline-flex h-8 items-center rounded-full border px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors ${
                 o.active
                   ? "border-brand-700 bg-brand-700 text-white"
                   : "border-line-strong bg-transparent text-ink-muted hover:border-ink-faint hover:text-ink"

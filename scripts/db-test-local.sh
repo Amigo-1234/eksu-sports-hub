@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run the pgTAP suites (supabase/tests) against a throwaway local Postgres —
-# no Docker needed. Requires Homebrew-style Postgres binaries (initdb, pg_ctl,
-# psql) on PATH. Supabase platform pieces (auth, realtime, vault, storage,
+# no Docker needed (macOS or Linux). Requires Postgres binaries (initdb, pg_ctl,
+# psql) on PATH; Postgres refuses to run as root, so use a normal user. Supabase platform pieces (auth, realtime, vault, storage,
 # pg_net) are replaced by minimal stand-ins; pgTAP is loaded from its official
 # release (checksum-verified). Nothing here touches any remote database.
 #
@@ -77,7 +77,7 @@ create function vault.create_secret(new_secret text, new_name text default null,
 create schema storage;
 grant usage on schema storage to anon, authenticated, service_role;
 create table storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[], created_at timestamptz default now());
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, owner uuid, metadata jsonb, path_tokens text[], created_at timestamptz default now());
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, owner uuid, owner_id text, metadata jsonb, path_tokens text[], created_at timestamptz default now());
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 grant all on storage.objects, storage.buckets to authenticated, service_role, anon;
@@ -92,12 +92,18 @@ alter default privileges in schema public grant all on functions to anon, authen
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 SQL
 Q -d qa -c "set search_path=extensions" -f "$WORK/pgtap.sql"
-for f in "$ROOT"/supabase/migrations/*.sql; do Q -d qa -1 -f "$f" || { echo "MIGRATION FAILED: $f"; exit 1; }; done
+# Migrations that only load production data (they reference rows that exist in
+# the live database, not in a fresh one) cannot run here.
+DATA_ONLY=" 20261213100000_vc_cup_group_draw.sql "
+for f in "$ROOT"/supabase/migrations/*.sql; do
+  [[ "$DATA_ONLY" == *" $(basename "$f") "* ]] && { echo "skipped (production data): $(basename "$f")"; continue; }
+  Q -d qa -1 -f "$f" || { echo "MIGRATION FAILED: $f"; exit 1; }
+done
 Q -d qa -1 -f "$ROOT/supabase/seed.sql" >/dev/null
 echo "built: $(ls "$ROOT"/supabase/migrations/*.sql | wc -l | tr -d ' ') migrations"
 
 rm -rf "$WORK/tests" && cp -R "$ROOT/supabase/tests" "$WORK/tests"
-sed -i '' 's/^create extension if not exists pgtap with schema extensions;/-- (pgtap preloaded)/' "$WORK/tests/helpers.inc"
+sed -i.bak 's/^create extension if not exists pgtap with schema extensions;/-- (pgtap preloaded)/' "$WORK/tests/helpers.inc"
 cd "$WORK/tests"
 total=0; failed=0
 for f in [0-9]*.test.sql; do

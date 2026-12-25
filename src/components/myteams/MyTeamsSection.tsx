@@ -5,12 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import { MatchRow } from "@/components/match/MatchRow";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { ChevronRightIcon, StarIcon } from "@/components/ui/icons";
-import { isLive } from "@/lib/status";
+import { teamCardMatch } from "@/lib/match";
 import type { MatchSummary, Team } from "@/lib/types";
 import { MyTeamStar } from "./MyTeamStar";
 import { useMyTeams } from "./my-teams";
 
 export type PickerTeam = Pick<Team, "id" | "name" | "shortName" | "code" | "colors" | "crest">;
+
+const HEIGHT_KEY = "eksu-my-teams-h";
+const RESERVE = `try{var h=+localStorage.getItem("${HEIGHT_KEY}");if(h>0&&h<900)document.currentScript.parentElement.style.minHeight=h+"px"}catch(e){}`;
 
 /**
  * Home page "My Teams": each starred team's live, next or last match, first
@@ -25,7 +28,7 @@ export function MyTeamsSection({
   teams: PickerTeam[];
   /** Teams by competition, for the picker. */
   groups: { name: string; teamIds: string[] }[];
-  /** Live, upcoming and recent matches (any order). */
+  /** At least each team's own card match (see teamCardMatch); any order. */
   matches: MatchSummary[];
   serverNow: number;
 }) {
@@ -34,19 +37,39 @@ export function MyTeamsSection({
   const byId = new Map(teams.map((t) => [t.id, t]));
   const myTeams = mine.map((id) => byId.get(id)).filter((t): t is PickerTeam => !!t);
 
-  const pickFor = (teamId: string): MatchSummary | undefined => {
-    const own = matches.filter((m) => m.homeTeamId === teamId || m.awayTeamId === teamId);
-    return (
-      own.find((m) => isLive(m.status)) ??
-      own.filter((m) => m.status === "SCHEDULED").sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt))[0] ??
-      own.filter((m) => m.score).sort((a, b) => b.kickoffAt.localeCompare(a.kickoffAt))[0]
-    );
-  };
   // One row per match (two starred teams may meet).
   const seen = new Set<string>();
 
+  // The teams are known only in the browser, so the server sends the "pick your
+  // teams" box. Remember how tall the list was: RESERVE keeps that much room
+  // before the page paints, and nothing below moves when the teams appear.
+  const section = useRef<HTMLElement>(null);
+  const shown = myTeams.length;
+  useEffect(() => {
+    const el = section.current;
+    if (!el) return;
+    if (shown === 0) {
+      const t = setTimeout(() => {
+        el.style.minHeight = "";
+        try {
+          localStorage.removeItem(HEIGHT_KEY);
+        } catch {
+          /* private mode */
+        }
+      }, 5000); // followed teams can arrive a moment later
+      return () => clearTimeout(t);
+    }
+    el.style.minHeight = "";
+    try {
+      localStorage.setItem(HEIGHT_KEY, String(el.offsetHeight));
+    } catch {
+      /* private mode */
+    }
+  }, [shown]);
+
   return (
-    <section aria-labelledby="my-teams" className="mb-5">
+    <section ref={section} suppressHydrationWarning aria-labelledby="my-teams" className="mb-5">
+      <script dangerouslySetInnerHTML={{ __html: RESERVE }} />
       <div className="mb-2 flex items-center justify-between px-1">
         <h2 id="my-teams" className="flex items-center gap-1.5 font-display text-xl font-extrabold tracking-wide uppercase">
           <StarIcon size={18} filled className="text-accent-500" /> My Teams
@@ -75,7 +98,7 @@ export function MyTeamsSection({
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
           {myTeams.map((t) => {
-            const m = pickFor(t.id);
+            const m = teamCardMatch(matches, t.id);
             if (m && seen.has(m.id)) return null;
             if (m) seen.add(m.id);
             return (
@@ -146,7 +169,8 @@ function TeamPicker({
         />
       </div>
       <div className="px-4 pb-6">
-        {groups.map((g) => {
+        {/* Built only when opened: the list is long and most visits never need it. */}
+        {open && groups.map((g) => {
           const list = g.teamIds.map((id) => teams.get(id)).filter((t): t is PickerTeam => !!t && match(t));
           if (!list.length) return null;
           return (

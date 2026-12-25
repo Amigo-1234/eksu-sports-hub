@@ -53,7 +53,7 @@ export function LiveMatchProvider({
     let cancelled = false;
 
     const resync = async (full = false): Promise<void> => {
-      const c = publicClient();
+      const c = await publicClient();
       if (!c || cancelled) return;
       if (busy) {
         if (full || pending === "none") pending = full ? "full" : "delta";

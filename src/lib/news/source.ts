@@ -1,6 +1,8 @@
 import "server-only";
 import { parseNewsFeed, type NewsItem, type NewsPage } from "./feed";
 import { allStories } from "./dashboard";
+import { contextLabel, storyContexts, type StoryContext } from "./context";
+import type { NewsCategory } from "./feed";
 import type { Story } from "./stories";
 
 /**
@@ -14,14 +16,15 @@ const REVALIDATE_SECONDS = 300;
 const TIMEOUT_MS = 3000;
 export const NEWS_PAGE_SIZE = 12;
 
-export async function getNews({ page = 1, limit = NEWS_PAGE_SIZE }: { page?: number; limit?: number } = {}): Promise<NewsPage> {
+export async function getNews({ page = 1, limit = NEWS_PAGE_SIZE, category = null }: { page?: number; limit?: number; category?: NewsCategory | null } = {}): Promise<NewsPage> {
   const feed = process.env.AMIGO_NEWS_FEED_URL;
   if (!feed) {
     // Amigo World not launched yet: stories published on EKSU Sports Hub itself
     // (in code, plus those published from the admin dashboard).
-    const all = (await allStories()).map(storyItem);
+    const all = (await allStories()).filter((s) => !category || s.category === category);
     const start = (Math.max(1, Math.floor(page)) - 1) * limit;
-    return { status: "ok", items: all.slice(start, start + limit), hasMore: all.length > start + limit };
+    const shown = all.slice(start, start + limit);
+    return { status: "ok", items: await storyItems(shown), hasMore: all.length > start + limit, total: all.length };
   }
   let articleHost: string | null = null;
   try {
@@ -36,14 +39,15 @@ export async function getNews({ page = 1, limit = NEWS_PAGE_SIZE }: { page?: num
       headers: { accept: "application/json" },
     });
     if (!res.ok) return { status: "unavailable", items: [], hasMore: false };
-    return { status: "ok", ...parseNewsFeed(await res.json(), articleHost) };
+    const feedPage = parseNewsFeed(await res.json(), articleHost);
+    return { status: "ok", ...feedPage, items: category ? feedPage.items.filter((i) => i.category === category) : feedPage.items };
   } catch {
     return { status: "unavailable", items: [], hasMore: false };
   }
 }
 
 /** A Sports Hub story as a preview card (full story at /news/<id> on this site). */
-export function storyItem(s: Story): NewsItem {
+export function storyItem(s: Story, context?: StoryContext): NewsItem {
   return {
     id: s.id,
     headline: s.headline,
@@ -59,5 +63,12 @@ export function storyItem(s: Story): NewsItem {
     matchId: s.matchId,
     teamId: null,
     competitionId: null,
+    context: contextLabel(context),
   };
+}
+
+/** Preview cards with their competition or team labels. */
+export async function storyItems(stories: Story[]): Promise<NewsItem[]> {
+  const contexts = await storyContexts(stories);
+  return stories.map((s) => storyItem(s, contexts.get(s.id)));
 }

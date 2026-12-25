@@ -1,14 +1,16 @@
 import "server-only";
 import { connection } from "next/server";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
+import { PUBLIC_DATA_TAG } from "./cacheTags";
 import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { featuredMatchSetting, jerseyNames, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit, type PlayerProfileData } from "./supabase";
+import { featuredMatchSetting, jerseyNames, matchRefs, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit, type MatchRef, type PlayerProfileData } from "./supabase";
 import { buildDirectory, type PlayerDirectory } from "../players";
 
-export type { MatchQuery, MatchScope, SportsDataSource } from "./source";
+export type { MatchPage, MatchQuery, MatchScope, MatchStub, SportsDataSource } from "./source";
 
 /**
  * The active data source (see ./config — explicit, never a silent mock
@@ -77,6 +79,25 @@ export function getMatches(query?: MatchQueryArg) {
   const key = JSON.stringify(Object.keys(q).sort().reduce<Record<string, unknown>>((o, k) => ((o[k] = (q as Record<string, unknown>)[k]), o), {}));
   // A fresh array per caller: one caller sorting in place cannot reorder another's list.
   return matchesByKey(key).then((list) => list.slice());
+}
+
+/** One page of fixtures or results (page numbers start at 1), with the total. */
+export async function getMatchPage(...args: Parameters<SportsDataSource["getMatchPage"]>) {
+  await connection();
+  return source.getMatchPage(...args);
+}
+
+/** Dates and competitions of up to 1,000 matches: the matchday strip and filter chips. */
+export async function getMatchIndex(...args: Parameters<SportsDataSource["getMatchIndex"]>) {
+  await connection();
+  return source.getMatchIndex(...args);
+}
+
+/** Teams and competition of the given matches, for labels and links. Never throws. */
+export async function getMatchRefs(ids: string[]): Promise<Map<string, MatchRef>> {
+  if (config.kind !== "supabase") return new Map();
+  await connection();
+  return matchRefs(ids).catch(() => new Map());
 }
 
 /**
@@ -180,9 +201,28 @@ export async function getPlayerIndex() {
  * and the sitemap must fail visibly (5xx, retried later) rather than report
  * hundreds of players as missing.
  */
-export async function getPlayerDirectory(): Promise<PlayerDirectory> {
-  return buildDirectory(await getPlayerIndex());
-}
+export const getPlayerDirectory = cache(async (): Promise<PlayerDirectory> => {
+  await connection();
+  if (config.kind !== "supabase") return buildDirectory([]);
+  const stamp = await directoryStamp();
+  if (directory?.stamp !== stamp) {
+    const value = playerIndex().then(buildDirectory);
+    directory = { stamp, value };
+    value.catch(() => {
+      if (directory?.value === value) directory = null; // a failure is never kept
+    });
+  }
+  return directory.value;
+});
+
+/**
+ * The built directory (1,000+ players) is kept in memory and shared by every
+ * page that links player names, instead of being parsed and rebuilt per
+ * request. The stamp changes at most every 2 minutes, and at once when an
+ * admin change clears the public data tag; a new stamp rebuilds the directory.
+ */
+let directory: { stamp: string; value: Promise<PlayerDirectory> } | null = null;
+const directoryStamp = unstable_cache(async () => crypto.randomUUID(), ["player-directory-stamp"], { revalidate: 120, tags: [PUBLIC_DATA_TAG] });
 
 /**
  * Name → profile links for squads, scorers, line-ups and news. Never throws:

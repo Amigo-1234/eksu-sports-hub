@@ -4,7 +4,7 @@ import { NewsTile } from "@/components/news/NewsTiles";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { getCompetition, getMatches } from "@/lib/data";
 import { allStories } from "@/lib/news/dashboard";
-import { storyItem } from "@/lib/news/source";
+import { storyItems } from "@/lib/news/source";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/news">): Promise<Metadata> {
   const c = await getCompetition((await params).id);
@@ -24,12 +24,12 @@ export default async function CompetitionNews({ params }: PageProps<"/competitio
   const [matches, stories] = await Promise.all([getMatches({ competitionId: id }), allStories().catch(() => [])]);
   const ids = new Set(matches.map((m) => m.id));
   const names = [competition.name, competition.shortName].filter((n) => n.length > 5).map((n) => n.toLowerCase());
-  const items = stories
-    .filter((s) => s.competitionId === id || (s.matchId && ids.has(s.matchId)) || names.some((n) => `${s.headline} ${s.summary}`.toLowerCase().includes(n)))
-    .map(storyItem);
+  const items = await storyItems(
+    stories.filter((s) => s.competitionId === id || (s.matchId && ids.has(s.matchId)) || names.some((n) => `${s.headline} ${s.summary}`.toLowerCase().includes(n))),
+  );
   if (items.length === 0) return <EmptyState title="No news yet" description="Match reports for this competition will appear here." />;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       {items.map((n) => (
         <li key={n.id}>
           <NewsTile item={n} />

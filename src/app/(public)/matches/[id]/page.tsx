@@ -26,7 +26,7 @@ import { predictFrom } from "@/lib/predicted-lineup";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { NewsTile } from "@/components/news/NewsTiles";
 import { allStories } from "@/lib/news/dashboard";
-import { storyItem } from "@/lib/news/source";
+import { storyItems } from "@/lib/news/source";
 import { absoluteUrl, breadcrumbLd, teamPath } from "@/lib/seo";
 
 const WAT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
@@ -179,7 +179,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
 
   const now = await getNow();
   // Stories written about this match (reports, previews), newest first.
-  const related = (await allStories().catch(() => [])).filter((s) => s.matchId === match.id).map(storyItem);
+  const related = await storyItems((await allStories().catch(() => [])).filter((s) => s.matchId === match.id));
   const confirmed = new Set((match.lineups ?? []).map((l) => l.teamId));
   const wantPredicted = match.status === "SCHEDULED" && !match.isDemo;
   const [meetings, homeForm, awayForm, standings, predHome, predAway, jerseyMap] = await Promise.all([
@@ -220,6 +220,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
     <div className="pt-2 sm:pt-4">
       {!match.isDemo && <JsonLd data={matchLd(match, now)} />}
       <BackLink fallbackHref="/fixtures" />
+      <h1 className="sr-only">
+        {match.homeTeam.name} v {match.awayTeam.name}, {match.competition.name}
+      </h1>
       <LiveMatchHero serverNow={now} />
       <LiveMatchAlerts />
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2 empty:hidden">

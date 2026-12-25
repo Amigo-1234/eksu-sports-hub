@@ -2,19 +2,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Gallery } from "@/components/media/Gallery";
-import { MediaGrid } from "@/components/media/MediaCards";
+import { MediaByline, MediaGrid } from "@/components/media/MediaCards";
 import { VideoPlayer } from "@/components/media/VideoPlayer";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BackLink } from "@/components/ui/BackLink";
-import { getPastMatch, getPlayerLinks } from "@/lib/data";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { getPastMatch, getPlayerLinks, getTeams } from "@/lib/data";
 import { categoryLabel, videoProvider } from "@/lib/media/core";
 import { getMediaBySlug, relatedMedia } from "@/lib/media/public";
 import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL, teamPath } from "@/lib/seo";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
 
+/* The same for everyone: kept and served straight away, rebuilt at most every 5 minutes or after an editor's change. */
+export const dynamic = "force-static";
+export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/media/[slug]">): Promise<Metadata> {
-  const item = await getMediaBySlug((await params).slug).catch(() => null);
+  const item = await getMediaBySlug((await params).slug);
   if (!item) return { title: "Media not found", robots: { index: false } };
   const description = (item.description || `${item.kind === "VIDEO" ? "Video" : "Photos"}: ${item.title}${item.team ? ` — ${item.team.name}` : ""}. EKSU Sports Hub Media Centre.`).slice(0, 160);
   const image = item.kind === "VIDEO" && item.videoId ? videoProvider(item.videoProvider)?.thumbnail(item.videoId) : item.photos[0]?.src;
@@ -36,11 +44,13 @@ export async function generateMetadata({ params }: PageProps<"/media/[slug]">): 
 export default async function MediaItemPage({ params }: PageProps<"/media/[slug]">) {
   const item = await getMediaBySlug((await params).slug);
   if (!item) notFound();
-  const [related, players, match] = await Promise.all([
+  const [related, players, match, teams] = await Promise.all([
     relatedMedia(item),
     item.playerIds.length ? getPlayerLinks() : null,
     item.matchId ? getPastMatch(item.matchId).catch(() => null) : null,
+    getTeams().catch(() => []),
   ]);
+  const team = teams.find((t) => t.id === item.teamId) ?? null;
   const tagged = (players ? item.playerIds.map((id) => players.byId.get(id)).filter((p) => p != null) : []) as { player: { name: string }; path: string }[];
   const url = `/media/${item.slug}`;
   const vp = videoProvider(item.videoProvider);
@@ -75,23 +85,21 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
   ];
 
   return (
-    <article className="space-y-5 pt-3">
+    <article className="mx-auto max-w-[61rem] space-y-5">
       <JsonLd data={ld} />
-      <BackLink fallbackHref="/media" label="Media" />
-      <header className="space-y-2">
-        <p className="text-xs font-bold tracking-wide text-brand-fg uppercase">
-          {item.kind === "VIDEO" ? "Video" : "Photos"} · {categoryLabel(item.category)}
-        </p>
-        <h1 className="font-display text-3xl leading-tight font-extrabold uppercase sm:text-4xl">{item.title}</h1>
-        <p className="text-sm text-ink-muted">
+      <div>
+        <BackLink fallbackHref="/media" label="Media" />
+        <MediaByline team={team}>
           <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
+          {" · "}
+          {categoryLabel(item.category)}
           {item.kind === "PHOTOS" ? ` · ${item.photos.length} photo${item.photos.length === 1 ? "" : "s"}` : ""}
-        </p>
-      </header>
+        </MediaByline>
+        <h1 className="mt-3 font-display text-[30px] leading-[1.06] font-extrabold text-balance sm:text-[42px]">{item.title}</h1>
+        {item.description && <p className="mt-2 max-w-prose text-[16px] leading-relaxed whitespace-pre-line text-ink-muted">{item.description}</p>}
+      </div>
 
       {item.kind === "VIDEO" && item.videoId ? <VideoPlayer provider={item.videoProvider} videoId={item.videoId} title={item.title} priority /> : <Gallery photos={item.photos} title={item.title} />}
-
-      {item.description && <p className="max-w-prose text-[15px] leading-relaxed whitespace-pre-line">{item.description}</p>}
 
       <dl className="flex flex-wrap gap-x-6 gap-y-3 rounded-card border border-line bg-surface p-4 text-sm">
         {item.team && (
@@ -153,10 +161,8 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
       </dl>
 
       {related.length > 0 && (
-        <section aria-labelledby="related-media" className="space-y-2">
-          <h2 id="related-media" className="font-display text-xl font-extrabold tracking-wide uppercase">
-            More media
-          </h2>
+        <section aria-labelledby="related-media" className="pt-3">
+          <SectionHeader id="related-media" title="More media" href="/media" linkLabel="All media" />
           <MediaGrid items={related} />
         </section>
       )}

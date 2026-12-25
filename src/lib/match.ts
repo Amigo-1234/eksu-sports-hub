@@ -21,6 +21,19 @@ export function outcomeFor(m: MatchSummary, teamId: ID): "W" | "D" | "L" | null 
   return w === side ? "W" : "L";
 }
 
+/** The one match a team's card shows: live, else the next fixture, else the latest result. */
+export function teamCardMatch(matches: MatchSummary[], teamId: ID): MatchSummary | undefined {
+  let live: MatchSummary | undefined, next: MatchSummary | undefined, last: MatchSummary | undefined;
+  for (const m of matches) {
+    if (m.homeTeamId !== teamId && m.awayTeamId !== teamId) continue;
+    if (isLive(m.status)) live ??= m;
+    else if (m.status === "SCHEDULED") {
+      if (!next || m.kickoffAt < next.kickoffAt) next = m;
+    } else if (m.score && (!last || m.kickoffAt > last.kickoffAt)) last = m;
+  }
+  return live ?? next ?? last;
+}
+
 export function matchHref(id: ID) {
   return `/matches/${encodeURIComponent(id)}`;
 }

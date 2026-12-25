@@ -1,6 +1,6 @@
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getNews } from "@/lib/news/source";
-import { NewsHero, NewsRow } from "./NewsTiles";
+import { NewsLead, NewsRow } from "./NewsTiles";
 
 /**
  * Homepage Sports News: the featured story plus the latest few. Renders
@@ -15,7 +15,7 @@ export async function NewsSection({ limit = 4 }: { limit?: number }) {
   return (
     <section aria-labelledby="sports-news">
       <SectionHeader id="sports-news" title="Sports News" href="/news" linkLabel="All news" />
-      <NewsHero item={lead} />
+      <NewsLead item={lead} as="h3" />
       {rest.length > 0 && (
         <div className="mt-1 divide-y divide-line">
           {rest.map((i) => (

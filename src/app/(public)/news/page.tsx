@@ -1,138 +1,101 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { NewsHero, NewsRow, NewsTile } from "@/components/news/NewsTiles";
+import { NewsLead, NewsRow, NewsTile } from "@/components/news/NewsTiles";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterChips } from "@/components/ui/FilterChips";
 import { AlertIcon, NewsIcon } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Pager } from "@/components/ui/Pager";
+import { param } from "@/lib/filters";
 import { NEWS_CATEGORIES, type NewsCategory } from "@/lib/news/feed";
-import { getNews } from "@/lib/news/source";
+import { getNews, NEWS_PAGE_SIZE } from "@/lib/news/source";
+import { listHref, pageCount, pageParam } from "@/lib/paging";
 
-export const metadata: Metadata = {
-  title: "Sports News",
-  description: "EKSU sports news — match reports, player spotlights, team updates and competition news.",
-  alternates: { canonical: "/news" },
-};
-
-/** Filter chips shown on the feed (the feed's own categories). */
-const FILTERS: { key: NewsCategory | "ALL"; label: string }[] = [
-  { key: "ALL", label: "All" },
+/** Filter chips: the feed's own categories, in reading order. */
+const FILTERS: { key: NewsCategory; label: string }[] = [
   { key: "MATCH_REPORT", label: "Match reports" },
-  { key: "PLAYER_SPOTLIGHT", label: "Player updates" },
-  { key: "TEAM_UPDATE", label: "Team updates" },
+  { key: "PLAYER_SPOTLIGHT", label: "Players" },
+  { key: "TEAM_UPDATE", label: "Teams" },
   { key: "COMPETITION", label: "Competitions" },
   { key: "INTERVIEW", label: "Interviews" },
 ];
 
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const categoryOf = (v: string | undefined) => (v && v in NEWS_CATEGORIES ? (v as NewsCategory) : null);
+
+export async function generateMetadata({ searchParams }: PageProps<"/news">): Promise<Metadata> {
+  const sp = await searchParams;
+  const page = pageParam(sp.page);
+  return {
+    title: page > 1 ? `Sports News — page ${page}` : "Sports News",
+    description: "EKSU sports news — match reports, player spotlights, team updates and competition news.",
+    alternates: { canonical: categoryOf(param(sp.category)) ? "/news" : listHref("/news", { page }) },
+  };
+}
 
 /** Sports News: lead story, latest stories and category filters; newest first, 12 per page. */
 export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   const sp = await searchParams;
-  const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
-  const rawCat = one(sp.category);
-  const category = rawCat && rawCat in NEWS_CATEGORIES ? (rawCat as NewsCategory) : null;
-  const { status, items: all, hasMore } = await getNews({ page });
-  const items = category ? all.filter((i) => i.category === category) : all;
+  const page = pageParam(sp.page);
+  const category = categoryOf(param(sp.category));
+  const { status, items, hasMore, total } = await getNews({ page, category });
 
+  // The first page of the full list opens with a lead story and the next five beside it.
   const lead = page === 1 && !category ? (items.find((i) => i.featured) ?? items[0]) : undefined;
-  const rest = items.filter((i) => i !== lead);
-  const [secondary, list] = [rest.slice(0, 2), rest.slice(2)];
-  const href = (p: number, c: NewsCategory | null = category) => {
-    const q = new URLSearchParams();
-    if (c) q.set("category", c);
-    if (p > 1) q.set("page", String(p));
-    const s = q.toString();
-    return s ? `/news?${s}` : "/news";
-  };
+  const others = items.filter((i) => i !== lead);
+  const side = lead ? others.slice(0, 5) : [];
+  const grid = lead ? others.slice(5) : others;
+  const href = (p: number) => listHref("/news", { category, page: p });
 
   return (
-    <div className="space-y-5 pt-4">
-      <header className="flex items-end justify-between gap-3 border-b-[3px] border-ink pb-2">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-[34px] leading-none font-extrabold tracking-[0.01em] uppercase sm:text-[42px]">
-            <NewsIcon size={28} className="text-brand-fg" />
-            News
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">Match reports, player updates and competition news from EKSU sport.</p>
-        </div>
-      </header>
-
-      <nav aria-label="News categories" className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none]">
-        <ul className="flex w-max gap-2">
-          {FILTERS.map((f) => {
-            const active = (f.key === "ALL" && !category) || f.key === category;
-            return (
-              <li key={f.key}>
-                <Link
-                  href={href(1, f.key === "ALL" ? null : f.key)}
-                  aria-current={active ? "page" : undefined}
-                  className={`inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors ${
-                    active ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
-                  }`}
-                >
-                  {f.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      {items.length === 0 ? (
-        status === "unavailable" ? (
-          <EmptyState
-            icon={<AlertIcon size={18} />}
-            title="News is temporarily unavailable"
-            description="Live scores, fixtures and results are not affected. Please check back shortly."
-            action={{ href: "/", label: "Back to scores" }}
-          />
+    <div>
+      <PageHeader title="News" subtitle="Match reports, player updates and competition news from EKSU sport" />
+      <FilterChips
+        label="News categories"
+        options={[{ label: "All", href: "/news", active: !category }, ...FILTERS.map((f) => ({ label: f.label, href: listHref("/news", { category: f.key }), active: f.key === category }))]}
+      />
+      <div className="mt-3">
+        {items.length === 0 ? (
+          status === "unavailable" ? (
+            <EmptyState
+              icon={<AlertIcon size={18} />}
+              title="News is temporarily unavailable"
+              description="Live scores, fixtures and results are not affected. Please check back shortly."
+              action={{ href: "/", label: "Back to scores" }}
+            />
+          ) : (
+            <EmptyState
+              icon={<NewsIcon size={18} />}
+              title={page > 1 ? "No more stories" : category ? "Nothing in this category yet" : "No stories published yet"}
+              description="Match reports, player updates and competition news will appear here."
+              action={{ href: "/news", label: "Latest news" }}
+            />
+          )
         ) : (
-          <EmptyState
-            icon={<NewsIcon size={18} />}
-            title={category ? `No ${FILTERS.find((f) => f.key === category)?.label.toLowerCase()} yet` : page > 1 ? "No more stories" : "No stories published yet"}
-            description="Match reports, player updates and competition news will appear here."
-            action={{ href: "/news", label: "Latest news" }}
-          />
-        )
-      ) : (
-        <>
-          {lead && <NewsHero item={lead} />}
-          {secondary.length > 0 && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {secondary.map((i) => (
-                <NewsTile key={i.id} item={i} />
-              ))}
-            </div>
-          )}
-          {list.length > 0 && (
-            <section aria-labelledby="latest-news">
-              <h2 id="latest-news" className="font-display text-xl font-extrabold tracking-wide uppercase">
-                Latest
-              </h2>
-              <div className="divide-y divide-line">
-                {list.map((i) => (
-                  <NewsRow key={i.id} item={i} />
-                ))}
+          <>
+            {lead && (
+              <div className="grid gap-x-6 gap-y-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <NewsLead item={lead} />
+                {side.length > 0 && (
+                  <div className="divide-y divide-line lg:-mt-3">
+                    {side.map((i) => (
+                      <NewsRow key={i.id} item={i} as="h2" />
+                    ))}
+                  </div>
+                )}
               </div>
-            </section>
-          )}
-          {(page > 1 || hasMore) && (
-            <nav aria-label="News pages" className="flex justify-between">
-              {page > 1 ? (
-                <Link href={href(page - 1)} className="inline-flex h-10 items-center rounded-full border border-line px-4 text-sm font-bold hover:bg-subtle">
-                  Newer
-                </Link>
-              ) : (
-                <span />
-              )}
-              {hasMore && (
-                <Link href={href(page + 1)} className="inline-flex h-10 items-center rounded-full border border-line px-4 text-sm font-bold hover:bg-subtle">
-                  Older
-                </Link>
-              )}
-            </nav>
-          )}
-        </>
-      )}
+            )}
+            {grid.length > 0 && (
+              <ul className={`grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${lead ? "mt-3 border-t border-line pt-5" : ""}`}>
+                {grid.map((i) => (
+                  <li key={i.id}>
+                    <NewsTile item={i} as="h2" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+      <Pager label="News pages" page={page} pages={total === undefined ? page + (hasMore ? 1 : 0) : pageCount(total, NEWS_PAGE_SIZE)} href={href} />
     </div>
   );
 }

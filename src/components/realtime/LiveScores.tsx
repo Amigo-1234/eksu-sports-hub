@@ -1,22 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toEvent, toPublicClock, toPublicStatus } from "@/lib/data/supabase/map";
 import { onResume, publicClient, subscribeHints } from "@/lib/realtime/client";
 import { setServerTime } from "@/lib/realtime/serverTime";
-import type { MatchEvent, MatchStatus, PublicClock, Score } from "@/lib/types";
+import { reportLiveCount } from "@/components/layout/shell-status";
+import { ScoresCtx, type LiveScore } from "./scores-context";
 
-export interface LiveScore {
-  status: MatchStatus;
-  score: Score;
-  clock: PublicClock | null;
-  periodStartedAt: string | null;
-  seq: number;
-  lastEvent: MatchEvent | null;
-}
-
-const ScoresCtx = createContext<ReadonlyMap<string, LiveScore>>(new Map());
 const SAFETY_POLL_MS = 30_000;
 /** No match in play: realtime hints still arrive instantly; the safety poll can be slow. */
 const IDLE_POLL_MS = 120_000;
@@ -55,7 +46,7 @@ export function LiveScoresProvider({
   }, [renderedKey]);
 
   const fetchBoard = useCallback(async () => {
-    const c = publicClient();
+    const c = await publicClient();
     if (!c || inFlight.current) return;
     inFlight.current = true;
     try {
@@ -80,6 +71,7 @@ export function LiveScoresProvider({
       }
       setScores(next);
       liveCount.current = next.size;
+      reportLiveCount(next.size);
       const liveKey = [...next.keys()].sort().join(",");
       if (liveKey !== renderedRef.current && refreshedFor.current !== liveKey) {
         refreshedFor.current = liveKey; // one refresh per distinct live set
@@ -127,5 +119,3 @@ export function LiveScoresProvider({
 
   return <ScoresCtx.Provider value={scores}>{children}</ScoresCtx.Provider>;
 }
-
-export const useLiveScore = (matchId: string): LiveScore | undefined => useContext(ScoresCtx).get(matchId);

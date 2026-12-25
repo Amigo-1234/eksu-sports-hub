@@ -1,85 +1,165 @@
+import Image from "next/image";
 import Link from "next/link";
+import { TeamCrest } from "@/components/team/TeamCrest";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { categoryLabel } from "@/lib/media/core";
-import type { MediaCard } from "@/lib/media/public";
+import type { MediaCard, MediaPhoto } from "@/lib/media/public";
+import { SITE_NAME, teamPath } from "@/lib/seo";
+import type { Team } from "@/lib/types";
+import { VideoPlayer } from "./VideoPlayer";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
+const photoCount = (n: number) => `${n} photo${n === 1 ? "" : "s"}`;
 
-function Badge({ item }: { item: MediaCard }) {
+/** The team (or the site's own desk) behind an item: crest, official name, then a line of details. */
+export function MediaByline({ team, children }: { team: Team | null; children: React.ReactNode }) {
+  const name = team?.name ?? SITE_NAME;
   return (
-    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase">
-      {item.kind === "VIDEO" ? (
-        <>
-          <svg viewBox="0 0 24 24" className="size-3 fill-white" aria-hidden="true">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-          Video
-        </>
-      ) : (
-        `${item.photos.length} photo${item.photos.length === 1 ? "" : "s"}`
-      )}
-    </span>
-  );
-}
-
-/** Grid tile for one published item (photo set or video). */
-export function MediaTile({ item, priority = false }: { item: MediaCard; priority?: boolean }) {
-  return (
-    <article className="group overflow-hidden rounded-card border border-line bg-surface shadow-card">
-      <Link href={`/media/${item.slug}`} className="block">
-        <div className="relative aspect-video overflow-hidden bg-subtle">
-          {item.cover && (
-            // eslint-disable-next-line @next/next/no-img-element -- served from the storage / video CDN, already sized
-            <img src={item.cover} alt="" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" loading={priority ? "eager" : "lazy"} decoding="async" />
-          )}
-          <Badge item={item} />
-        </div>
-        <div className="space-y-1 p-3">
-          <p className="text-[11px] font-bold tracking-wide text-brand-fg uppercase">
-            {categoryLabel(item.category)}
-            {item.team ? ` · ${item.team.shortName || item.team.name}` : ""}
-          </p>
-          <h3 className="line-clamp-2 leading-snug font-bold group-hover:underline">{item.title}</h3>
-          <p className="text-xs text-ink-muted">
-            <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
-          </p>
-        </div>
-      </Link>
-    </article>
-  );
-}
-
-export function MediaGrid({ items, priorityCount = 0 }: { items: MediaCard[]; priorityCount?: number }) {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((m, i) => (
-        <MediaTile key={m.id} item={m} priority={i < priorityCount} />
-      ))}
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="grid size-11 shrink-0 place-items-center">
+        {team ? <TeamCrest team={team} size="md" className="scale-125" /> : <Image src="/brand/eksu-crest-192.png" alt="" width={40} height={40} />}
+      </span>
+      <div className="min-w-0 leading-tight">
+        {team ? (
+          <Link href={teamPath(team)} prefetch={false} className="block truncate text-[15px] font-bold hover:underline">
+            {name}
+          </Link>
+        ) : (
+          <span className="block truncate text-[15px] font-bold">{name}</span>
+        )}
+        <span className="mt-0.5 block truncate text-[13px] text-ink-muted">{children}</span>
+      </div>
     </div>
   );
 }
 
-/** Large lead card for the featured item. */
-export function MediaHero({ item }: { item: MediaCard }) {
+/** Photos of a post: one in its own proportions, or a tidy group of up to four. Opens the full gallery. */
+function Mosaic({ photos, href, title, priority }: { photos: MediaPhoto[]; href: string; title: string; priority: boolean }) {
+  const shown = photos.slice(0, photos.length === 2 ? 2 : photos.length === 3 ? 3 : 4);
+  const extra = photos.length - shown.length;
+  const label = `Open ${photoCount(photos.length)}: ${title}`;
+  const first = photos[0];
+  if (!first) return null;
+  const big = <Image src={first.src} alt={first.alt} fill priority={priority} sizes="(min-width: 768px) 40rem, 100vw" className="object-cover" />;
+  if (photos.length === 1) {
+    // Very tall photos are shown to 4:5, as in any feed; the whole photo is one tap away.
+    const r = Math.min(1.91, Math.max(0.8, first.width / first.height));
+    return (
+      <IntentLink href={href} aria-label={label} className="relative block w-full bg-subtle" style={{ aspectRatio: r }}>
+        {big}
+      </IntentLink>
+    );
+  }
   return (
-    <article className="group overflow-hidden rounded-card border border-line bg-surface shadow-card">
-      <Link href={`/media/${item.slug}`} className="grid sm:grid-cols-[3fr_2fr]">
-        <div className="relative aspect-video bg-subtle">
-          {item.cover && (
-            // eslint-disable-next-line @next/next/no-img-element -- storage / video CDN image
-            <img src={item.kind === "VIDEO" ? item.cover : (item.photos[0]?.src ?? item.cover)} alt="" className="size-full object-cover" loading="eager" fetchPriority="high" decoding="async" />
+    <IntentLink href={href} aria-label={label} className={`grid aspect-[4/3] gap-0.5 bg-surface ${shown.length === 2 ? "grid-cols-2" : `grid-cols-[2fr_1fr] ${shown.length === 3 ? "grid-rows-2" : "grid-rows-3"}`}`}>
+      {shown.map((p, i) => (
+        <span key={p.src} className={`relative overflow-hidden bg-subtle ${i === 0 && shown.length > 2 ? (shown.length === 3 ? "row-span-2" : "row-span-3") : ""}`}>
+          {i === 0 && shown.length > 2 ? (
+            big
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- ready-made 640 px copy from the storage CDN
+            <img src={p.thumb} alt={p.alt} loading={priority ? "eager" : "lazy"} decoding="async" className="absolute inset-0 size-full object-cover" />
           )}
-          <Badge item={item} />
-        </div>
-        <div className="flex flex-col justify-center gap-2 p-4">
-          <p className="text-xs font-bold tracking-wide text-brand-fg uppercase">Featured · {categoryLabel(item.category)}</p>
-          <h2 className="font-display text-2xl leading-tight font-extrabold uppercase group-hover:underline sm:text-3xl">{item.title}</h2>
-          {item.description && <p className="line-clamp-3 text-sm text-ink-muted">{item.description}</p>}
-          <p className="text-xs text-ink-muted">
-            {item.team ? `${item.team.name} · ` : ""}
-            <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
-          </p>
-        </div>
-      </Link>
+          {extra > 0 && i === shown.length - 1 && (
+            <span className="absolute inset-0 grid place-items-center bg-black/55 font-display text-2xl font-bold text-white" aria-hidden="true">
+              +{extra}
+            </span>
+          )}
+        </span>
+      ))}
+    </IntentLink>
+  );
+}
+
+/** One post in the Media Centre feed: who, when, the photos or video, and what it is about. */
+export function MediaPost({ item, team, match, priority = false, pinned = false }: { item: MediaCard; team: Team | null; match: string | null; priority?: boolean; pinned?: boolean }) {
+  const href = `/media/${item.slug}`;
+  const chip = "inline-flex min-h-9 max-w-full items-center rounded-full border border-line-strong px-3 text-[13px] font-semibold hover:border-ink-faint";
+  return (
+    <article aria-labelledby={`m-${item.id}`} className="-mx-3 border-y border-line bg-surface sm:mx-0 sm:overflow-hidden sm:rounded-card sm:border sm:shadow-card">
+      <div className="px-3.5 py-3">
+        <MediaByline team={team}>
+          <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
+          {" · "}
+          {pinned ? "Featured" : categoryLabel(item.category)}
+        </MediaByline>
+      </div>
+      {item.kind === "VIDEO" && item.videoId ? (
+        <VideoPlayer provider={item.videoProvider} videoId={item.videoId} title={item.title} priority={priority} preview className="" />
+      ) : (
+        <Mosaic photos={item.photos} href={href} title={item.title} priority={priority} />
+      )}
+      <div className="px-3.5 pt-3 pb-3.5">
+        <h2 id={`m-${item.id}`} className="font-display text-[21px] leading-[1.15] font-bold text-balance">
+          <IntentLink href={href} className="hover:text-brand-fg">
+            {item.title}
+          </IntentLink>
+        </h2>
+        {item.description && <p className="mt-1.5 line-clamp-3 text-[15px] leading-relaxed text-ink-muted">{item.description}</p>}
+        {(match || item.competition) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {match && item.matchId && (
+              <IntentLink href={`/matches/${item.matchId}`} className={chip}>
+                <span className="truncate">{match}</span>
+              </IntentLink>
+            )}
+            {item.competition && (
+              <IntentLink href={`/competitions/${item.competition.id}`} className={`${chip} text-ink-muted`}>
+                <span className="truncate">{item.competition.name}</span>
+              </IntentLink>
+            )}
+          </div>
+        )}
+        {item.credit && <p className="mt-3 text-xs text-ink-muted">{item.kind === "VIDEO" ? "Video" : "Photos"}: {item.credit}</p>}
+      </div>
     </article>
+  );
+}
+
+/** Grid tile for one published item (team, match, player and competition pages). */
+export function MediaTile({ item }: { item: MediaCard }) {
+  return (
+    <article className="h-full overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      <IntentLink href={`/media/${item.slug}`} className="group block h-full focus-visible:-outline-offset-2">
+        <span className="relative block aspect-video overflow-hidden bg-subtle">
+          {item.cover && (
+            // eslint-disable-next-line @next/next/no-img-element -- served from the storage / video CDN, already sized
+            <img src={item.cover} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" decoding="async" />
+          )}
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">
+            {item.kind === "VIDEO" ? (
+              <>
+                <svg viewBox="0 0 24 24" className="size-3 fill-white" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                Video
+              </>
+            ) : (
+              photoCount(item.photos.length)
+            )}
+          </span>
+        </span>
+        <span className="block p-3">
+          <span className="block truncate text-[11px] font-bold tracking-[0.05em] text-brand-fg uppercase">
+            {categoryLabel(item.category)}
+            {item.team && <span className="text-ink-muted"> · {item.team.shortName || item.team.name}</span>}
+          </span>
+          <h3 className="mt-1 line-clamp-2 font-display text-[18px] leading-[1.14] font-bold group-hover:text-brand-fg">{item.title}</h3>
+          <time dateTime={item.publishedAt} className="mt-1.5 block text-xs text-ink-muted">
+            {DATE.format(new Date(item.publishedAt))}
+          </time>
+        </span>
+      </IntentLink>
+    </article>
+  );
+}
+
+export function MediaGrid({ items }: { items: MediaCard[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      {items.map((m) => (
+        <MediaTile key={m.id} item={m} />
+      ))}
+    </div>
   );
 }

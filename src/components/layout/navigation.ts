@@ -19,6 +19,8 @@ export interface NavItem {
   icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
   /** Shown in the mobile bottom bar (max 5). */
   inBottomBar: boolean;
+  /** false = not in the desktop header (still linked from the footer or as a button). */
+  inHeader?: boolean;
   /** Bottom bar only: other sections this tab stands for (e.g. Fixtures also covers Results). */
   alsoActive?: string[];
 }
@@ -33,8 +35,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/news", label: "News", icon: NewsIcon, inBottomBar: true, alsoActive: ["/media"] },
   { href: "/media", label: "Media", icon: MediaIcon, inBottomBar: false },
   { href: "/predictions", label: "Predict", icon: ChartIcon, inBottomBar: false },
-  { href: "/install", label: "Get the app", icon: DownloadIcon, inBottomBar: false },
-  { href: "/register", label: "Register", icon: ShirtIcon, inBottomBar: false },
+  { href: "/install", label: "Get the app", icon: DownloadIcon, inBottomBar: false, inHeader: false },
+  { href: "/register", label: "Register", icon: ShirtIcon, inBottomBar: false, inHeader: false },
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {

@@ -119,7 +119,7 @@ export default async function RegisterPage() {
         <section className="rounded-card border border-line bg-surface p-4">
           <h2 className="font-display text-lg font-extrabold uppercase">Already applied?</h2>
           <p className="mt-1 text-sm text-ink-muted">Use your reference and the phone number on the application.</p>
-          <Link href="/register/status" className={`${btn} mt-3 w-full bg-ink text-white sm:w-auto`}>
+          <Link href="/register/status" className={`${btn} mt-3 w-full bg-ink text-surface sm:w-auto`}>
             Check registration status
           </Link>
         </section>

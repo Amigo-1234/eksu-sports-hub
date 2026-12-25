@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NewsDot } from "@/components/news/NewsDot";
 import { NAV_ITEMS, isActivePath } from "./navigation";
+import { useShellStatus } from "./shell-status";
 
 /** Thumb-reachable primary navigation for phones and tablets. Hidden from lg up. */
-export function BottomNav({ liveCount, latestNews }: { liveCount: number; latestNews: number | null }) {
+export function BottomNav() {
+  const { live: liveCount, news: latestNews } = useShellStatus();
   const pathname = usePathname();
   const items = NAV_ITEMS.filter((i) => i.inBottomBar);
   const typing = useTyping();

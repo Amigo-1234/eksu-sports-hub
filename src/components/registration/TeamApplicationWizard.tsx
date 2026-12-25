@@ -511,11 +511,11 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
                   const dup = dupMatric.has(matricKey(p.matric_number)) || dupShirt.has(p.shirt_number);
                   return (
                     <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink font-display font-extrabold text-white tabular-nums">{p.shirt_number || "?"}</span>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink font-display font-extrabold text-surface tabular-nums">{p.shirt_number || "?"}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">
                           {p.full_name || "New player"}
-                          {p.captain && <span className="ml-1.5 rounded bg-ink px-1 text-[10px] font-black text-white">C</span>}
+                          {p.captain && <span className="ml-1.5 rounded bg-ink px-1 text-[10px] font-black text-surface">C</span>}
                         </span>
                         <span className={`block truncate text-xs ${problem || dup ? "font-bold text-loss" : "text-ink-muted"}`}>
                           {problem ? `Missing: ${problem}` : dup ? (dupShirt.has(p.shirt_number) ? "Jersey number used twice" : "Matric number used twice") : p.matric_number}
@@ -537,7 +537,7 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
             )}
             {d.players.length < maxSquad && (
               <div className="grid gap-2 sm:grid-cols-2">
-                <button type="button" onClick={() => setEditing(blankPlayer(defaultFaculty, defaultDept))} className="h-14 rounded-xl bg-ink text-base font-extrabold text-white">
+                <button type="button" onClick={() => setEditing(blankPlayer(defaultFaculty, defaultDept))} className="h-14 rounded-xl bg-ink text-base font-extrabold text-surface">
                   + Add player
                 </button>
                 <button type="button" onClick={() => setPaste("")} className="h-14 rounded-xl border-2 border-line-strong text-sm font-bold">

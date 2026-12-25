@@ -127,6 +127,15 @@ export const mockDataSource: SportsDataSource = {
     return limited.map(join);
   },
 
+  async getMatchPage(query, page, size) {
+    const all = await mockDataSource.getMatches({ ...query, limit: undefined });
+    return { items: all.slice((page - 1) * size, page * size), total: all.length };
+  },
+
+  async getMatchIndex(scope) {
+    return (await mockDataSource.getMatches({ scope })).map((m) => ({ kickoffAt: m.kickoffAt, competitionId: m.competitionId }));
+  },
+
   async getMatch(id) {
     await latency();
     const { matches, events } = dataset();

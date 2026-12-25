@@ -13,7 +13,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { DATA_SOURCE_KIND, getCompetition, getMatches, getNow } from "@/lib/data";
 import { isVcCup, VC_CUP, type FacultyBoard, type FanPoll, type LeagueBoard } from "@/lib/fan/league";
 import { allStories } from "@/lib/news/dashboard";
-import { storyItem } from "@/lib/news/source";
+import { storyItems } from "@/lib/news/source";
 import { deviceToken } from "@/lib/notifications/server";
 import { serviceClient } from "@/lib/registration/server";
 import { isLive } from "@/lib/status";
@@ -53,7 +53,7 @@ export default async function CompetitionFans({ params }: PageProps<"/competitio
   const live = matches.filter((m) => isLive(m.status));
   const next = matches.filter((m) => m.status === "SCHEDULED" && Date.parse(m.kickoffAt) > now).sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt)).slice(0, 4);
   const ids = new Set(matches.map((m) => m.id));
-  const news = stories.filter((s) => s.competitionId === id || (s.matchId && ids.has(s.matchId))).slice(0, 3).map(storyItem);
+  const news = await storyItems(stories.filter((s) => s.competitionId === id || (s.matchId && ids.has(s.matchId))).slice(0, 3));
   const showCountdown = vc && !VC_CUP.postponed && Date.parse(VC_CUP.startsAt) > now;
   const showPostponed = vc && VC_CUP.postponed && next.length === 0;
   const predictHref = vc ? "/predictions?tab=vc" : "/predictions";

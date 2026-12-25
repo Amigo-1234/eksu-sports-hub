@@ -40,6 +40,8 @@ export interface NewsItem {
   matchId: string | null;
   teamId: string | null;
   competitionId: string | null;
+  /** Competition or team shown beside the category. */
+  context?: string | null;
 }
 
 export interface NewsPage {
@@ -47,6 +49,8 @@ export interface NewsPage {
   status: "ok" | "unconfigured" | "unavailable";
   items: NewsItem[];
   hasMore: boolean;
+  /** Stories in the whole list; not given by an external feed. */
+  total?: number;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

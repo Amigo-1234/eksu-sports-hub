@@ -75,10 +75,29 @@ Links are parsed strictly (known YouTube hosts, 11-character id); everything
 else is refused. The player is a click-to-load facade on
 `youtube-nocookie.com` (no third-party scripts or cookies until play).
 
+### Playback rules (`components/media/VideoPlayer.tsx`, `autoplay.tsx`)
+
+* Only a thumbnail loads until a video is played.
+* One video at a time; a video that leaves the screen is removed, and continues
+  from the same place when played again.
+* Silent autoplay is limited to computers whose browser reports a fast,
+  unmetered connection, with Data Saver and "reduce motion" off, after 1.2 s in
+  view, and can be switched off on the page. Phones never autoplay: a YouTube
+  player costs about 1 MB before the first second of video.
+* iPhone: Safari may ask for a second tap on YouTube's own button before
+  playing with sound. That is Apple's rule for embedded players.
+
+### Photos
+
+Galleries keep each photo's own proportions and use the 640 px copies. Large
+slots and the viewer use resized copies (`next/image`, bucket `media-public`),
+never the 2048 px file; the viewer loads the photo on screen and its neighbours.
+
 ## Public pages
 
-* `/media` — All / Videos / Photos, competition and team filters, featured
-  item, 18 per page. `/media/[slug]` — player or gallery with lightbox,
+* `/media` — a feed of posts (crest, official team name, date, photos or video,
+  caption, match and competition), All / Videos / Photos, competition and team
+  filters, featured item first, 10 per page. `/media/[slug]` — player or gallery with lightbox,
   team/match/competition/player links, credit, related media, `VideoObject` /
   `ImageGallery` JSON-LD, canonical URL, Open Graph. Both in the sitemap.
 * "Photos & videos" sections on team, match, player and competition pages

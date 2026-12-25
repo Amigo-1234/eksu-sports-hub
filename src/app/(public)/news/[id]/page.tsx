@@ -1,21 +1,21 @@
-import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import { AdSlot } from "@/components/ads/AdSlot";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import crest from "../../../../../public/brand/eksu-crest-192.png";
 import { FanZone } from "@/components/fan/FanZone";
 import { NewsShare } from "@/components/news/NewsShare";
 import { StoryBody } from "@/components/news/StoryBody";
-import { CategoryTag, NewsTile } from "@/components/news/NewsTiles";
+import { StoryLinks } from "@/components/news/StoryLinks";
+import { Kicker, NewsTile } from "@/components/news/NewsTiles";
+import { Gallery } from "@/components/media/Gallery";
 import { BackLink } from "@/components/ui/BackLink";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { DownloadIcon } from "@/components/ui/icons";
 import { formatLongDate } from "@/lib/format";
-import { matchHref } from "@/lib/match";
 import { allStories, findStory } from "@/lib/news/dashboard";
+import { contextLabel, storyContexts } from "@/lib/news/context";
 import { storyItem } from "@/lib/news/source";
-import { siteOrigin } from "@/lib/site-url";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { getPlayerLinks } from "@/lib/data";
@@ -43,34 +43,28 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">): Pro
   };
 }
 
+/*
+ * Articles are the same for everyone, so the finished page is kept and served
+ * straight away, rebuilt in the background at most every 5 minutes (and at once
+ * after an editor's change, through the cache tags). Likes and comments load in
+ * the browser. An unknown address is built on first request.
+ */
+export const dynamic = "force-static";
+export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
+
 /** Saves the original photo (same-origin file, so the browser downloads it). */
-function DownloadPhoto({
-  src,
-  slug,
-  compact = false,
-  className = "",
-}: {
-  src: string;
-  slug: string;
-  compact?: boolean;
-  className?: string;
-}) {
-  const name = `eksu-sports-hub-${slug}-${src.split("/").pop()}`;
+function DownloadPhoto({ src, slug }: { src: string; slug: string }) {
   return (
     <a
       href={src}
-      download={name}
-      aria-label={compact ? "Download photo" : undefined}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-full bg-black/65 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:bg-black/80 ${
-        compact ? "size-9" : "h-9 px-3"
-      } ${className}`}
+      download={`eksu-sports-hub-${slug}-${src.split("/").pop()}`}
+      className="inline-flex shrink-0 items-center gap-1 font-semibold text-ink-muted hover:text-ink hover:underline"
     >
-      <DownloadIcon size={compact ? 16 : 15} />
-      {!compact && (
-        <>
-          Download<span className="sr-only"> photo</span>
-        </>
-      )}
+      <DownloadIcon size={14} />
+      Download<span className="sr-only"> photo</span>
     </a>
   );
 }
@@ -85,18 +79,27 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
   if (!s) notFound();
   const img = s.image;
 
-  const url = `${await siteOrigin()}/news/${s.id}`;
-  const words = s.body.join(" ").split(/\s+/).length;
-  const minutes = Math.max(1, Math.round(words / 200));
-  const related = (await allStories())
-    .filter((r) => r.id !== s.id)
-    .sort((a, b) => Number(b.matchId === s.matchId && !!s.matchId) - Number(a.matchId === s.matchId && !!s.matchId))
+  const url = `${SITE_URL}/news/${s.id}`;
+  const minutes = Math.max(1, Math.round(s.body.join(" ").split(/\s+/).length / 200));
+  const others = (await allStories()).filter((r) => r.id !== s.id);
+  const contexts = await storyContexts([s, ...others]);
+  const about = contexts.get(s.id);
+  // Related: the same match first, then the same competition or teams, then the newest.
+  const closeness = (r: (typeof others)[number]) => {
+    const c = contexts.get(r.id);
+    if (s.matchId && r.matchId === s.matchId) return 3;
+    const sameTeam = c?.teams.some((t) => about?.teams.some((x) => x.id === t.id)) ? 1 : 0;
+    return sameTeam + (about?.competition && c?.competition?.id === about.competition.id ? 1 : 0);
+  };
+  const related = others
+    .map((r) => ({ r, score: closeness(r) }))
+    .sort((a, b) => b.score - a.score) // stable: newest first within each group
     .slice(0, 3)
-    .map(storyItem);
+    .map(({ r }) => storyItem(r, contexts.get(r.id)));
   const mentions = mentionedPlayers(await getPlayerLinks(), [s.headline, s.summary, ...s.body].join(" "));
 
   return (
-    <div className="sm:pt-4">
+    <div>
       <JsonLd
         data={[
           {
@@ -120,79 +123,24 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
           ]),
         ]}
       />
-      <article aria-labelledby="story-title">
-        {img ? (
-          <>
-        {/* Hero: the full photo edge to edge (never cropped), with the headline set on it. */}
-        <header className="relative isolate -mx-3 overflow-hidden bg-ink text-white sm:mx-0 sm:rounded-card">
-          {/* Wide screens: a blurred copy fills the sides around a tall photo. */}
-          <Image
-            src={img.src}
-            alt=""
-            aria-hidden="true"
-            fill
-            sizes="100vw"
-            className="-z-10 hidden scale-110 object-cover opacity-60 blur-2xl sm:block"
-          />
-          <Image
-            src={img.src}
-            alt={img.alt}
-            width={img.width}
-            height={img.height}
-            priority
-            sizes="(min-width: 768px) 48rem, 100vw"
-            className="block h-auto w-full sm:mx-auto sm:max-h-[85vh] sm:w-auto"
-          />
-          <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" aria-hidden="true" />
-          <div className="absolute top-2 left-3 sm:top-4 sm:left-5">
-            <BackLink fallbackHref="/news" label="News" tone="onDark" className="mb-0" />
-          </div>
-          <DownloadPhoto src={img.src} slug={s.id} className="absolute top-3 right-3 sm:top-5 sm:right-5" />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pt-20 pb-4 sm:px-6 sm:pb-6">
-            <div className="mx-auto max-w-3xl space-y-2">
-              <CategoryTag category={s.category} tone="onImage" />
-              <h1
-                id="story-title"
-                className="font-display text-[30px] leading-[1.02] font-extrabold tracking-[0.003em] text-balance drop-shadow-[0_2px_8px_rgb(0_0_0/0.5)] sm:text-[46px]"
-              >
-                {s.headline}
-              </h1>
-            </div>
-          </div>
-        </header>
-        <p className="mx-auto mt-2 max-w-3xl text-xs leading-snug text-ink-faint">
-          {img.caption ?? img.alt}
-          {s.imageCredit && <span className="text-ink-muted"> · Photo: {s.imageCredit}</span>}
-        </p>
-          </>
-        ) : (
-          <header className="relative isolate -mx-3 overflow-hidden bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 text-white sm:mx-0 sm:rounded-card">
-            {/* No photo (published from the dashboard): a branded header with the headline. */}
-            <Image src={crest} alt="" aria-hidden="true" width={260} height={260} className="absolute -right-10 -bottom-12 -z-10 opacity-30 mix-blend-multiply sm:right-6" />
-            <div className="px-3 pt-3 sm:px-5 sm:pt-4">
-              <BackLink fallbackHref="/news" label="News" tone="onDark" className="mb-0" />
-            </div>
-            <div className="mx-auto max-w-3xl space-y-2 px-3 pt-8 pb-6 sm:px-6 sm:pt-12 sm:pb-8">
-              <CategoryTag category={s.category} tone="onImage" />
-              <h1 id="story-title" className="font-display text-[30px] leading-[1.02] font-extrabold tracking-[0.003em] text-balance sm:text-[46px]">
-                {s.headline}
-              </h1>
-            </div>
-          </header>
-        )}
-        <p className="mx-auto mt-4 max-w-3xl text-[17px] leading-relaxed font-medium text-ink-muted">{s.summary}</p>
-
-        <div className="mx-auto max-w-3xl">
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <article aria-labelledby="story-title" className="mx-auto max-w-[44rem]">
+        <BackLink fallbackHref="/news" label="News" />
+        <header>
+          <Kicker category={s.category} kind={s.kind} context={contextLabel(about)} className="text-[12px]" />
+          <h1 id="story-title" className="mt-2 font-display text-[32px] leading-[1.05] font-extrabold text-balance sm:text-[46px]">
+            {s.headline}
+          </h1>
+          {s.summary && <p className="mt-3 text-[17px] leading-relaxed text-ink-muted sm:text-[19px]">{s.summary}</p>}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-full border border-line bg-surface">
                 <Image src={crest} alt="" width={24} height={24} />
               </span>
               <span className="text-sm leading-tight">
                 <span className="block font-bold">{s.author ?? "EKSU Sports Hub"}</span>
-                <span className="text-ink-faint">
+                <span className="text-ink-muted">
                   <time dateTime={s.publishedAt}>
-                    {formatLongDate(s.publishedAt)} · {timeOf(s.publishedAt)}
+                    {formatLongDate(s.publishedAt)}, {timeOf(s.publishedAt)}
                   </time>{" "}
                   · {minutes} min read
                 </span>
@@ -200,67 +148,53 @@ export default async function StoryPage({ params }: PageProps<"/news/[id]">) {
             </div>
             <NewsShare url={url} title={s.headline} />
           </div>
+        </header>
 
-          <StoryBody paragraphs={s.body} mentions={mentions} />
-          {s.id === "vc-cup-2026-2027-official-group-stage-draw" && (
-            <p className="mt-5 rounded-xl border border-amber-300/30 bg-amber-50/70 p-4 text-sm font-semibold text-ink">
-              Follow the tournament on the <Link href="/competitions/d3b85d22-d8f9-4dbd-ae86-6f33d18367ae" className="text-brand-fg underline underline-offset-2">official VC Cup competition page</Link> for published fixtures, results and standings.
-            </p>
-          )}
-          {s.id === "social-sciences-first-to-join-vc-cup-2026-2027" && (
-            <p className="mt-5 rounded-xl border border-amber-300/30 bg-amber-50/70 p-4 text-sm font-semibold text-ink">
-              See the groups and follow the tournament on the <Link href="/competitions/d3b85d22-d8f9-4dbd-ae86-6f33d18367ae" className="text-brand-fg underline underline-offset-2">official VC Cup competition page</Link>.
-            </p>
-          )}
+        {img && (
+          <figure className="mt-5">
+            {/* The whole photo, never cropped. Its box is sized before it loads, so the text below never moves. */}
+            <div className="-mx-3 bg-subtle sm:mx-0 sm:overflow-hidden sm:rounded-card">
+              <Image
+                src={img.src}
+                alt={img.alt}
+                width={img.width}
+                height={img.height}
+                priority
+                sizes="(min-width: 768px) 44rem, 100vw"
+                className="mx-auto block h-auto"
+                style={{ width: `min(100%, calc(80svh * ${(img.width / img.height).toFixed(4)}))`, aspectRatio: `${img.width} / ${img.height}` }}
+              />
+            </div>
+            <figcaption className="mt-2 flex items-start justify-between gap-4 text-[13px] leading-snug text-ink-muted">
+              <span>
+                {img.caption ?? img.alt}
+                {s.imageCredit && <span> Photo: {s.imageCredit}</span>}
+              </span>
+              <DownloadPhoto src={img.src} slug={s.id} />
+            </figcaption>
+          </figure>
+        )}
 
-          <AdSlot />
+        <StoryBody paragraphs={s.body} mentions={mentions} />
 
-          <div className="mt-6 border-t border-line pt-5">
-            <FanZone kind="news" id={s.id} />
-          </div>
+        {s.gallery.length > 0 && (
+          <section aria-labelledby="story-photos" className="mt-8">
+            <SectionHeader id="story-photos" title="Photos" />
+            <Gallery photos={s.gallery} title={s.headline} downloadAs={`eksu-sports-hub-${s.id}`} />
+            {s.imageCredit && <p className="mt-2 text-[13px] text-ink-muted">Photos: {s.imageCredit}</p>}
+          </section>
+        )}
 
-          {s.matchId && (
-            <Link
-              href={matchHref(s.matchId)}
-              className="group mt-6 flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3.5 font-bold shadow-card hover:border-brand-300 hover:bg-brand-50"
-            >
-              <span>Match centre: details, line-ups and live score</span>
-              <GoArrow className="size-6 text-brand-fg" />
-            </Link>
-          )}
-
-          {s.gallery.length > 0 && (
-            <section aria-labelledby="story-photos" className="mt-8">
-              <h2 id="story-photos" className="mb-3 font-display text-xl font-extrabold tracking-wide uppercase">
-                Photos
-              </h2>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {s.gallery.map((g) => (
-                  <figure key={g.src} className="min-w-0">
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-subtle">
-                      <Image src={g.src} alt={g.alt} fill sizes="(min-width: 640px) 16rem, 50vw" className="object-cover" />
-                      <DownloadPhoto src={g.src} slug={s.id} compact className="absolute right-1.5 bottom-1.5" />
-                    </div>
-                    <figcaption className="mt-1 line-clamp-2 text-[11px] leading-snug text-ink-faint">{g.caption ?? g.alt}</figcaption>
-                  </figure>
-                ))}
-              </div>
-              {s.imageCredit && <p className="mt-2 text-xs text-ink-faint">Photos: {s.imageCredit}</p>}
-            </section>
-          )}
+        <StoryLinks matchId={s.matchId} context={about} players={mentions} />
+        <AdSlot />
+        <div className="mt-6 border-t border-line pt-5">
+          <FanZone kind="news" id={s.id} />
         </div>
       </article>
 
       {related.length > 0 && (
-        <section aria-labelledby="related-news" className="mx-auto mt-10 max-w-5xl">
-          <div className="mb-3 flex items-end justify-between">
-            <h2 id="related-news" className="font-display text-2xl font-extrabold tracking-wide uppercase">
-              More news
-            </h2>
-            <Link href="/news" className="text-sm font-bold text-brand-fg hover:underline">
-              All news
-            </Link>
-          </div>
+        <section aria-labelledby="related-news" className="mt-10 border-t border-line pt-6">
+          <SectionHeader id="related-news" title="More news" href="/news" linkLabel="All news" />
           <div className="grid gap-3 sm:grid-cols-3">
             {related.map((r) => (
               <NewsTile key={r.id} item={r} />

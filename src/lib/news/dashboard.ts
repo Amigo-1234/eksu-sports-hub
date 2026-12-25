@@ -85,6 +85,8 @@ export async function allStories(opts: { strict?: boolean } = {}): Promise<Story
   return [...code, ...dash].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 }
 
+/** One story, or null when it does not exist. Throws when that can't be known (so "not found" is never cached by mistake). */
 export async function findStory(id: string): Promise<Story | null> {
-  return (await allStories()).find((s) => s.id === id) ?? null;
+  const code = publishedStories().find((s) => s.id === id);
+  return code ?? (await allStories({ strict: true })).find((s) => s.id === id) ?? null;
 }

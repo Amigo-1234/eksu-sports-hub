@@ -26,6 +26,18 @@ export interface MatchQuery {
   limit?: number;
 }
 
+/** One page of a match list, with the total so pages can be numbered. */
+export interface MatchPage {
+  items: MatchSummary[];
+  total: number;
+}
+
+/** The little a filter bar needs to know about a match. */
+export interface MatchStub {
+  kickoffAt: string;
+  competitionId: ID;
+}
+
 /**
  * Everything the public frontend reads. The mock implementation lives in
  * `./mock`; a Supabase implementation only needs to satisfy this interface.
@@ -39,6 +51,13 @@ export interface SportsDataSource {
   getTeams(): Promise<Team[]>;
   getTeam(id: ID): Promise<Team | null>;
   getMatches(query?: MatchQuery): Promise<MatchSummary[]>;
+  /** Page `page` (from 1) of a list: only these rows are read from the database. */
+  getMatchPage(query: MatchQuery, page: number, size: number): Promise<MatchPage>;
+  /**
+   * Dates and competitions of the nearest matches in a scope (at most 1,000),
+   * for the matchday strip and competition filters.
+   */
+  getMatchIndex(scope: "upcoming" | "results"): Promise<MatchStub[]>;
   /**
    * One match with events, line-ups and stats. Fresh by default (it can be live);
    * `maxAgeSeconds` allows a cached copy for finished matches read as history.

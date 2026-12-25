@@ -83,6 +83,27 @@ export function buildDirectory(rows: PublicPlayer[]): PlayerDirectory {
   return { byId, byTeamName };
 }
 
+export type DirectoryEntry = { player: PublicPlayer; teams: PublicPlayer[]; path: string };
+const sortedCache = new WeakMap<PlayerDirectory, DirectoryEntry[]>();
+
+/** Every player A to Z (then by address, so the order never changes between pages). Sorted once per directory. */
+export function sortedPlayers(dir: PlayerDirectory): DirectoryEntry[] {
+  let list = sortedCache.get(dir);
+  if (!list) {
+    const order = new Intl.Collator("en", { sensitivity: "base" });
+    list = [...dir.byId.values()].sort((a, b) => order.compare(a.player.name, b.player.name) || (a.path < b.path ? -1 : 1));
+    sortedCache.set(dir, list);
+  }
+  return list;
+}
+
+/** Players whose name contains every word of `q` (accents and case ignored), and who play for `teamId` when given. */
+export function filterPlayers(list: DirectoryEntry[], { q = "", teamId }: { q?: string; teamId?: string }): DirectoryEntry[] {
+  const words = slugifyName(q).split("-").filter(Boolean);
+  if (q.trim() && words.length === 0) return [];
+  return list.filter((e) => (!teamId || e.teams.some((t) => t.teamId === teamId)) && (words.length === 0 || words.every((w) => slugifyName(e.player.name).includes(w))));
+}
+
 /** Profile path for a name shown for a team (scorers, squads, line-ups), if any. */
 export function playerHref(dir: PlayerDirectory | null | undefined, teamId: string | null | undefined, name: string | null | undefined): string | undefined {
   if (!dir || !teamId || !name) return undefined;

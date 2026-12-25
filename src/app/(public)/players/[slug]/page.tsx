@@ -20,6 +20,17 @@ import type { Team } from "@/lib/types";
  * page comes from the squad record and recorded match events.
  */
 
+/*
+ * The same for everyone: the finished page is kept and served straight away,
+ * rebuilt in the background at most every 5 minutes, and at once after an
+ * admin change (public data tag). Built on first request, not at deploy.
+ */
+export const dynamic = "force-static";
+export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
+
 async function load(slug: string) {
   const key = idKeyFromSlug(slug);
   if (!key) return null;

@@ -82,7 +82,7 @@ export interface VideoRef {
 interface VideoProvider {
   label: string;
   parse(url: URL): string | null;
-  embedUrl(id: string): string;
+  embedUrl(id: string, opts?: { start?: number; muted?: boolean }): string;
   watchUrl(id: string): string;
   thumbnail(id: string, size?: "hq" | "max"): string;
 }
@@ -105,7 +105,8 @@ export const VIDEO_PROVIDERS: Record<VideoRef["provider"], VideoProvider> = {
       return id && YT_ID.test(id) ? id : null;
     },
     // Privacy-enhanced domain: no YouTube cookies until the visitor plays.
-    embedUrl: (id) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`,
+    embedUrl: (id, { start = 0, muted = false } = {}) =>
+      `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&enablejsapi=1${muted ? "&mute=1" : ""}${start > 0 ? `&start=${Math.floor(start)}` : ""}`,
     watchUrl: (id) => `https://www.youtube.com/watch?v=${id}`,
     thumbnail: (id, size = "hq") => `https://i.ytimg.com/vi/${id}/${size === "max" ? "maxresdefault" : "hqdefault"}.jpg`,
   },

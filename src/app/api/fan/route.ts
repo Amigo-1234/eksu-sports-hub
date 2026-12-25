@@ -25,7 +25,7 @@ const STATUS: Record<string, number> = { EK401: 401, EK403: 403, EK404: 404, EK4
 const UNAVAILABLE = "Fan Zone is not available right now.";
 
 async function targetExists(kind: "match" | "news", id: string) {
-  return kind === "match" ? true : (await findStory(id)) !== null; // matches are checked in the database
+  return kind === "match" ? true : (await findStory(id).catch(() => null)) !== null; // matches are checked in the database
 }
 
 export async function GET(request: Request) {

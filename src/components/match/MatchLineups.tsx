@@ -46,7 +46,7 @@ function PlayerDot({ p, team, onOpen }: { p: PitchPlayer; team: Team; onOpen: ()
         >
           {p.shirt}
         </span>
-        {p.captain && <span className="absolute -top-1 -left-1.5 grid size-3.5 place-items-center rounded-full bg-ink text-[8px] font-black text-white">C</span>}
+        {p.captain && <span className="absolute -top-1 -left-1.5 grid size-3.5 place-items-center rounded-full bg-ink text-[8px] font-black text-surface">C</span>}
         {p.booked && <span className="absolute -top-1 -right-1 h-2.5 w-[7px] rounded-[2px] bg-accent-400 ring-1 ring-black/40" />}
         {!!p.goals && (
           <span className="absolute -right-2 -bottom-1 flex items-center rounded-full bg-white px-px text-[8px] leading-3.5 font-black text-black">

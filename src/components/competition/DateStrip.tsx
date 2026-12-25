@@ -33,7 +33,7 @@ export function DateStrip({
           <Link
             href={href(null)}
             aria-current={selected === null ? "page" : undefined}
-            className={`flex h-14 min-w-14 flex-col items-center justify-center rounded-xl border px-2 text-xs font-extrabold ${selected === null ? "border-ink bg-ink text-white" : "border-line bg-surface"}`}
+            className={`flex h-14 min-w-14 flex-col items-center justify-center rounded-xl border px-2 text-xs font-extrabold ${selected === null ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-surface"}`}
           >
             ALL
           </Link>
@@ -46,7 +46,7 @@ export function DateStrip({
               <Link
                 href={href(d)}
                 aria-current={on ? "page" : undefined}
-                className={`flex h-14 min-w-14 flex-col items-center justify-center rounded-xl border px-2 ${on ? "border-ink bg-ink text-white" : "border-line bg-surface"}`}
+                className={`flex h-14 min-w-14 flex-col items-center justify-center rounded-xl border px-2 ${on ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-surface"}`}
               >
                 <span className={`text-[10px] font-bold uppercase ${on ? "text-white/80" : d === today ? "text-live" : "text-ink-muted"}`}>{d === today ? "Today" : DAY.format(date)}</span>
                 <span className="text-sm font-extrabold tabular-nums">{DM.format(date)}</span>

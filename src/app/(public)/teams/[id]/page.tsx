@@ -14,7 +14,7 @@ import { TeamRecordCard } from "@/components/team/TeamRecordCard";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { NewsTile } from "@/components/news/NewsTiles";
 import { allStories } from "@/lib/news/dashboard";
-import { storyItem } from "@/lib/news/source";
+import { storyItems } from "@/lib/news/source";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { BackLink } from "@/components/ui/BackLink";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -106,10 +106,9 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
   // Team news: stories about one of this team's matches, or naming the team.
   const teamMatchIds = new Set([...results, ...upcoming, ...live].map((m) => m.id));
   const named = (s: { headline: string; summary: string }) => [team.name, team.shortName].some((n) => n.length > 3 && `${s.headline} ${s.summary}`.toLowerCase().includes(n.toLowerCase()));
-  const news = (await allStories().catch(() => []))
+  const news = await storyItems((await allStories().catch(() => []))
     .filter((s) => s.teamIds?.includes(team.id) || (s.matchId && teamMatchIds.has(s.matchId)) || named(s))
-    .slice(0, 4)
-    .map(storyItem);
+    .slice(0, 4));
   const completed = results.filter((m) => m.status === "FULL_TIME");
   const form = completed
     .slice(0, 5)

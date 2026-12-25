@@ -1,27 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "@/components/ui/icons";
 import { THEME_CLASS, THEME_COOKIE, type SiteTheme } from "@/lib/theme";
 
-/** Saves the choice for the server (next visit) and flips the class on this page now. */
+const listeners = new Set<() => void>();
+const subscribe = (cb: () => void) => {
+  listeners.add(cb);
+  return () => void listeners.delete(cb);
+};
+const current = (): SiteTheme => (document.querySelector("[data-theme-root]")?.classList.contains(THEME_CLASS) ? "dark" : "light");
+
+/** Saves the choice for the next visit (applied before paint by THEME_SCRIPT) and flips the class on this page now. */
 function persistTheme(t: SiteTheme) {
   document.cookie = `${THEME_COOKIE}=${t}; Path=/; Max-Age=31536000; SameSite=Lax`;
   document.querySelector("[data-theme-root]")?.classList.toggle(THEME_CLASS, t === "dark");
+  listeners.forEach((l) => l());
 }
 
 /**
  * Switches the public site between the default light theme and dark. The
- * choice lives in a cookie so the server renders the right theme on the next
- * visit (no flash); the class flips immediately for this page.
+ * choice lives in a cookie read before the first paint (no flash); the class
+ * flips immediately for this page.
  */
-export function ThemeToggle({ initial, className = "", variant = "icon" }: { initial: SiteTheme; className?: string; variant?: "icon" | "row" }) {
-  const [theme, setTheme] = useState<SiteTheme>(initial);
+export function ThemeToggle({ className = "", variant = "icon" }: { className?: string; variant?: "icon" | "row" }) {
+  const theme = useSyncExternalStore<SiteTheme>(subscribe, current, () => "light");
   const next: SiteTheme = theme === "dark" ? "light" : "dark";
-  const apply = (t: SiteTheme) => {
-    persistTheme(t);
-    setTheme(t);
-  };
+  const apply = persistTheme;
   if (variant === "row") {
     return (
       <div className={`flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-3 py-2 shadow-card ${className}`}>

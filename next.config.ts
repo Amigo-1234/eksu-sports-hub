@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   // The server runs in 512 MB (Render free). Keep Next's in-memory page/data
   // cache smaller than its 50 MB default; the on-disk copy still serves hits.
   cacheMaxMemorySize: 24 * 1024 * 1024,
+  // Cached pages (articles, player profiles, media) are served stale for at most
+  // half an hour; after a longer quiet spell the next visitor gets a fresh one.
+  expireTime: 1800,
   // Search engines, AI crawlers and link previews get titles/descriptions in
   // <head> (blocking metadata); people keep the faster streamed version.
   // Replaces Next's default list, so the common preview bots are listed too.
@@ -30,10 +33,10 @@ const nextConfig: NextConfig = {
   images: {
     minimumCacheTTL: 2678400,
     deviceSizes: [640, 828, 1200, 1920],
-    imageSizes: [64, 128, 256],
+    imageSizes: [64, 128, 256, 384],
     formats: ["image/webp"],
     // News photos uploaded from the admin dashboard (Supabase Storage, public bucket).
-    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/news-media/**" }],
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/news-media/**" }, { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/media-public/**" }],
   },
   // Share cards read fonts and crests from disk at request time.
   outputFileTracingIncludes: {
@@ -68,7 +71,8 @@ const nextConfig: NextConfig = {
       ...NOINDEX.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
       // Crests, brand marks and news photos rarely change: let browsers keep them
       // for a day and revalidate in the background for a week (default: revalidate every view).
-      ...["/crests/:path*", "/brand/:path*", "/news/:path*"].map((source) => ({
+      // Photos only: /news and its articles are pages, and must never be held this long.
+      ...["/crests/:path*", "/brand/:path*", "/news/:path*/:file([^/]+\\.(?:jpe?g|png|webp|avif|gif|svg))"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),

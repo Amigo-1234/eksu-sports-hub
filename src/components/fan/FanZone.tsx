@@ -66,6 +66,9 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
   const [channel, setChannel] = useState<ChannelState>("connecting");
   const [gamesTick, setGamesTick] = useState(0);
   const [floaters, setFloaters] = useState<{ key: number; kind: BurstEmoji; x: number }[]>([]);
+  /** Set once the reader gets near: nothing loads, and no live connection opens, before that. */
+  const [near, setNear] = useState(false);
+  const section = useRef<HTMLElement>(null);
   const ownEcho = useRef<Record<string, number>>({});
   const floatKey = useRef(0);
 
@@ -89,9 +92,18 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
     }
   }, [kind, id]);
 
+  useEffect(() => {
+    const el = section.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+
   // Live: the database broadcasts a hint on every Fan Zone change; we refetch
   // (debounced). Polling stays as a slow safety net, faster if the channel drops.
   useEffect(() => {
+    if (!near) return;
     let debounce: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = subscribeFan(`fan:${kind}:${id}`, {
       onChange: (what) => {
@@ -114,9 +126,10 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
       clearTimeout(debounce);
       unsubscribe();
     };
-  }, [kind, id, load, float]);
+  }, [near, kind, id, load, float]);
 
   useEffect(() => {
+    if (!near) return;
     const first = setTimeout(load, 0);
     // Realtime pushes changes; this poll is only a safety net (slow when nothing is live).
     const every = channel === "live" ? 300_000 : live ? 20_000 : 300_000;
@@ -127,7 +140,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
       clearTimeout(first);
       clearInterval(t);
     };
-  }, [load, live, channel]);
+  }, [near, load, live, channel]);
 
   const burst = async (emoji: BurstEmoji) => {
     float(emoji);
@@ -181,7 +194,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
   if (sort === "top") comments.sort((a, b) => b.likes + (b.replies?.length ?? 0) - (a.likes + (a.replies?.length ?? 0)));
 
   return (
-    <section id="comments" aria-labelledby={`fan-${id}`} className="scroll-mt-28 space-y-3">
+    <section ref={section} id="comments" aria-labelledby={`fan-${id}`} className="scroll-mt-28 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 id={`fan-${id}`} className="flex items-center gap-2 font-display text-xl font-extrabold tracking-wide uppercase">
           Fan Zone

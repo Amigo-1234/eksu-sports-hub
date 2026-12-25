@@ -12,8 +12,6 @@ import { relevantCompetitions } from "@/lib/competition-summary";
 import { MyTeamsSection, type PickerTeam } from "@/components/myteams/MyTeamsSection";
 import { OpenOnboardingButton } from "@/components/onboarding/Onboarding";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { cookies } from "next/headers";
-import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { BellIcon, DownloadIcon } from "@/components/ui/icons";
 import { DemoNotice } from "@/components/ui/DemoNotice";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -25,7 +23,7 @@ import { FeaturedMatchBanner } from "@/components/match/FeaturedMatchBanner";
 import { featuredMatchVisible, resolveFeatured } from "@/lib/featured-match";
 import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatch, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
 import { dateKey, formatKickoff, formatLongDate } from "@/lib/format";
-import { matchHref } from "@/lib/match";
+import { matchHref, teamCardMatch } from "@/lib/match";
 import { isLive } from "@/lib/status";
 
 const PREVIEW_LIMIT = 5;
@@ -101,6 +99,9 @@ export default async function HomePage() {
     teamIds: [...ids].sort((a, b) => pickerTeams.get(a)!.name.localeCompare(pickerTeams.get(b)!.name)),
   }));
 
+  // Each team's own card needs one match (live, else next, else latest): send only those to the browser.
+  const cardMatches = [...new Set([...pickerTeams.keys()].map((id) => teamCardMatch(allMatches, id)).filter((m) => m !== undefined))];
+
   const nothingAtAll = todays.length === 0 && upcoming.length === 0 && results.length === 0;
 
   return (
@@ -123,7 +124,7 @@ export default async function HomePage() {
       )}
       <LeagueStrip competitions={relevant.length ? relevant : competitions} />
       {pickerTeams.size > 0 && (
-        <MyTeamsSection teams={[...pickerTeams.values()]} groups={pickerGroups} matches={allMatches} serverNow={now} />
+        <MyTeamsSection teams={[...pickerTeams.values()]} groups={pickerGroups} matches={cardMatches} serverNow={now} />
       )}
 
       {nothingAtAll ? (
@@ -264,7 +265,7 @@ export default async function HomePage() {
               </span>
               <BellIcon size={18} className="shrink-0 text-ink-faint" />
             </OpenOnboardingButton>
-            <ThemeToggle variant="row" initial={parseTheme((await cookies()).get(THEME_COOKIE)?.value)} className="lg:hidden" />
+            <ThemeToggle variant="row" className="lg:hidden" />
           </aside>
         </div>
       )}

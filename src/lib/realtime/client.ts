@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 /**
@@ -10,18 +10,56 @@ import { supabaseEnv } from "@/lib/supabase/env";
  *
  * Messages are hints only. Every consumer refetches canonical state and
  * treats a hint's payload as "something changed at seq N".
+ *
+ * The Supabase library (≈63 KB compressed) is loaded on first use, after the
+ * page is interactive, so pages that show no live data never download it.
  */
-let client: SupabaseClient | null = null;
+let client: Promise<SupabaseClient | null> | null = null;
 
-export function publicClient(): SupabaseClient | null {
+export function publicClient(): Promise<SupabaseClient | null> {
   if (client) return client;
   const env = supabaseEnv();
-  if (!env.ok) return null;
-  client = createClient(env.url, env.publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "eksu-public-realtime" },
-    realtime: { params: { eventsPerSecond: 5 } },
-  });
+  if (!env.ok) return Promise.resolve(null);
+  client = import("@supabase/supabase-js").then(
+    ({ createClient }) =>
+      createClient(env.url, env.publishableKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "eksu-public-realtime" },
+        realtime: { params: { eventsPerSecond: 5 } },
+      }),
+    () => {
+      client = null; // offline while loading: the next poll or resume tries again
+      return null;
+    },
+  );
   return client;
+}
+
+/**
+ * Opens a channel once the client is loaded. The returned function closes it,
+ * or cancels it if it was not open yet. A failed load reports "offline" and is
+ * retried when the network or the tab comes back.
+ */
+function openChannel(open: (c: SupabaseClient) => RealtimeChannel, onOffline: () => void): () => void {
+  let closed = false;
+  let close: (() => void) | null = null;
+  let starting = false;
+  const start = async () => {
+    if (closed || close || starting) return;
+    starting = true;
+    const c = await publicClient();
+    starting = false;
+    if (closed) return;
+    if (!c) return onOffline();
+    const channel = open(c);
+    close = () => void c.removeChannel(channel);
+  };
+  void start();
+  const stopResume = onResume(() => void start());
+  return () => {
+    closed = true;
+    stopResume();
+    close?.();
+  };
 }
 
 export interface Hint {
@@ -43,14 +81,9 @@ export function subscribeHints(
   onHint: (hint: Hint) => void,
   onState: (state: ChannelState, resubscribed: boolean) => void,
 ): () => void {
-  const c = publicClient();
-  if (!c) {
-    onState("offline", false);
-    return () => {};
-  }
   let subscribedBefore = false;
   onState("connecting", false);
-  const channel = c
+  return openChannel((c) => c
     .channel(topic, { config: { private: true } })
     .on("broadcast", { event: "match_changed" }, (msg) => {
       const p = msg.payload as Partial<Hint> | undefined;
@@ -65,10 +98,7 @@ export function subscribeHints(
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         onState("offline", false);
       }
-    });
-  return () => {
-    void c.removeChannel(channel);
-  };
+    }), () => onState("offline", false));
 }
 
 /** Calls `fn` on focus/visibility regain and when the network returns. */
@@ -90,14 +120,9 @@ export function subscribeFan(
   topic: string,
   handlers: { onChange: (what: "feed" | "games") => void; onBurst: (emoji: string) => void; onState: (state: ChannelState, resubscribed: boolean) => void },
 ): () => void {
-  const c = publicClient();
-  if (!c) {
-    handlers.onState("offline", false);
-    return () => {};
-  }
   let subscribedBefore = false;
   handlers.onState("connecting", false);
-  const channel = c
+  return openChannel((c) => c
     .channel(topic, { config: { private: true } })
     .on("broadcast", { event: "fan_changed" }, (msg) => {
       const what = (msg.payload as { what?: string } | undefined)?.what;
@@ -114,8 +139,5 @@ export function subscribeFan(
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
         handlers.onState("offline", false);
       }
-    });
-  return () => {
-    void c.removeChannel(channel);
-  };
+    }), () => handlers.onState("offline", false));
 }

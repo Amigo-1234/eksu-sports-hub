@@ -195,7 +195,7 @@ export function LineupBuilder({ initial, actions }: { initial: LineupEditorState
                   type="button"
                   disabled={busy !== null}
                   onClick={() => run("provisional", async () => apply(await actions.provisional!(Math.min(30, state.rules.max_starters + 7)), "Provisional players added. Tap “Fill automatically”, then confirm."))}
-                  className="h-11 rounded-lg bg-ink px-4 text-sm font-extrabold text-white disabled:opacity-50"
+                  className="h-11 rounded-lg bg-ink px-4 text-sm font-extrabold text-surface disabled:opacity-50"
                 >
                   {busy === "provisional" ? "Adding…" : "Add provisional players"}
                 </button>
@@ -537,7 +537,7 @@ function SelectedList({
         <span className="w-7 font-display text-lg font-extrabold tabular-nums">{m.shirt_number}</span>
         <span className="min-w-0 flex-1 truncate">{m.name ?? `No. ${m.shirt_number}`}</span>
         {s?.position && <Chip className="border-line bg-surface text-ink-muted">{s.position}</Chip>}
-        {captain === m.player_id && <Chip className="border-ink bg-ink text-white">C</Chip>}
+        {captain === m.player_id && <Chip className="border-ink bg-ink text-surface">C</Chip>}
         {s?.eligibility && s.eligibility !== "CLEARED" && <Chip className={eligibilityTone(s.eligibility)}>{ELIGIBILITY_LABEL[s.eligibility]}</Chip>}
         {s?.sent_off && <Chip className="border-loss/40 bg-live-soft text-loss">Sent off</Chip>}
         {s?.subbed_off && <Chip className="border-line bg-surface text-ink-muted">↓ Off</Chip>}

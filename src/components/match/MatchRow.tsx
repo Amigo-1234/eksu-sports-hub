@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
-import { useLiveScore } from "@/components/realtime/LiveScores";
+import { IntentLink } from "@/components/ui/IntentLink";
+import { useLiveScore } from "@/components/realtime/scores-context";
 import { FollowedBell } from "@/components/notifications/FollowedBell";
 import { BallIcon } from "@/components/ui/icons";
 import { eventMinute } from "@/lib/events";
@@ -65,7 +65,7 @@ export function MatchRow({
   const lastEvent = live ? rt?.lastEvent : null;
 
   return (
-    <Link
+    <IntentLink
       href={matchHref(match.id)}
       aria-label={matchAccessibleLabel(match, serverNow)}
       className="group relative grid min-h-[3.75rem] grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-2 py-2 pr-3 pl-1 transition-colors hover:bg-subtle focus-visible:z-10 sm:grid-cols-[3.75rem_minmax(0,1fr)_auto] sm:pr-4"
@@ -110,7 +110,7 @@ export function MatchRow({
           </>
         ) : null}
       </div>
-    </Link>
+    </IntentLink>
   );
 }
 

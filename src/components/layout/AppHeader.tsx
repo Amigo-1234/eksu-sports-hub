@@ -3,7 +3,7 @@ import { DesktopNav } from "./DesktopNav";
 import { EksuLogo } from "./EksuLogo";
 import { HeaderAlertsLink } from "@/components/notifications/HeaderAlertsLink";
 import { SearchIcon, ShirtIcon } from "@/components/ui/icons";
-import type { SiteTheme } from "@/lib/theme";
+import { LivePill } from "./LivePill";
 import { ThemeToggle } from "./ThemeToggle";
 
 const iconBtn =
@@ -13,7 +13,7 @@ const iconBtn =
  * Compact branded app bar. Primary nav lives here from lg up; phones and
  * tablets use the BottomNav and keep the secondary actions as icons.
  */
-export function AppHeader({ liveCount, theme, latestNews }: { liveCount: number; theme: SiteTheme; latestNews: number | null }) {
+export function AppHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-chrome">
       {/* EKSU stripe: burgundy with a gold lead */}
@@ -37,31 +37,17 @@ export function AppHeader({ liveCount, theme, latestNews }: { liveCount: number;
           </span>
         </Link>
 
-        <DesktopNav liveCount={liveCount} latestNews={latestNews} />
+        <DesktopNav />
 
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
-          {liveCount > 0 && (
-            <Link
-              href="/live"
-              aria-label={`${liveCount} live ${liveCount === 1 ? "match" : "matches"}`}
-              className="mr-0.5 flex h-8 items-center gap-1.5 rounded-full border border-live/40 bg-live-soft px-2.5 text-xs font-bold tracking-wide whitespace-nowrap text-live uppercase hover:bg-live/15 lg:hidden"
-            >
-              <span className="relative flex size-2" aria-hidden="true">
-                <span className="absolute inset-0 rounded-full bg-live motion-safe:animate-live-pulse" />
-                <span className="relative size-2 rounded-full bg-live" />
-              </span>
-              {liveCount}
-              <span className="max-[399px]:hidden">Live</span>
-            </Link>
-          )}
+          <LivePill />
           <Link href="/register" aria-label="Register" className={`${iconBtn} max-[359px]:hidden lg:hidden`}>
             <ShirtIcon size={20} />
           </Link>
           <Link
             href="/search"
             aria-label="Search teams, players and leagues"
-            // 320px phones: make room for the live pill while matches are on.
-            className={`${iconBtn} ${liveCount > 0 ? "max-[359px]:hidden" : ""}`}
+            className={iconBtn}
           >
             <SearchIcon size={20} />
           </Link>
@@ -72,7 +58,7 @@ export function AppHeader({ liveCount, theme, latestNews }: { liveCount: number;
             <ShirtIcon size={16} className="text-brand-fg" />
             Register
           </Link>
-          <ThemeToggle initial={theme} className="hidden lg:grid" />
+          <ThemeToggle className="hidden lg:grid" />
           <HeaderAlertsLink />
         </div>
       </div>

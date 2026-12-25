@@ -3,6 +3,53 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 5 — Performance, UI refinement & stability (25 Dec 2026) ✅
+
+### Found
+* `/results` and `/fixtures` rendered up to 200 matches at once, and anything
+  older than the newest 200 results could not be reached from the list.
+* Their queries carried the current time to the millisecond, so no cached copy
+  was ever reused: every view went to the database and wrote a new cache file.
+* `/players` rendered every player (1,000+) and rebuilt the name directory on
+  each request.
+* `/news` **pages** were caught by the day-long browser cache meant for news
+  **photos**: a returning reader could see yesterday's list.
+* News category filters only searched the page being shown.
+* The header read cookies and live matches on the server, so no public page
+  could be cached. The realtime library (≈63 KB) was on every page with a match row.
+* Desktop: the footer appeared, then jumped, while pages streamed in (CLS 0.086).
+
+### Shipped
+* **Lists**: 30 fixtures/results, 48 players, 12 stories, 10 media posts a page,
+  counted and cut by the database. Page numbers, filters, date jump and player
+  search are links and GET forms; these pages are sent complete, so they work
+  with JavaScript off. `src/lib/paging.ts`, `components/ui/Pager.tsx`,
+  `components/match/MatchListPage.tsx`. Every player is still on a page and in the sitemap.
+* **Caching**: `PublicShell` is now the same for everyone. Theme: `THEME_SCRIPT`
+  before first paint. Live count and "new article" dot: `/api/shell` (one
+  database read per 15 s at most; no timer in the browser). Articles, player
+  profiles and media items are kept ready-made for 5 minutes, dropped at once by
+  admin changes, never served older than 30 minutes (`expireTime`).
+* **JavaScript**: Supabase loads only when a page has live data; match lists read
+  `components/realtime/scores-context.ts`. Comments load as the reader nears them.
+  `IntentLink` prefetches on touch/hover instead of once per visible row.
+* **News**: photo with the headline under it, one card design, category plus
+  competition/team, whole articles (no "See more"), "In this story" links,
+  related stories by match, competition and team. Likes stay on the article;
+  the per-card like bar (one request per card) was removed. In the editor, a
+  paragraph starting with `## ` becomes a section heading.
+* **Media Centre**: see docs/MEDIA.md.
+* **Shared**: one chip, date and page-number style; page headers everywhere;
+  readable selected states in dark mode; desktop header fits at 1024 px.
+* **Database**: `20261225160000_force_media_rls.sql` (row security forced on the
+  three media tables, as on all others). Index and `pg_net` notices reviewed and
+  left: tables hold hundreds of rows, and `pg_net` cannot be moved in place.
+
+### Rules to keep
+* Never read cookies, headers or match data in `PublicShell`.
+* Never put a precise "now" in a cached database request; round it.
+* `loading.tsx` is per section on purpose: Fixtures, Results, Players, News and Media have none.
+
 ## Phase 4 — Product review: speed, first visit, data accuracy (25 Dec 2026) ✅
 
 Method: measured first (throttled mobile: 1.6 Mbps, 150 ms RTT, 4× CPU;
