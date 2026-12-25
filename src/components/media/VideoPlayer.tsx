@@ -157,41 +157,62 @@ function PlayCover({ title, onPlay, children }: { title: string; onPlay: () => v
 
 /**
  * A video file served from our storage CDN (short clips posted by EKSU Sports
- * Hub). Nothing but the cover image loads before play, and it never starts by
- * itself: every view is our bandwidth. The browser's own player streams it in
- * ranges, so a viewer who stops early has not downloaded the rest.
+ * Hub), shown the way phones show them: edge to edge, tap to play or pause,
+ * with sound, seek and full screen on the picture.
  *
- * play() is called inside the tap itself; iPhone Safari refuses sound otherwise.
+ * Nothing but the cover image loads before play, and it never starts by itself:
+ * every view is our bandwidth. The browser streams it in ranges, so a viewer
+ * who stops early has not downloaded the rest. play() is called inside the tap
+ * itself; iPhone Safari refuses sound otherwise.
+ *
+ * `fit="feed"` trims the top and bottom of very tall videos a little (at most
+ * 2:3) so a post fits on one screen; `fit="full"` never crops. Full screen
+ * always shows the whole picture.
  */
 export function FileVideo({
   video,
   poster,
   title,
   priority = false,
+  fit = "full",
   className = "rounded-card",
 }: {
   video: { src: string; width: number; height: number };
-  poster: { src: string; alt: string } | null;
+  poster: { src: string; thumb?: string; alt: string } | null;
   title: string;
   priority?: boolean;
+  fit?: "feed" | "full";
   className?: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [native, setNative] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const stop = useCallback(() => ref.current?.pause(), []);
   const claim = () => {
     if (stopCurrent && stopCurrent !== stop) stopCurrent();
     stopCurrent = stop;
   };
-  const play = () => {
+  const toggle = () => {
+    const el = ref.current;
+    if (!el) return;
+    if (started && !el.paused) return el.pause();
+    if (failed) el.load();
     setStarted(true);
     setFailed(false);
+    setWaiting(true);
     claim();
-    ref.current?.play().catch(() => {
-      /* the player's own controls are visible: the visitor can press play there */
-    });
+    el.play().catch(() => setWaiting(false)); // the play button is showing again: the visitor can retry
+  };
+  const fullscreen = () => {
+    const el = ref.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (el?.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else el?.webkitEnterFullscreen?.(); // iPhone
   };
 
   useEffect(
@@ -201,45 +222,123 @@ export function FileVideo({
     [stop],
   );
 
+  // The browser's own controls in full screen, ours on the page.
+  useEffect(() => {
+    const change = () => setNative(document.fullscreenElement === ref.current);
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+
   // Out of sight: pause (not in full screen or picture-in-picture, where it is still being watched).
   useEffect(() => {
     const el = ref.current;
     if (!started || !el) return;
     const io = new IntersectionObserver(([e]) => {
-      const fullscreen = document.fullscreenElement || document.pictureInPictureElement || (el as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }).webkitDisplayingFullscreen;
-      if (!e.isIntersecting && !fullscreen) el.pause();
+      const elsewhere = document.fullscreenElement || document.pictureInPictureElement || (el as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }).webkitDisplayingFullscreen;
+      if (!e.isIntersecting && !elsewhere) el.pause();
     });
     io.observe(el);
     return () => io.disconnect();
   }, [started]);
 
-  // Phone-shot videos keep their upright shape, up to 4:5 (the rest is black bars, never cropped).
-  const ratio = Math.min(1.91, Math.max(0.8, video.width / video.height));
+  const natural = video.width / video.height;
+  const ratio = Math.min(1.91, Math.max(fit === "feed" ? 2 / 3 : 9 / 16, natural));
+  // Only a slight trim is acceptable; anything narrower than 9:16 keeps its bars.
+  const object = natural >= 0.55 && natural < ratio && !native ? "object-cover" : "object-contain";
+  const isPublic = poster && /\/object\/public\//.test(poster.src);
+  const round = "grid size-11 place-items-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-white";
   return (
-    <div className={`relative w-full overflow-hidden bg-black ${className}`} style={{ aspectRatio: ratio }}>
-      <video
-        ref={ref}
-        src={video.src}
-        title={title}
-        preload="none"
-        playsInline
-        controls={started}
-        onPlay={claim}
-        onError={() => started && setFailed(true)}
-        className="absolute inset-0 size-full object-contain"
-      />
-      {!started && (
-        <PlayCover title={title} onPlay={play}>
-          {poster && (
-            <Image src={poster.src} alt="" fill priority={priority} sizes="(min-width: 768px) 40rem, 100vw" unoptimized={!/\/object\/public\//.test(poster.src)} className="object-contain" />
+    <div className={`relative overflow-hidden bg-black ${className}`}>
+      {/* Computers: an upright video is narrower than the post, so its own cover, blurred, fills the sides. */}
+      {ratio < 1 && poster && <div aria-hidden="true" className="absolute inset-0 hidden scale-125 bg-cover bg-center opacity-50 blur-2xl sm:block" style={{ backgroundImage: `url("${poster.thumb ?? poster.src}")` }} />}
+      <div className="relative mx-auto w-full overflow-hidden sm:w-[min(100%,calc(76svh*var(--ratio)))]" style={{ aspectRatio: ratio, "--ratio": ratio } as React.CSSProperties}>
+        <video
+          ref={ref}
+          src={video.src}
+          title={title}
+          preload="none"
+          playsInline
+          controls={native}
+          onPlay={() => {
+            setPlaying(true);
+            claim();
+          }}
+          onPause={() => {
+            setPlaying(false);
+            setWaiting(false);
+          }}
+          onWaiting={() => setWaiting(true)}
+          onPlaying={() => setWaiting(false)}
+          onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+          onTimeUpdate={(e) => setProgress(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)}
+          onError={() => {
+            if (!started) return;
+            setFailed(true);
+            setWaiting(false);
+          }}
+          className={`absolute inset-0 size-full ${object}`}
+        />
+        <button type="button" onClick={toggle} aria-label={`${playing ? "Pause" : "Play"} video: ${title}`} className="group absolute inset-0 size-full focus-visible:-outline-offset-4">
+          {!started && poster && <Image src={poster.src} alt="" fill priority={priority} sizes="(min-width: 640px) 32rem, 100vw" unoptimized={!isPublic} className={object} />}
+          {!playing && !waiting && (
+            <span className="absolute inset-0 grid place-items-center">
+              <span className="grid size-16 place-items-center rounded-full bg-black/45 backdrop-blur-sm transition-transform group-active:scale-95">
+                <svg viewBox="0 0 24 24" className="ml-1 size-8 fill-white" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+            </span>
           )}
-        </PlayCover>
-      )}
-      {failed && (
-        <p role="alert" className="absolute inset-x-0 top-0 bg-black/80 px-4 py-3 text-center text-sm font-semibold text-white">
-          The video did not load. Check your connection and press play again.
-        </p>
-      )}
+          {waiting && (
+            <span className="absolute inset-0 grid place-items-center">
+              <span className="size-10 animate-spin rounded-full border-[3px] border-white/35 border-t-white" />
+            </span>
+          )}
+        </button>
+        {started && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/55 to-transparent pt-10">
+            <div className="flex justify-end px-1.5 *:pointer-events-auto">
+              <button
+                type="button"
+                className={round}
+                aria-label={muted ? "Turn sound on" : "Mute"}
+                onClick={() => {
+                  if (ref.current) ref.current.muted = !ref.current.muted;
+                }}
+              >
+                <svg viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                  {muted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}
+                </svg>
+              </button>
+              <button type="button" className={round} aria-label="Full screen" onClick={fullscreen}>
+                <svg viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                </svg>
+              </button>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1000}
+              value={Math.round(progress * 1000)}
+              aria-label="Position in the video"
+              aria-valuetext={`${Math.round(progress * 100)}%`}
+              onChange={(e) => {
+                const el = ref.current;
+                if (el?.duration) el.currentTime = (Number(e.target.value) / 1000) * el.duration;
+              }}
+              className="video-seek pointer-events-auto block w-full"
+              style={{ "--played": `${progress * 100}%` } as React.CSSProperties}
+            />
+          </div>
+        )}
+        {failed && (
+          <p role="alert" className="absolute inset-x-0 top-0 bg-black/80 px-4 py-3 text-center text-sm font-semibold text-white">
+            The video did not load. Check your connection and tap to try again.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

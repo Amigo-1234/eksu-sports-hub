@@ -128,8 +128,10 @@ For short clips. Longer or larger videos: YouTube.
 * Publishing copies the video and cover to `media-public` inside the storage
   service. Unpublishing, replacing or deleting removes the files. *Delete unused
   uploads* also clears videos never saved in a post (older than 2 days).
-* Playback is the browser's own `<video>`, `preload="none"`, only on tap, one at
-  a time, paused off screen. Every full view costs the file's size in storage
+* Playback (`FileVideo`): edge to edge, tap to play or pause, our own sound, seek
+  and full-screen buttons. `preload="none"`, only on tap, one at a time, paused off
+  screen. In the feed very tall videos are trimmed to 2:3; the post page and full
+  screen show the whole picture. Every full view costs the file's size in storage
   egress (about 5,000 full views of a 50 MB file per 250 GB).
 
 ## Public pages

@@ -82,7 +82,20 @@ function Mosaic({ photos, href, title, priority }: { photos: MediaPhoto[]; href:
   );
 }
 
-/** One post in the Media Centre feed: who and when, the title, the photos or video, and what it is about. */
+/** "Just now", "3h", "2d", then the date: the way feeds date their posts. */
+export function postAge(iso: string, now = Date.now()): string {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / 1440)}d`;
+  return DATE.format(new Date(iso));
+}
+
+/**
+ * One post in the Media Centre feed, in the order people know from social
+ * apps: who, the picture edge to edge, share, then the caption and its links.
+ */
 export function MediaPost({
   item,
   team,
@@ -100,62 +113,66 @@ export function MediaPost({
 }) {
   const href = `/media/${item.slug}`;
   const platform = item.publisher === "PLATFORM";
-  const chip = "inline-flex min-h-9 max-w-full items-center rounded-full border border-line-strong px-3 text-[13px] font-semibold hover:border-ink-faint";
-  const action = "inline-flex h-11 flex-1 items-center justify-center gap-2 text-sm font-bold hover:bg-subtle";
+  const link = "inline-flex min-h-8 items-center font-semibold text-brand-fg hover:underline";
   return (
     <article aria-labelledby={`m-${item.id}`} className="-mx-3 border-y border-line bg-surface sm:mx-0 sm:overflow-hidden sm:rounded-card sm:border sm:shadow-card">
-      <div className="px-3.5 py-3">
+      <div className="px-3 py-2.5">
         <MediaByline platform={platform} team={team} name={item.team?.name}>
-          <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
-          {!platform && ` · ${pinned ? "Featured" : categoryLabel(item.category)}`}
+          <time dateTime={item.publishedAt} title={DATE.format(new Date(item.publishedAt))} suppressHydrationWarning>
+            {postAge(item.publishedAt)}
+          </time>
+          {pinned ? " · Pinned" : !platform && ` · ${categoryLabel(item.category)}`}
         </MediaByline>
-        <h2 id={`m-${item.id}`} className="mt-3 font-display text-[21px] leading-[1.15] font-bold text-balance">
-          <IntentLink href={href} className="hover:text-brand-fg">
+      </div>
+      {item.kind === "VIDEO" ? <PostVideo item={item} priority={priority} preview fit="feed" className="" /> : <Mosaic photos={item.photos} href={href} title={item.title} priority={priority} />}
+      <div className="flex items-center justify-between px-1.5 pt-1">
+        <ShareButton path={href} title={item.title} className="inline-flex h-11 items-center gap-2 rounded-full px-2.5 text-sm font-bold hover:bg-subtle" />
+        <IntentLink href={href} className="inline-flex h-11 items-center rounded-full px-2.5 text-sm font-bold text-brand-fg hover:bg-subtle">
+          {item.kind === "VIDEO" ? "Watch video" : `View ${photoCount(item.photos.length)}`}
+        </IntentLink>
+      </div>
+      <div className="px-4 pb-4 text-[15px] leading-snug">
+        <h2 id={`m-${item.id}`} className="text-[16px] font-bold">
+          <IntentLink href={href} className="hover:underline">
             {item.title}
           </IntentLink>
         </h2>
-      </div>
-      {item.kind === "VIDEO" ? <PostVideo item={item} priority={priority} preview className="" /> : <Mosaic photos={item.photos} href={href} title={item.title} priority={priority} />}
-      <div className="px-3.5 pt-3 pb-3.5 empty:hidden">
-        {item.description && <p className="line-clamp-4 text-[15px] leading-relaxed whitespace-pre-line text-ink-muted">{item.description}</p>}
+        {item.description && <p className="mt-1 line-clamp-3 whitespace-pre-line text-ink">{item.description}</p>}
         {(match || item.competition || tagged.length > 0) && (
-          <div className="mt-3 flex flex-wrap gap-2 first:mt-0">
+          <p className="mt-1 flex flex-wrap gap-x-3 text-sm">
             {item.competition && (
-              <IntentLink href={`/competitions/${item.competition.id}`} className={chip}>
-                <span className="truncate">Competition: {item.competition.name}</span>
-              </IntentLink>
+              <span className="text-ink-muted">
+                Competition:{" "}
+                <IntentLink href={`/competitions/${item.competition.id}`} className={link}>
+                  {item.competition.name}
+                </IntentLink>
+              </span>
             )}
             {match && item.matchId && (
-              <IntentLink href={`/matches/${item.matchId}`} className={chip}>
-                <span className="truncate">{match}</span>
+              <IntentLink href={`/matches/${item.matchId}`} className={link}>
+                {match}
               </IntentLink>
             )}
             {tagged.slice(0, 4).map((t) => (
-              <IntentLink key={t.id} href={teamPath(t)} className={`${chip} text-ink-muted`}>
-                <span className="truncate">{t.shortName}</span>
+              <IntentLink key={t.id} href={teamPath(t)} className={link}>
+                {t.shortName}
               </IntentLink>
             ))}
-          </div>
+          </p>
         )}
         {item.credit && (
-          <p className="mt-3 text-xs text-ink-muted first:mt-0">
+          <p className="mt-1 text-xs text-ink-muted">
             {item.kind === "VIDEO" ? "Video" : "Photos"}: {item.credit}
           </p>
         )}
-      </div>
-      <div className="flex divide-x divide-line border-t border-line">
-        <IntentLink href={href} className={action}>
-          {item.kind === "VIDEO" ? "Watch video" : `View ${photoCount(item.photos.length)}`}
-        </IntentLink>
-        <ShareButton path={href} title={item.title} className={action} />
       </div>
     </article>
   );
 }
 
 /** The post's video, wherever it is hosted. */
-export function PostVideo({ item, ...rest }: { item: MediaCard; priority?: boolean; preview?: boolean; className?: string }) {
-  if (item.video) return <FileVideo video={item.video} poster={item.photos[0] ?? null} title={item.title} priority={rest.priority} className={rest.className} />;
+export function PostVideo({ item, fit, ...rest }: { item: MediaCard; priority?: boolean; preview?: boolean; fit?: "feed" | "full"; className?: string }) {
+  if (item.video) return <FileVideo video={item.video} poster={item.photos[0] ?? null} title={item.title} priority={rest.priority} fit={fit} className={rest.className} />;
   if (item.videoId) return <VideoPlayer provider={item.videoProvider} videoId={item.videoId} title={item.title} {...rest} />;
   return null;
 }
