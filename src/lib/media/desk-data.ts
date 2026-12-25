@@ -1,6 +1,7 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { MEDIA_UPLOAD_BUCKET, type MediaKind, type MediaStatus, type PublicPhoto, type UploadedPhoto } from "./core";
+import { MEDIA_UPLOAD_BUCKET, type MediaKind, type MediaStatus, type PublicPhoto, type UploadedPhoto, type UploadedVideo } from "./core";
+import type { Publisher } from "./publisher";
 
 /* Reads for the media desk and the editorial inbox. Every call runs as the
  * signed-in user: the RPCs decide what they may see (own items / admin). */
@@ -28,6 +29,7 @@ export interface MediaItemFull {
   created_by: string; created_at: string; updated_at: string; submitted_at: string | null; approved_at: string | null; published_at: string | null;
   team_name: string | null; match_label: string | null; competition_name: string | null;
   created_by_name: string | null; approved_by_name: string | null; published_by_name: string | null;
+  publisher: Publisher; team_ids: string[]; video_file: UploadedVideo | null; public_video: UploadedVideo | null;
   players: { id: string; name: string }[]; events: MediaEvent[];
 }
 
@@ -56,11 +58,11 @@ export async function getMediaItem(id: string): Promise<MediaItemFull | null> {
  * Short-lived links to private uploads (previews before publishing). Storage
  * checks the caller may read them (uploader or admin).
  */
-export async function signedUrls(paths: string[], seconds = 3600): Promise<Record<string, string>> {
+export async function signedUrls(paths: string[], seconds = 3600, bucket = MEDIA_UPLOAD_BUCKET): Promise<Record<string, string>> {
   const list = [...new Set(paths.filter(Boolean))];
   if (list.length === 0) return {};
   const db = await createSupabaseServerClient();
-  const { data } = await db.storage.from(MEDIA_UPLOAD_BUCKET).createSignedUrls(list, seconds);
+  const { data } = await db.storage.from(bucket).createSignedUrls(list, seconds);
   const out: Record<string, string> = {};
   for (const r of data ?? []) if (r.path && r.signedUrl) out[r.path] = r.signedUrl;
   return out;

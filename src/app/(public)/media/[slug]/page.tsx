@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Gallery } from "@/components/media/Gallery";
-import { MediaByline, MediaGrid } from "@/components/media/MediaCards";
-import { VideoPlayer } from "@/components/media/VideoPlayer";
+import { MediaByline, MediaGrid, PostVideo } from "@/components/media/MediaCards";
+import { NewsShare } from "@/components/news/NewsShare";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BackLink } from "@/components/ui/BackLink";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/media/[slug]">): 
   const item = await getMediaBySlug((await params).slug);
   if (!item) return { title: "Media not found", robots: { index: false } };
   const description = (item.description || `${item.kind === "VIDEO" ? "Video" : "Photos"}: ${item.title}${item.team ? ` — ${item.team.name}` : ""}. EKSU Sports Hub Media Centre.`).slice(0, 160);
-  const image = item.kind === "VIDEO" && item.videoId ? videoProvider(item.videoProvider)?.thumbnail(item.videoId) : item.photos[0]?.src;
+  const image = item.videoId ? videoProvider(item.videoProvider)?.thumbnail(item.videoId) : item.photos[0]?.src;
   return {
     title: item.title,
     description,
@@ -36,6 +36,7 @@ export async function generateMetadata({ params }: PageProps<"/media/[slug]">): 
       description,
       url: `/media/${item.slug}`,
       images: image ? [{ url: image }] : undefined,
+      videos: item.video ? [{ url: item.video.src, type: "video/mp4", width: item.video.width, height: item.video.height }] : undefined,
     },
     twitter: { card: "summary_large_image", title: item.title, description, images: image ? [image] : undefined },
   };
@@ -51,6 +52,8 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
     getTeams().catch(() => []),
   ]);
   const team = teams.find((t) => t.id === item.teamId) ?? null;
+  const platform = item.publisher === "PLATFORM";
+  const about = item.taggedTeamIds.flatMap((id) => teams.find((t) => t.id === id) ?? []);
   const tagged = (players ? item.playerIds.map((id) => players.byId.get(id)).filter((p) => p != null) : []) as { player: { name: string }; path: string }[];
   const url = `/media/${item.slug}`;
   const vp = videoProvider(item.videoProvider);
@@ -61,15 +64,18 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
       { name: "Media", path: "/media" },
       { name: item.title, path: url },
     ]),
-    item.kind === "VIDEO" && vp && item.videoId
+    item.kind === "VIDEO"
       ? {
           "@type": "VideoObject",
           name: item.title,
           description: item.description || item.title,
-          thumbnailUrl: [vp.thumbnail(item.videoId)],
+          thumbnailUrl: item.photos[0] ? [item.photos[0].src] : vp && item.videoId ? [vp.thumbnail(item.videoId)] : [],
           uploadDate: item.publishedAt,
-          embedUrl: vp.embedUrl(item.videoId).split("?")[0],
-          contentUrl: vp.watchUrl(item.videoId),
+          ...(item.video
+            ? { contentUrl: item.video.src, ...(item.video.duration ? { duration: `PT${Math.round(item.video.duration)}S` } : {}) }
+            : vp && item.videoId
+              ? { embedUrl: vp.embedUrl(item.videoId).split("?")[0], contentUrl: vp.watchUrl(item.videoId) }
+              : {}),
           url: absoluteUrl(url),
           publisher: { "@id": `${SITE_URL}/#organization` },
         }
@@ -89,17 +95,18 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
       <JsonLd data={ld} />
       <div>
         <BackLink fallbackHref="/media" label="Media" />
-        <MediaByline team={team}>
+        <MediaByline platform={platform} team={team} name={item.team?.name}>
           <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
-          {" · "}
-          {categoryLabel(item.category)}
-          {item.kind === "PHOTOS" ? ` · ${item.photos.length} photo${item.photos.length === 1 ? "" : "s"}` : ""}
+          {!platform && ` · ${categoryLabel(item.category)}`}
+          {!platform && item.kind === "PHOTOS" ? ` · ${item.photos.length} photo${item.photos.length === 1 ? "" : "s"}` : ""}
         </MediaByline>
         <h1 className="mt-3 font-display text-[30px] leading-[1.06] font-extrabold text-balance sm:text-[42px]">{item.title}</h1>
-        {item.description && <p className="mt-2 max-w-prose text-[16px] leading-relaxed whitespace-pre-line text-ink-muted">{item.description}</p>}
       </div>
 
-      {item.kind === "VIDEO" && item.videoId ? <VideoPlayer provider={item.videoProvider} videoId={item.videoId} title={item.title} priority /> : <Gallery photos={item.photos} title={item.title} />}
+      {item.kind === "VIDEO" ? <PostVideo item={item} priority /> : <Gallery photos={item.photos} title={item.title} />}
+
+      {item.description && <p className="max-w-prose text-[17px] leading-relaxed whitespace-pre-line">{item.description}</p>}
+      <NewsShare url={absoluteUrl(url)} title={item.title} />
 
       <dl className="flex flex-wrap gap-x-6 gap-y-3 rounded-card border border-line bg-surface p-4 text-sm">
         {item.team && (
@@ -109,6 +116,18 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
               <Link href={teamPath({ id: item.team.id, slug: item.team.slug ?? undefined })} className="font-semibold text-brand-fg hover:underline">
                 {item.team.name}
               </Link>
+            </dd>
+          </div>
+        )}
+        {about.length > 0 && (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted uppercase">Teams</dt>
+            <dd className="flex flex-wrap gap-x-3">
+              {about.map((t) => (
+                <Link key={t.id} href={teamPath(t)} className="font-semibold text-brand-fg hover:underline">
+                  {t.name}
+                </Link>
+              ))}
             </dd>
           </div>
         )}
@@ -146,7 +165,7 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
         )}
         <div>
           <dt className="text-xs font-bold text-ink-muted uppercase">Credit</dt>
-          <dd>{item.credit || (item.team ? `${item.team.name} media` : SITE_NAME)}</dd>
+          <dd>{item.credit || (!platform && item.team ? `${item.team.name} media` : SITE_NAME)}</dd>
         </div>
         {item.kind === "VIDEO" && vp && item.videoId && (
           <div>

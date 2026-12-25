@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OrphansForm } from "@/components/admin/MediaForms";
 import { Badge, btn, Card, Empty, PageTitle } from "@/components/admin/ui";
-import { mediaInbox } from "@/lib/admin/data/media";
+import { mediaInbox, type InboxCount } from "@/lib/admin/data/media";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { categoryLabel, MEDIA_KIND_LABEL, MEDIA_STATUS_LABEL, type MediaStatus } from "@/lib/media/core";
+import { PLATFORM_PUBLISHER } from "@/lib/media/publisher";
 import { signedUrls } from "@/lib/media/desk-data";
 
-export const metadata: Metadata = { title: "Media inbox" };
+export const metadata: Metadata = { title: "Media Centre" };
 
 const TABS: { key: string; label: string }[] = [
   { key: "INBOX", label: "To review" },
+  { key: "OFFICIAL", label: "My official posts" },
+  { key: "OFFICIAL_VIDEOS", label: "Official videos" },
   { key: "CHANGES_REQUESTED", label: "Changes requested" },
   { key: "APPROVED", label: "Approved" },
   { key: "PUBLISHED", label: "Published" },
@@ -30,21 +33,21 @@ export default async function MediaInbox({ searchParams }: PageProps<"/admin/med
   const page = Math.max(1, Number(sp.page) || 1);
   const { counts, items, hasMore } = await mediaInbox(tab, page);
   const thumbs = await signedUrls(items.map((i) => i.cover ?? "").filter(Boolean), 1800);
-  const count = (k: string) => (k === "INBOX" ? (counts.SUBMITTED ?? 0) + (counts.UNDER_REVIEW ?? 0) : k ? (counts[k as MediaStatus] ?? 0) : Object.values(counts).reduce((a, b) => a + (b ?? 0), 0));
+  const count = (k: string) => (k === "INBOX" ? (counts.SUBMITTED ?? 0) + (counts.UNDER_REVIEW ?? 0) : k ? (counts[k as InboxCount] ?? 0) : (Object.keys(MEDIA_STATUS_LABEL) as MediaStatus[]).reduce((a, s) => a + (counts[s] ?? 0), 0));
   const href = (k: string, p = 1) => `/admin/media?status=${k}${p > 1 ? `&page=${p}` : ""}`;
 
   return (
     <>
       <PageTitle
-        title="Media inbox"
-        description="Photos, videos and story proposals from team media representatives. Nothing is public until you publish it."
+        title="Media Centre"
+        description="Post as EKSU Sports Hub, and review what team media representatives send in."
         actions={
           <div className="flex flex-wrap gap-2">
+            <Link href="/admin/media/new" className={btn.primary}>
+              Create post
+            </Link>
             <Link href="/admin/media/reps" className={btn.secondary}>
               Media representatives
-            </Link>
-            <Link href="/media-desk" className={btn.primary}>
-              Add media
             </Link>
           </div>
         }
@@ -64,7 +67,7 @@ export default async function MediaInbox({ searchParams }: PageProps<"/admin/med
       </nav>
       <Card>
         {items.length === 0 ? (
-          <Empty title={tab === "INBOX" ? "Nothing waiting for review" : "Nothing here"} />
+          <Empty title={tab === "INBOX" ? "Nothing waiting for review" : "Nothing here"} action={tab.startsWith("OFFICIAL") ? <Link href="/admin/media/new" className={btn.primary}>Create post</Link> : undefined} />
         ) : (
           <ul className="divide-y divide-line">
             {items.map((i) => {
@@ -77,11 +80,11 @@ export default async function MediaInbox({ searchParams }: PageProps<"/admin/med
                       {cover ? <img src={cover} alt="" className="size-full object-cover" /> : MEDIA_KIND_LABEL[i.kind]}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{i.title || "Untitled"}</span>
+                      <span className="line-clamp-2 font-semibold">{i.title || "Untitled"}</span>
                       <span className="block text-xs text-ink-muted">
                         {MEDIA_KIND_LABEL[i.kind]} · {categoryLabel(i.category)}
                         {i.kind === "PHOTOS" ? ` · ${i.photos} photo${i.photos === 1 ? "" : "s"}` : ""}
-                        {i.team_name ? ` · ${i.team_name}` : ""}
+                        {` · ${i.publisher === "PLATFORM" ? PLATFORM_PUBLISHER.name : (i.team_name ?? "No team")}`}
                       </span>
                       <span className="block text-xs text-ink-faint">
                         {i.created_by_name ?? "Unknown"} · {formatWatDateTime(i.submitted_at ?? i.updated_at)}
@@ -103,7 +106,7 @@ export default async function MediaInbox({ searchParams }: PageProps<"/admin/med
       </Card>
       <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
         <OrphansForm />
-        <span>Deletes photos uploaded more than 2 days ago that were never saved in a submission.</span>
+        <span>Deletes photos and videos uploaded more than 2 days ago that were never saved in a post.</span>
       </div>
     </>
   );

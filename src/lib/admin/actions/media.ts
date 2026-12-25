@@ -3,9 +3,10 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
 import { notifyIndexNow } from "@/lib/indexnow";
-import { mediaSlug } from "@/lib/media/core";
+import { mediaSlug, type PublicPhoto, type UploadedPhoto, type UploadedVideo } from "@/lib/media/core";
 import type { MediaItemFull as MediaItemFullLike } from "@/lib/media/desk-data";
-import { copyToNews, copyToPublic, removeFiles } from "@/lib/media/files";
+import { copyToNews, copyToPublic, copyVideoToPublic, removeFiles } from "@/lib/media/files";
+import { PLATFORM_PUBLISHER } from "@/lib/media/publisher";
 import { MEDIA_TAG } from "@/lib/media/tags";
 import { createInviteLink, setSignInBlocked } from "../authAdmin";
 import { confirmUrl, siteOriginForLinks as origin } from "../links";
@@ -25,12 +26,15 @@ function refresh(slug?: string | null) {
   revalidatePath("/admin/media", "layout");
   revalidatePath("/media-desk", "layout");
   revalidatePath("/media");
+  revalidatePath(PLATFORM_PUBLISHER.path);
   if (slug) revalidatePath(`/media/${slug}`);
   updateTag(MEDIA_TAG);
   updateTag(PUBLIC_DATA_TAG);
 }
 
-async function load(db: Parameters<Parameters<typeof adminAction>[0]>[0]["db"], itemId: string): Promise<MediaItemFullLike> {
+type Db = Parameters<Parameters<typeof adminAction>[0]>[0]["db"];
+
+async function load(db: Db, itemId: string): Promise<MediaItemFullLike> {
   const item = check(await db.rpc("media_get", { p_id: itemId })) as MediaItemFullLike | null;
   if (!item) throw new Invalid("Submission not found.");
   return item;
@@ -42,8 +46,8 @@ export async function reviewMedia(_: ActionState, fd: FormData): Promise<ActionS
     const action = oneOf(fd, "action", REVIEW, "action");
     const note = text(fd, "note", { label: "Note", max: 2000 });
     const before = await load(db, itemId);
-    const res = check(await db.rpc("admin_media_review", { p_id: itemId, p_action: action, p_note: note })) as { status: string; public: string[] };
-    if (res.public?.length) await removeFiles([], res.public);
+    const res = check(await db.rpc("admin_media_review", { p_id: itemId, p_action: action, p_note: note })) as { status: string; public: string[]; public_video: string | null };
+    if (res.public?.length || res.public_video) await removeFiles([], res.public ?? [], { published: [res.public_video] });
     refresh(before.slug);
     const msg: Record<(typeof REVIEW)[number], string> = {
       START_REVIEW: "Marked as under review.",
@@ -64,24 +68,69 @@ export async function publishMedia(_: ActionState, fd: FormData): Promise<Action
     const item = await load(db, itemId);
     if (item.status === "PUBLISHED") throw new Invalid("Already published.");
     if (item.kind === "STORY") throw new Invalid("Stories go to the newsroom: use “Create news draft”.");
-    let publicPhotos: unknown[] = [];
-    if (item.kind === "PHOTOS") {
-      if (item.photos.length === 0) throw new Invalid("No photos to publish.");
-      const copied = await copyToPublic(itemId, item.photos);
-      if (!copied.ok) return fail(copied.error);
-      publicPhotos = copied.photos;
-    }
+    if (item.kind === "PHOTOS" && item.photos.length === 0) throw new Invalid("No photos to publish.");
+    const files = await publicCopies(itemId, item.photos, item.video_file);
     const slug = item.slug ?? mediaSlug(item.title, itemId);
-    check(await db.rpc("admin_media_publish", { p_id: itemId, p_slug: slug, p_public_photos: publicPhotos, p_featured: featured }));
+    check(await db.rpc("admin_media_publish", { p_id: itemId, p_slug: slug, p_public_photos: files.photos, p_featured: featured, p_public_video: files.video }));
     refresh(slug);
-    const teamPaths: string[] = [];
-    if (item.team_id) {
-      const { data } = await db.from("teams").select("id, slug").eq("id", item.team_id).maybeSingle();
-      if (data) teamPaths.push(`/teams/${data.slug ?? data.id}`);
-    }
-    notifyIndexNow([`/media/${slug}`, "/media", ...teamPaths, item.match_id ? `/matches/${item.match_id}` : null], "media published");
+    await announce(db, slug, { teamIds: item.team_id ? [item.team_id] : item.team_ids, matchId: item.match_id, competitionId: item.competition_id });
     return ok("Published.", { slug });
   });
+}
+
+/** Copies an item's photos (or cover) and video file to the public bucket, inside the storage service. */
+async function publicCopies(itemId: string, photos: UploadedPhoto[], video: UploadedVideo | null): Promise<{ photos: PublicPhoto[]; video: string | null }> {
+  const copied = photos.length ? await copyToPublic(itemId, photos) : { ok: true as const, photos: [] };
+  if (!copied.ok) throw new Invalid(copied.error);
+  const file = video ? await copyVideoToPublic(itemId, video.path) : { ok: true as const, path: null };
+  if (!file.ok) throw new Invalid(file.error);
+  return { photos: copied.photos, video: file.path };
+}
+
+/** Tells search engines about a new or changed post and the pages that show it. */
+async function announce(db: Db, slug: string, about: { teamIds: string[]; matchId: string | null; competitionId: string | null }) {
+  const { data } = about.teamIds.length ? await db.from("teams").select("id, slug").in("id", about.teamIds) : { data: [] };
+  notifyIndexNow(
+    [`/media/${slug}`, "/media", ...(data ?? []).map((t) => `/teams/${t.slug ?? t.id}`), about.matchId ? `/matches/${about.matchId}` : null, about.competitionId ? `/competitions/${about.competitionId}` : null],
+    "media published",
+  );
+}
+
+/**
+ * The administrator's own post: saved as a draft, published straight away, or
+ * a live post updated in place (same address and date, even when its video is
+ * replaced). No review queue. Postgres checks ADMIN and applies the change in
+ * one step; if anything fails, what is live stays as it was.
+ */
+export async function saveOfficialPost(payload: Record<string, unknown>, opts: { publish: boolean; featured?: boolean }): Promise<ActionState> {
+  let savedId = typeof payload?.id === "string" ? payload.id : "";
+  const res = await adminAction(async ({ db }) => {
+    if (!payload || typeof payload !== "object" || JSON.stringify(payload).length > 60_000) throw new Invalid("The post is too large.");
+    if (payload.kind !== "VIDEO" && payload.kind !== "PHOTOS") throw new Invalid("Choose video or photos.");
+    if (!opts.publish || !savedId) savedId = check(await db.rpc("media_save", { p: { ...payload, id: savedId, submit: false } })) as string;
+    if (!opts.publish) {
+      revalidatePath("/admin/media", "layout");
+      return ok("Draft saved. Nothing is public yet.");
+    }
+    const before = await load(db, savedId);
+    const files = await publicCopies(savedId, (payload.photos as UploadedPhoto[] | undefined) ?? [], (payload.video_file as UploadedVideo | null | undefined) ?? null);
+    const done = check(
+      await db.rpc("admin_media_post", {
+        p: { ...payload, id: savedId },
+        p_slug: before.slug ?? mediaSlug(String(payload.title ?? ""), savedId),
+        p_public_photos: files.photos,
+        p_public_video: files.video,
+        p_featured: Boolean(opts.featured),
+      }),
+    ) as { slug: string; public: string[]; public_video: string | null; videos: string[] };
+    await removeFiles([], done.public, { published: [done.public_video], uploads: done.videos });
+    refresh(done.slug);
+    const item = await load(db, savedId);
+    await announce(db, done.slug, { teamIds: item.team_id ? [item.team_id] : item.team_ids, matchId: item.match_id, competitionId: item.competition_id });
+    return ok(before.status === "PUBLISHED" ? "The live post is updated." : "Published. It is live in the Media Centre.", { slug: done.slug });
+  });
+  // The draft exists even when publishing failed: the form must continue with it, not create a second one.
+  return res && { ...res, data: { ...res.data, ...(savedId ? { id: savedId } : {}) } };
 }
 
 /** Story proposals (and photo sets with notes) become a newsroom draft, credited to the contributor. */
@@ -102,8 +151,8 @@ export async function mediaToNews(_: ActionState, fd: FormData): Promise<ActionS
 export async function purgeMedia(_: ActionState, fd: FormData): Promise<ActionState> {
   return adminAction(async ({ db }) => {
     const itemId = id(fd, "id", "Submission");
-    const res = check(await db.rpc("admin_media_purge", { p_id: itemId })) as { paths: string[] };
-    await removeFiles(res.paths ?? []);
+    const res = check(await db.rpc("admin_media_purge", { p_id: itemId })) as { paths: string[]; videos: string[] };
+    await removeFiles(res.paths ?? [], [], { uploads: res.videos });
     refresh();
     return ok("Files deleted. The record and its history are kept.");
   });
@@ -112,8 +161,10 @@ export async function purgeMedia(_: ActionState, fd: FormData): Promise<ActionSt
 export async function deleteOrphanUploads(): Promise<ActionState> {
   return adminAction(async ({ db }) => {
     const paths = (check(await db.rpc("admin_media_orphans")) as string[]) ?? [];
-    await removeFiles(paths);
-    return ok(paths.length ? `Deleted ${paths.length} unused upload${paths.length === 1 ? "" : "s"}.` : "No unused uploads older than 2 days.");
+    const videos = (check(await db.rpc("admin_media_video_orphans")) as string[]) ?? [];
+    await removeFiles(paths, [], { uploads: videos });
+    const n = paths.length + videos.length;
+    return ok(n ? `Deleted ${n} unused upload${n === 1 ? "" : "s"}.` : "No unused uploads older than 2 days.");
   });
 }
 

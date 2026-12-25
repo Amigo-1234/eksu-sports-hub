@@ -68,7 +68,7 @@ private + public copy). No new paid service.
 
 ## Video
 
-YouTube embeds only (first release). `src/lib/media/core.ts` →
+Embeds are YouTube (administrators can also upload short files, see below). `src/lib/media/core.ts` →
 `VIDEO_PROVIDERS` (parse / embed / thumbnail / watch URL). To add a provider,
 add an entry there and allow it in the `media_items.video_provider` check.
 Links are parsed strictly (known YouTube hosts, 11-character id); everything
@@ -93,6 +93,45 @@ Galleries keep each photo's own proportions and use the 640 px copies. Large
 slots and the viewer use resized copies (`next/image`, bucket `media-public`),
 never the 2048 px file; the viewer loads the photo on screen and its neighbours.
 
+## Official publisher: EKSU Sports Hub
+
+Administrators post as **EKSU Sports Hub** with their normal admin login. There
+is no separate account. The identity (name, logo, type, description, address)
+is `src/lib/media/publisher.ts`; the public page is
+`/media/publishers/eksu-sports-hub`.
+
+* `media_items.publisher` is `PLATFORM` or `TEAM`. Only ADMIN can save
+  `PLATFORM` (checked in `media_save`); representatives always post as their
+  team, through review.
+* `team_ids` tags the teams an official post is about. Those posts also appear
+  on the team pages, still credited to EKSU Sports Hub.
+* **Admin → Media Centre → Create post** (`/admin/media/new`): publisher, video
+  or photos, title, caption, competition, optional match / teams / players, who
+  appears, rights, live preview, *Publish* or *Save draft*. No review queue.
+  Editing a live post keeps its address and date (`admin_media_post`, one
+  transaction). *Unpublish* deletes the public files and keeps the post.
+* An administrator's own posts open in the composer; representatives'
+  submissions open in the review page.
+
+## Uploaded videos (administrators only)
+
+For short clips. Longer or larger videos: YouTube.
+
+* Limits: 50 MB, 3 minutes, H.264 video with AAC sound (or silent), `.mp4` or
+  `.mov`. `src/lib/media/mp4.ts` reads the file header on the device and refuses
+  the rest with a reason, including iPhone "High Efficiency" (HEVC) files. We do
+  not transcode.
+* `components/media/video-upload.ts` sends the file from the browser straight to
+  the private bucket `media-videos` in 6 MB pieces (TUS), so an interrupted
+  upload continues. Render never handles it. At most 30 a day per administrator.
+* The cover is a frame picked on the device, or any image; it is `photos[0]`.
+* Publishing copies the video and cover to `media-public` inside the storage
+  service. Unpublishing, replacing or deleting removes the files. *Delete unused
+  uploads* also clears videos never saved in a post (older than 2 days).
+* Playback is the browser's own `<video>`, `preload="none"`, only on tap, one at
+  a time, paused off screen. Every full view costs the file's size in storage
+  egress (about 5,000 full views of a 50 MB file per 250 GB).
+
 ## Public pages
 
 * `/media` — a feed of posts (crest, official team name, date, photos or video,
@@ -102,7 +141,8 @@ never the 2048 px file; the viewer loads the photo on screen and its neighbours.
   `ImageGallery` JSON-LD, canonical URL, Open Graph. Both in the sitemap.
 * "Photos & videos" sections on team, match, player and competition pages
   (`MediaSection`), from the same published row (no duplicates).
-* Nav: "Media" in the desktop menu; the News tab covers `/media` on mobile.
+* Nav: a News | Media switch at the top of `/news` and `/media`; "Media" is also in
+  the desktop menu. The News tab covers both on mobile (five tabs, no sixth).
 * Reads are anonymous, cached 2 min, invalidated on every editorial action
   (tag `media-centre`). No polling.
 
@@ -123,7 +163,8 @@ review still required before publishing) / *Unpublish* / *Remove*.
 ## Tests
 
 `npm run test:media` (link parsing incl. malicious URLs, upload/public paths,
-resizing, slugs, status machine). Database access control was checked with a
+resizing, slugs, status machine, MP4 checks). `supabase/tests/33_official_publisher.test.sql`
+covers official posting and video permissions. Database access control was checked with a
 rolled-back transaction: rep cannot save, upload or tag for another team, cannot
 edit after submitting, cannot read private columns, approve or publish;
 anonymous users see published rows only; suspended reps are refused; double

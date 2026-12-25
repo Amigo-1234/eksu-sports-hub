@@ -5,6 +5,8 @@
 export interface CompetitionBrand {
   /** Short, shareable path that redirects to the competition page (no leading slash). */
   alias: string;
+  /** How media posts name it, with the season, and its full name for editors. */
+  media?: { label: string; fullName: string };
   /** One line under the competition name. */
   tagline: string;
   /** Who runs it, shown in the overview. */
@@ -30,6 +32,7 @@ export const VC_CUP_2026_2027_ID = "d3b85d22-d8f9-4dbd-ae86-6f33d18367ae";
 export const COMPETITION_BRANDS: Record<string, CompetitionBrand> = {
   [VC_CUP_2026_2027_ID]: {
     alias: "vc-cup-2026-2027",
+    media: { label: "VC Cup 2026/2027", fullName: "Vice Chancellor Cup 2026/2027" },
     tagline: "2026/2027 · Official group-stage draw · 14 teams across four groups",
     organiser: "Ekiti State University",
     formatPending: false,

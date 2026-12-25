@@ -5,6 +5,7 @@ import { FilterChips } from "@/components/ui/FilterChips";
 import { AlertIcon, NewsIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pager } from "@/components/ui/Pager";
+import { SectionSwitch } from "@/components/ui/SectionSwitch";
 import { param } from "@/lib/filters";
 import { NEWS_CATEGORIES, type NewsCategory } from "@/lib/news/feed";
 import { getNews, NEWS_PAGE_SIZE } from "@/lib/news/source";
@@ -47,6 +48,7 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
 
   return (
     <div>
+      <SectionSwitch active="news" />
       <PageHeader title="News" subtitle="Match reports, player updates and competition news from EKSU sport" />
       <FilterChips
         label="News categories"

@@ -7,11 +7,16 @@ import {
   mediaSlug,
   parseVideoUrl,
   publicPathFor,
+  publicVideoPathFor,
   reviewActions,
   thumbOf,
   uploadPath,
+  videoUploadPath,
   VIDEO_PROVIDERS,
 } from "../src/lib/media/core.ts";
+import { formatDuration, mp4Problem, readMp4 } from "../src/lib/media/mp4.ts";
+import { PLATFORM_PUBLISHER } from "../src/lib/media/publisher.ts";
+import { brandFor, VC_CUP_2026_2027_ID } from "../src/lib/competition-brands.ts";
 
 const TEAM = "ad5919a6-4531-49cd-8513-ab4a75826a54";
 const USER = "11111111-2222-4333-8444-555555555555";
@@ -103,4 +108,57 @@ test("contributors see simple statuses", () => {
   assert.equal(contributorStatus("UNDER_REVIEW").label, "Under review");
   assert.equal(contributorStatus("REJECTED").label, "Not accepted");
   assert.equal(contributorStatus("CHANGES_REQUESTED").tone, "warn");
+});
+
+/* ---- Official publisher and video uploads (Phase 6) ---- */
+
+test("video paths are fixed by the uploader and the content hash", () => {
+  assert.equal(videoUploadPath(USER, HASH), `admin/${USER}/${HASH}.mp4`);
+  assert.throws(() => videoUploadPath("../x", HASH));
+  assert.throws(() => videoUploadPath(USER, "nope"));
+  assert.equal(publicVideoPathFor(ITEM, `admin/${USER}/${HASH}.mp4`), `items/${ITEM}/${HASH}.mp4`);
+  assert.throws(() => publicVideoPathFor(ITEM, `admin/${USER}/${HASH}.jpg`));
+});
+
+const box = (type: string, ...parts: Uint8Array[]) => {
+  const body = Buffer.concat(parts);
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(body.length + 8, 0);
+  head.write(type, 4, "latin1");
+  return Buffer.concat([head, body]);
+};
+const u32 = (...n: number[]) => {
+  const b = Buffer.alloc(n.length * 4);
+  n.forEach((v, i) => b.writeUInt32BE(v, i * 4));
+  return b;
+};
+const track = (kind: string, codec: string) =>
+  box("trak", box("mdia", box("hdlr", u32(0, 0), Buffer.from(kind), Buffer.alloc(13)), box("minf", box("stbl", box("stsd", u32(0, 1), box(codec, Buffer.alloc(16)))))));
+const movie = (seconds: number, ...tracks: Buffer[]) => box("moov", box("mvhd", u32(0, 0, 0, 1000, seconds * 1000), Buffer.alloc(80)), ...tracks);
+const ftyp = box("ftyp", Buffer.from("isom0000"));
+
+test("the MP4 header is read wherever it sits in the file", async () => {
+  const moov = movie(42, track("vide", "avc1"), track("soun", "mp4a"));
+  const expected = { video: "avc1", audio: "mp4a", duration: 42 };
+  assert.deepEqual(await readMp4(new Blob([ftyp, moov, box("mdat", Buffer.alloc(5000))])), expected);
+  assert.deepEqual(await readMp4(new Blob([ftyp, box("mdat", Buffer.alloc(5000)), moov])), expected, "iPhone files keep it at the end");
+  assert.equal(mp4Problem(expected, 180), null);
+});
+
+test("videos that would not play everywhere are refused with a reason", async () => {
+  const check = async (...parts: Buffer[]) => mp4Problem(await readMp4(new Blob(parts as BlobPart[])), 180) ?? "";
+  assert.match(await check(ftyp, movie(10, track("vide", "hvc1"))), /Most Compatible/);
+  assert.match(await check(ftyp, movie(10, track("vide", "av01"))), /H\.264/);
+  assert.match(await check(ftyp, movie(10, track("vide", "avc1"), track("soun", "ac-3"))), /AAC/);
+  assert.match(await check(ftyp, movie(181, track("vide", "avc1"))), /3:01 long.*YouTube/);
+  assert.match(await check(Buffer.from("not a video, whatever its name says")), /not a readable MP4/);
+  assert.match(await check(Buffer.alloc(0)), /not a readable MP4/);
+  assert.match(await check(ftyp, movie(10, track("vide", "avc1")).subarray(0, 60)), /not a readable MP4/, "cut-off file");
+});
+
+test("durations and the official identity read as written", () => {
+  assert.equal(formatDuration(95), "1:35");
+  assert.equal(formatDuration(179.6), "3:00");
+  assert.equal(PLATFORM_PUBLISHER.name, "EKSU Sports Hub");
+  assert.equal(brandFor(VC_CUP_2026_2027_ID)?.media?.label, "VC Cup 2026/2027");
 });

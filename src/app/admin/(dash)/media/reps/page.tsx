@@ -16,7 +16,7 @@ export default async function MediaRepsPage() {
   return (
     <>
       <PageTitle
-        back={{ href: "/admin/media", label: "Media inbox" }}
+        back={{ href: "/admin/media", label: "Media Centre" }}
         title="Media representatives"
         description="Team media accounts can submit photos, videos and story proposals for their assigned teams only. They cannot publish, see other teams' submissions or use the admin dashboard."
       />

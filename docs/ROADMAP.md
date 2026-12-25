@@ -227,6 +227,13 @@ and one existing readiness RPC per page view.
 * Migration is additive only (two new admin functions; no table or data
   changes). Both refuse non-admins, not executable by `anon`.
 
+## Phase 6 — official publisher, video uploads, News | Media (done)
+
+* News | Media switch on both pages, publisher page, "Create post" composer for
+  administrators, direct video uploads. See `docs/MEDIA.md`.
+* Migration `20261226090000_official_publisher.sql` is additive (new columns,
+  one private bucket, new and extended functions).
+
 ## Phase 2 — remaining recommendations
 
 2. **Bulk fixture creation** — paste a fixture list (like squad paste) and

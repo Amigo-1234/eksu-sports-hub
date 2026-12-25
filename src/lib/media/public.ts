@@ -3,7 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { DATA_SOURCE_KIND } from "@/lib/data";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
 import { supabaseEnv } from "@/lib/supabase/env";
+import { brandFor } from "@/lib/competition-brands";
 import { mediaPublicUrl, MEDIA_PAGE_SIZE, videoProvider, type MediaKind, type PublicPhoto } from "./core";
+import type { Publisher } from "./publisher";
 import { MEDIA_TAG } from "./tags";
 
 /*
@@ -15,9 +17,12 @@ import { MEDIA_TAG } from "./tags";
 
 const TTL = 120;
 const COLUMNS =
-  "id, kind, category, title, description, team_id, match_id, competition_id, player_ids, video_provider, video_id, public_photos, credit, featured, slug, published_at, updated_at, team:teams(id, name, short_name, slug, crest_path), competition:competitions(id, name, short_name)";
+  "id, kind, category, title, description, team_id, match_id, competition_id, player_ids, video_provider, video_id, public_video, publisher, team_ids, public_photos, credit, featured, slug, published_at, updated_at, team:teams(id, name, short_name, slug, crest_path), competition:competitions(id, name, short_name)";
 
 export interface MediaPhoto { src: string; thumb: string; width: number; height: number; alt: string; caption?: string }
+
+/** A video file served by us (short clips uploaded by an administrator). */
+export interface MediaVideo { src: string; width: number; height: number; duration: number }
 
 export interface MediaCard {
   id: string;
@@ -26,7 +31,11 @@ export interface MediaCard {
   category: string;
   title: string;
   description: string;
+  publisher: Publisher;
+  /** The team that published it; null for EKSU Sports Hub's own posts. */
   teamId: string | null;
+  /** Teams an EKSU Sports Hub post is about. */
+  taggedTeamIds: string[];
   team: { id: string; name: string; shortName: string; slug: string | null; crestPath: string | null } | null;
   matchId: string | null;
   competitionId: string | null;
@@ -34,6 +43,7 @@ export interface MediaCard {
   playerIds: string[];
   videoProvider: string | null;
   videoId: string | null;
+  video: MediaVideo | null;
   photos: MediaPhoto[];
   cover: string | null;
   credit: string;
@@ -71,14 +81,19 @@ function toCard(r: any): MediaCard {
     category: r.category,
     title: r.title,
     description: r.description ?? "",
+    publisher: r.publisher === "PLATFORM" ? "PLATFORM" : "TEAM",
     teamId: r.team_id,
+    taggedTeamIds: r.team_ids ?? [],
     team: team ? { id: team.id, name: team.name, shortName: team.short_name, slug: team.slug, crestPath: team.crest_path } : null,
     matchId: r.match_id,
     competitionId: r.competition_id,
-    competition: comp ? { id: comp.id, name: comp.name, shortName: comp.short_name } : null,
+    competition: comp ? { id: comp.id, name: brandFor(comp.id)?.media?.label ?? comp.name, shortName: comp.short_name } : null,
     playerIds: r.player_ids ?? [],
     videoProvider: r.video_provider,
     videoId: r.video_id,
+    video: r.public_video?.path
+      ? { src: mediaPublicUrl(r.public_video.path), width: Number(r.public_video.width) || 1920, height: Number(r.public_video.height) || 1080, duration: Number(r.public_video.duration) || 0 }
+      : null,
     photos,
     cover: vp && r.video_id ? vp.thumbnail(r.video_id) : (photos[0]?.thumb ?? null),
     credit: r.credit ?? "",
@@ -90,7 +105,9 @@ function toCard(r: any): MediaCard {
 
 export interface MediaFilter {
   kind?: "PHOTOS" | "VIDEO";
+  /** Published by this team, or tagged with it. */
   teamId?: string;
+  publisher?: Publisher;
   competitionId?: string;
   matchId?: string;
   playerId?: string;
@@ -102,7 +119,8 @@ export async function listMedia(filter: MediaFilter = {}, page = 1, size = MEDIA
   try {
     let q = db.from("media_items").select(COLUMNS, { count: "exact" }).eq("status", "PUBLISHED");
     if (filter.kind) q = q.eq("kind", filter.kind);
-    if (filter.teamId) q = q.eq("team_id", filter.teamId);
+    if (filter.teamId) q = q.or(`team_id.eq.${filter.teamId},team_ids.cs.{${filter.teamId}}`);
+    if (filter.publisher) q = q.eq("publisher", filter.publisher);
     if (filter.competitionId) q = q.eq("competition_id", filter.competitionId);
     if (filter.matchId) q = q.eq("match_id", filter.matchId);
     if (filter.playerId) q = q.contains("player_ids", [filter.playerId]);
@@ -146,6 +164,7 @@ export async function relatedMedia(item: MediaCard, limit = 6): Promise<MediaCar
   const out: MediaCard[] = [];
   const add = (list: MediaCard[]) => list.forEach((m) => !seen.has(m.id) && out.length < limit && (seen.add(m.id), out.push(m)));
   if (item.matchId) add((await listMedia({ matchId: item.matchId }, 1, limit + 1)).items);
+  if (item.taggedTeamIds[0] && out.length < limit) add((await listMedia({ teamId: item.taggedTeamIds[0] }, 1, limit + 1)).items);
   if (item.teamId && out.length < limit) add((await listMedia({ teamId: item.teamId }, 1, limit + 1)).items);
   if (item.competitionId && out.length < limit) add((await listMedia({ competitionId: item.competitionId }, 1, limit + 1)).items);
   if (out.length < limit) add((await listMedia({}, 1, limit + 1)).items);
@@ -176,7 +195,7 @@ export async function mediaFacets(): Promise<{ teams: { id: string; name: string
       const t = Array.isArray(r.team) ? r.team[0] : r.team;
       const c = Array.isArray(r.competition) ? r.competition[0] : r.competition;
       if (t) teams.set(t.id, t.name);
-      if (c) comps.set(c.id, c.name);
+      if (c) comps.set(c.id, brandFor(c.id)?.media?.label ?? c.name);
     }
     const sort = (m: Map<string, string>) => [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
     return { teams: sort(teams), competitions: sort(comps) };

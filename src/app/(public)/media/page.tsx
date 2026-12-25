@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { AutoplaySwitch } from "@/components/media/autoplay";
-import { MediaPost } from "@/components/media/MediaCards";
+import { MediaFeed } from "@/components/media/MediaFeed";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { AlertIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pager } from "@/components/ui/Pager";
-import { getMatchRefs, getTeams } from "@/lib/data";
+import { SectionSwitch } from "@/components/ui/SectionSwitch";
 import { param } from "@/lib/filters";
 import { featuredMedia, listMedia, mediaFacets, type MediaFilter } from "@/lib/media/public";
+import { PLATFORM_PUBLISHER } from "@/lib/media/publisher";
 import { listHref, pageCount, pageParam } from "@/lib/paging";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -36,25 +38,18 @@ export default async function MediaPage({ searchParams }: PageProps<"/media">) {
   const type = typeParam === "videos" || typeParam === "photos" ? typeParam : undefined;
   const filter: MediaFilter = { kind: type === "videos" ? "VIDEO" : type === "photos" ? "PHOTOS" : undefined, teamId: uuid(param(sp.team)), competitionId: uuid(param(sp.competition)) };
   const filtered = Boolean(filter.kind || filter.teamId || filter.competitionId);
-  const [list, featured, facets, teams] = await Promise.all([
+  const [list, featured, facets] = await Promise.all([
     listMedia(filter, page, PAGE_SIZE),
     !filtered && page === 1 ? featuredMedia() : null,
     mediaFacets(),
-    getTeams().catch(() => []),
   ]);
   const posts = featured ? [featured, ...list.items.filter((i) => i.id !== featured.id)] : list.items;
-  const teamById = new Map(teams.map((t) => [t.id, t]));
-  const refs = await getMatchRefs(posts.flatMap((p) => (p.matchId ? [p.matchId] : [])));
-  const matchName = (id: string | null) => {
-    const r = id ? refs.get(id) : undefined;
-    const [home, away] = r ? [teamById.get(r.homeTeamId), teamById.get(r.awayTeamId)] : [];
-    return home && away ? `${home.shortName} v ${away.shortName}` : null;
-  };
   const href = (over: Record<string, string | number | undefined>) => listHref("/media", { type, team: filter.teamId, competition: filter.competitionId, ...over });
   const select = "h-11 w-full min-w-0 rounded-xl border border-line-strong bg-surface px-3 text-[16px] lg:text-sm";
 
   return (
     <div className="mx-auto max-w-[40rem] lg:max-w-[61rem]">
+      <SectionSwitch active="media" />
       <PageHeader title="Media Centre" subtitle="Highlights, interviews and matchday photos from EKSU teams" />
       <div className="lg:grid lg:grid-cols-[minmax(0,40rem)_18rem] lg:items-start lg:gap-8">
         <aside aria-label="Filter media" className="mb-3 lg:sticky lg:top-20 lg:order-2 lg:mb-0 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-4">
@@ -103,7 +98,14 @@ export default async function MediaPage({ searchParams }: PageProps<"/media">) {
               </span>
             </form>
           )}
-          <div className="mt-2 hidden lg:block">
+          <div className="hidden lg:block">
+            <Link href={PLATFORM_PUBLISHER.path} className="mt-3 flex items-center gap-3 border-t border-line pt-3 hover:underline">
+              <Image src={PLATFORM_PUBLISHER.logo} alt="" width={36} height={36} />
+              <span className="min-w-0 text-sm leading-tight">
+                <span className="block font-bold">{PLATFORM_PUBLISHER.name}</span>
+                <span className="text-[13px] text-ink-muted">Official posts</span>
+              </span>
+            </Link>
             <AutoplaySwitch />
           </div>
         </aside>
@@ -120,11 +122,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/media">) {
               <EmptyState icon={<AlertIcon size={18} />} title="Media is temporarily unavailable" description="Scores, fixtures and news are not affected. Please check back shortly." />
             )
           ) : (
-            <div className="space-y-3 sm:space-y-5">
-              {posts.map((p, i) => (
-                <MediaPost key={p.id} item={p} team={p.teamId ? (teamById.get(p.teamId) ?? null) : null} match={matchName(p.matchId)} priority={i === 0} pinned={p.id === featured?.id} />
-              ))}
-            </div>
+            <MediaFeed items={posts} pinnedId={featured?.id} />
           )}
           <Pager label="Media pages" page={page} pages={pageCount(list.total, PAGE_SIZE)} href={(p) => href({ page: p })} />
         </section>

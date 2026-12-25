@@ -36,7 +36,8 @@ export async function deleteMediaItem(id: string): Promise<ActionState> {
   const db = await createSupabaseServerClient();
   const { data, error } = await db.rpc("media_delete", { p_id: id });
   if (error) return fail(describeDbError(error));
-  await removeFiles((data as { paths?: string[] })?.paths ?? [], (data as { public?: string[] })?.public ?? []);
+  const files = data as { paths?: string[]; public?: string[]; videos?: string[] } | null;
+  await removeFiles(files?.paths ?? [], files?.public ?? [], { uploads: files?.videos });
   revalidatePath("/media-desk", "layout");
   revalidatePath("/admin/media", "layout");
   return ok("Deleted.");

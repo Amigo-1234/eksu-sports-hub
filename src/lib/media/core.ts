@@ -1,10 +1,10 @@
 /**
  * Media Centre: shared, dependency-free helpers (server, browser and tests).
  *
- * Videos are never stored by us: an item keeps a provider + video id and the
- * page embeds the provider's player. Add a provider by adding an entry to
- * VIDEO_PROVIDERS (parse, embed, thumbnail) and allowing it in the
- * media_items.video_provider check constraint.
+ * Videos are YouTube embeds (provider + video id), or, for administrators, a
+ * short MP4 in our own storage (provider "upload"). Add an embed provider by
+ * adding an entry to VIDEO_PROVIDERS (parse, embed, thumbnail) and allowing it
+ * in the media_items.video_provider check constraint.
  */
 
 export type MediaKind = "PHOTOS" | "VIDEO" | "STORY";
@@ -21,6 +21,20 @@ export const MEDIA_MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
 /** Largest original a contributor may pick (it is compressed before upload). */
 export const MEDIA_MAX_SOURCE_BYTES = 40 * 1024 * 1024;
 export const MEDIA_PAGE_SIZE = 18;
+
+/** Private bucket for administrators' video files; published copies go to MEDIA_PUBLIC_BUCKET. */
+export const MEDIA_VIDEO_BUCKET = "media-videos";
+/** Same limits as the bucket and private.media_clean_video. Longer or larger videos belong on YouTube. */
+export const MEDIA_MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const MEDIA_MAX_VIDEO_SECONDS = 180;
+
+export interface UploadedVideo {
+  path: string;
+  duration: number;
+  width: number;
+  height: number;
+  size?: number;
+}
 
 export const MEDIA_STATUS_LABEL: Record<MediaStatus, string> = {
   DRAFT: "Draft",
@@ -160,6 +174,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function uploadPath(folder: string, userId: string, hash: string, thumb = false): string {
   if (!(folder === "admin" || UUID.test(folder)) || !UUID.test(userId) || !HASH.test(hash)) throw new Error("Invalid upload path");
   return `${folder}/${userId}/${hash}${thumb ? "-t" : ""}.jpg`;
+}
+
+/** Private upload path for an administrator's video: admin/<uploader>/<content hash>.mp4 */
+export function videoUploadPath(userId: string, hash: string): string {
+  if (!UUID.test(userId) || !HASH.test(hash)) throw new Error("Invalid upload path");
+  return `admin/${userId}/${hash}.mp4`;
+}
+
+/** Public copy made on publish: items/<item id>/<hash>.mp4 */
+export function publicVideoPathFor(itemId: string, path: string): string {
+  const name = path.split("/").pop() ?? "";
+  if (!UUID.test(itemId) || !/^[0-9a-f]{16,64}\.mp4$/.test(name)) throw new Error("Invalid video path");
+  return `items/${itemId}/${name}`;
 }
 
 export const thumbOf = (path: string) => path.replace(/\.(jpg|webp)$/, "-t.$1");

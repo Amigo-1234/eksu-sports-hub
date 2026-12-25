@@ -3,31 +3,42 @@ import Link from "next/link";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { IntentLink } from "@/components/ui/IntentLink";
 import { categoryLabel } from "@/lib/media/core";
+import { formatDuration } from "@/lib/media/mp4";
 import type { MediaCard, MediaPhoto } from "@/lib/media/public";
-import { SITE_NAME, teamPath } from "@/lib/seo";
+import { PLATFORM_PUBLISHER } from "@/lib/media/publisher";
+import { teamPath } from "@/lib/seo";
 import type { Team } from "@/lib/types";
-import { VideoPlayer } from "./VideoPlayer";
+import { ShareButton } from "./ShareButton";
+import { FileVideo, VideoPlayer } from "./VideoPlayer";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 const photoCount = (n: number) => `${n} photo${n === 1 ? "" : "s"}`;
 
-/** The team (or the site's own desk) behind an item: crest, official name, then a line of details. */
-export function MediaByline({ team, children }: { team: Team | null; children: React.ReactNode }) {
-  const name = team?.name ?? SITE_NAME;
+/**
+ * Who published it. EKSU Sports Hub's own posts carry its logo and link to its
+ * publisher page; a team's posts carry the team. `platform` comes from the
+ * post itself, so a missing team is never mistaken for the platform.
+ */
+export function MediaByline({ platform, team, name: fallback, children }: { platform: boolean; team: Team | null; name?: string; children: React.ReactNode }) {
+  const name = platform ? PLATFORM_PUBLISHER.name : (team?.name ?? fallback ?? "Team media");
+  const href = platform ? PLATFORM_PUBLISHER.path : team ? teamPath(team) : null;
   return (
     <div className="flex min-w-0 items-center gap-3">
       <span className="grid size-11 shrink-0 place-items-center">
-        {team ? <TeamCrest team={team} size="md" className="scale-125" /> : <Image src="/brand/eksu-crest-192.png" alt="" width={40} height={40} />}
+        {platform ? <Image src={PLATFORM_PUBLISHER.logo} alt="" width={40} height={40} /> : team ? <TeamCrest team={team} size="md" className="scale-125" /> : null}
       </span>
       <div className="min-w-0 leading-tight">
-        {team ? (
-          <Link href={teamPath(team)} prefetch={false} className="block truncate text-[15px] font-bold hover:underline">
+        {href ? (
+          <Link href={href} prefetch={false} className="block truncate text-[15px] font-bold hover:underline">
             {name}
           </Link>
         ) : (
           <span className="block truncate text-[15px] font-bold">{name}</span>
         )}
-        <span className="mt-0.5 block truncate text-[13px] text-ink-muted">{children}</span>
+        <span className="mt-0.5 block truncate text-[13px] text-ink-muted">
+          {platform && `${PLATFORM_PUBLISHER.type} · `}
+          {children}
+        </span>
       </div>
     </div>
   );
@@ -71,49 +82,82 @@ function Mosaic({ photos, href, title, priority }: { photos: MediaPhoto[]; href:
   );
 }
 
-/** One post in the Media Centre feed: who, when, the photos or video, and what it is about. */
-export function MediaPost({ item, team, match, priority = false, pinned = false }: { item: MediaCard; team: Team | null; match: string | null; priority?: boolean; pinned?: boolean }) {
+/** One post in the Media Centre feed: who and when, the title, the photos or video, and what it is about. */
+export function MediaPost({
+  item,
+  team,
+  tagged = [],
+  match,
+  priority = false,
+  pinned = false,
+}: {
+  item: MediaCard;
+  team: Team | null;
+  tagged?: Team[];
+  match: string | null;
+  priority?: boolean;
+  pinned?: boolean;
+}) {
   const href = `/media/${item.slug}`;
+  const platform = item.publisher === "PLATFORM";
   const chip = "inline-flex min-h-9 max-w-full items-center rounded-full border border-line-strong px-3 text-[13px] font-semibold hover:border-ink-faint";
+  const action = "inline-flex h-11 flex-1 items-center justify-center gap-2 text-sm font-bold hover:bg-subtle";
   return (
     <article aria-labelledby={`m-${item.id}`} className="-mx-3 border-y border-line bg-surface sm:mx-0 sm:overflow-hidden sm:rounded-card sm:border sm:shadow-card">
       <div className="px-3.5 py-3">
-        <MediaByline team={team}>
+        <MediaByline platform={platform} team={team} name={item.team?.name}>
           <time dateTime={item.publishedAt}>{DATE.format(new Date(item.publishedAt))}</time>
-          {" · "}
-          {pinned ? "Featured" : categoryLabel(item.category)}
+          {!platform && ` · ${pinned ? "Featured" : categoryLabel(item.category)}`}
         </MediaByline>
-      </div>
-      {item.kind === "VIDEO" && item.videoId ? (
-        <VideoPlayer provider={item.videoProvider} videoId={item.videoId} title={item.title} priority={priority} preview className="" />
-      ) : (
-        <Mosaic photos={item.photos} href={href} title={item.title} priority={priority} />
-      )}
-      <div className="px-3.5 pt-3 pb-3.5">
-        <h2 id={`m-${item.id}`} className="font-display text-[21px] leading-[1.15] font-bold text-balance">
+        <h2 id={`m-${item.id}`} className="mt-3 font-display text-[21px] leading-[1.15] font-bold text-balance">
           <IntentLink href={href} className="hover:text-brand-fg">
             {item.title}
           </IntentLink>
         </h2>
-        {item.description && <p className="mt-1.5 line-clamp-3 text-[15px] leading-relaxed text-ink-muted">{item.description}</p>}
-        {(match || item.competition) && (
-          <div className="mt-3 flex flex-wrap gap-2">
+      </div>
+      {item.kind === "VIDEO" ? <PostVideo item={item} priority={priority} preview className="" /> : <Mosaic photos={item.photos} href={href} title={item.title} priority={priority} />}
+      <div className="px-3.5 pt-3 pb-3.5 empty:hidden">
+        {item.description && <p className="line-clamp-4 text-[15px] leading-relaxed whitespace-pre-line text-ink-muted">{item.description}</p>}
+        {(match || item.competition || tagged.length > 0) && (
+          <div className="mt-3 flex flex-wrap gap-2 first:mt-0">
+            {item.competition && (
+              <IntentLink href={`/competitions/${item.competition.id}`} className={chip}>
+                <span className="truncate">Competition: {item.competition.name}</span>
+              </IntentLink>
+            )}
             {match && item.matchId && (
               <IntentLink href={`/matches/${item.matchId}`} className={chip}>
                 <span className="truncate">{match}</span>
               </IntentLink>
             )}
-            {item.competition && (
-              <IntentLink href={`/competitions/${item.competition.id}`} className={`${chip} text-ink-muted`}>
-                <span className="truncate">{item.competition.name}</span>
+            {tagged.slice(0, 4).map((t) => (
+              <IntentLink key={t.id} href={teamPath(t)} className={`${chip} text-ink-muted`}>
+                <span className="truncate">{t.shortName}</span>
               </IntentLink>
-            )}
+            ))}
           </div>
         )}
-        {item.credit && <p className="mt-3 text-xs text-ink-muted">{item.kind === "VIDEO" ? "Video" : "Photos"}: {item.credit}</p>}
+        {item.credit && (
+          <p className="mt-3 text-xs text-ink-muted first:mt-0">
+            {item.kind === "VIDEO" ? "Video" : "Photos"}: {item.credit}
+          </p>
+        )}
+      </div>
+      <div className="flex divide-x divide-line border-t border-line">
+        <IntentLink href={href} className={action}>
+          {item.kind === "VIDEO" ? "Watch video" : `View ${photoCount(item.photos.length)}`}
+        </IntentLink>
+        <ShareButton path={href} title={item.title} className={action} />
       </div>
     </article>
   );
+}
+
+/** The post's video, wherever it is hosted. */
+export function PostVideo({ item, ...rest }: { item: MediaCard; priority?: boolean; preview?: boolean; className?: string }) {
+  if (item.video) return <FileVideo video={item.video} poster={item.photos[0] ?? null} title={item.title} priority={rest.priority} className={rest.className} />;
+  if (item.videoId) return <VideoPlayer provider={item.videoProvider} videoId={item.videoId} title={item.title} {...rest} />;
+  return null;
 }
 
 /** Grid tile for one published item (team, match, player and competition pages). */
@@ -132,7 +176,7 @@ export function MediaTile({ item }: { item: MediaCard }) {
                 <svg viewBox="0 0 24 24" className="size-3 fill-white" aria-hidden="true">
                   <path d="M8 5v14l11-7z" />
                 </svg>
-                Video
+                {item.video?.duration ? formatDuration(item.video.duration) : "Video"}
               </>
             ) : (
               photoCount(item.photos.length)
@@ -142,7 +186,7 @@ export function MediaTile({ item }: { item: MediaCard }) {
         <span className="block p-3">
           <span className="block truncate text-[11px] font-bold tracking-[0.05em] text-brand-fg uppercase">
             {categoryLabel(item.category)}
-            {item.team && <span className="text-ink-muted"> · {item.team.shortName || item.team.name}</span>}
+            <span className="text-ink-muted"> · {item.publisher === "PLATFORM" ? PLATFORM_PUBLISHER.name : (item.team?.shortName ?? item.team?.name)}</span>
           </span>
           <h3 className="mt-1 line-clamp-2 font-display text-[18px] leading-[1.14] font-bold group-hover:text-brand-fg">{item.title}</h3>
           <time dateTime={item.publishedAt} className="mt-1.5 block text-xs text-ink-muted">

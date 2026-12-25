@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getCompetitions, getPlayerDirectory, getSitemapMatches, getTeams } from "@/lib/data";
 import { crestOf } from "@/lib/crests";
 import { mediaSitemapEntries } from "@/lib/media/public";
+import { PLATFORM_PUBLISHER } from "@/lib/media/publisher";
 import { allStories } from "@/lib/news/dashboard";
 import { absoluteUrl, isIndexableTeam, teamPath } from "@/lib/seo";
 
@@ -52,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/competitions", 0.7, "weekly"),
     page("/news", 0.8, "daily"),
     page("/media", 0.7, "daily"),
+    page(PLATFORM_PUBLISHER.path, 0.6, "daily"),
     page("/players", 0.8, "daily"),
     page("/install", 0.6, "monthly"),
     page("/about", 0.5, "monthly"),

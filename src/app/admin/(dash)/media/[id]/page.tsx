@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaEditor } from "@/components/media/MediaEditor";
-import { VideoPlayer } from "@/components/media/VideoPlayer";
+import { FileVideo, VideoPlayer } from "@/components/media/VideoPlayer";
+import { PostComposer } from "@/components/admin/PostComposer";
 import { PublishForm, PurgeForm, ReviewForm, ToNewsForm } from "@/components/admin/MediaForms";
 import { Badge, Card, PageTitle } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin/permissions";
 import { formatWatDateTime } from "@/lib/admin/time";
-import { categoryLabel, CONSENT_OPTIONS, MEDIA_KIND_LABEL, MEDIA_STATUS_LABEL, reviewActions } from "@/lib/media/core";
+import { categoryLabel, CONSENT_OPTIONS, MEDIA_KIND_LABEL, MEDIA_STATUS_LABEL, MEDIA_VIDEO_BUCKET, reviewActions } from "@/lib/media/core";
 import { deskContext, getMediaItem, signedUrls } from "@/lib/media/desk-data";
 
 export const metadata: Metadata = { title: "Review media" };
@@ -21,6 +22,9 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
   const [item, ctx] = await Promise.all([getMediaItem(id), deskContext()]);
   if (!item) notFound();
   const urls = await signedUrls(item.photos.flatMap((p) => [p.thumb, p.path]));
+  const videoUrl = item.video_file ? (await signedUrls([item.video_file.path], 3600, MEDIA_VIDEO_BUCKET))[item.video_file.path] : undefined;
+  // Administrators' own posts open in the composer; submissions from representatives go through review.
+  const own = item.kind !== "STORY" && (item.publisher === "PLATFORM" || item.created_by === admin.id) && !["REJECTED", "REMOVED"].includes(item.status);
   const actions = reviewActions(item.status, item.kind);
   const consent = CONSENT_OPTIONS.find(([v]) => v === item.people_consent)?.[1];
   const minors = item.people_consent === "MINORS_GUARDIAN_CONSENT";
@@ -28,7 +32,7 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
   return (
     <>
       <PageTitle
-        back={{ href: "/admin/media", label: "Media inbox" }}
+        back={own ? { href: "/admin/media?status=OFFICIAL", label: "My official posts" } : { href: "/admin/media", label: "Media Centre" }}
         title={item.title || "Untitled"}
         description={
           <span className="flex flex-wrap items-center gap-2">
@@ -44,10 +48,13 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
           </span>
         }
       />
+      {own ? <PostComposer key={item.id} ctx={ctx} userId={admin.id} item={item} previews={urls} videoUrl={videoUrl} /> : (
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <Card title="Preview">
-            {item.kind === "VIDEO" && item.video_id ? (
+            {videoUrl && item.video_file ? (
+              <FileVideo video={{ src: videoUrl, width: item.video_file.width, height: item.video_file.height }} poster={item.photos[0] ? { src: urls[item.photos[0].path], alt: "" } : null} title={item.title} />
+            ) : item.kind === "VIDEO" && item.video_id ? (
               <VideoPlayer provider={item.video_provider} videoId={item.video_id} title={item.title} />
             ) : item.photos.length > 0 ? (
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -158,6 +165,7 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
           </Card>
         </div>
       </div>
+      )}
     </>
   );
 }

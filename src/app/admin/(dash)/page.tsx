@@ -49,6 +49,9 @@ export default async function AdminDashboard() {
             <Link href="/admin/matchday" className={btn.primary}>
               Matchday Control
             </Link>
+            <Link href="/admin/media/new" className={btn.secondary}>
+              Create media post
+            </Link>
             <Link href="/admin/matches/new" className={btn.secondary}>
               New fixture
             </Link>
