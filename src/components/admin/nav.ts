@@ -20,6 +20,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
       { href: "/admin/standings", label: "Standings", icon: "table" },
       { href: "/admin/news", label: "Sports News", icon: "news" },
       { href: "/admin/media", label: "Media Centre", icon: "inbox" },
+      { href: "/admin/announcements", label: "Announcement Cards", icon: "news" },
     ],
   },
   {
