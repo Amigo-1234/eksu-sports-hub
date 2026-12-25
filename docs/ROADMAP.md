@@ -3,6 +3,56 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 4 — Product review: speed, first visit, data accuracy (25 Dec 2026) ✅
+
+Method: measured first (throttled mobile: 1.6 Mbps, 150 ms RTT, 4× CPU;
+Render metrics and logs; `pg_stat_statements`; Supabase advisors), then fixed
+the largest measured costs. Every change is reversible; no data was changed.
+
+### Audit findings
+
+| # | Finding (measured) | Decision |
+| --- | --- | --- |
+| 1 | New visitors met a full-screen name form (no skip on step 1), then 4 onboarding slides incl. a 1.9 s logo intro, before any score. Google treats landing-page interstitials as intrusive. Its 75 KB backdrop photo loaded on every first visit. | **Simplify**: both wait for engagement (2nd page or 30 s), never for crawlers; CSS backdrop; intro slide removed. Name form itself kept (owner decision pending, see below). |
+| 2 | AdSense ≈ 230 KB JS + extra requests on every page, loaded right after hydration. In-page unit rendered a blank 390 × 390 px square while the site is "Getting ready". | **Optimise**: script `lazyOnload`; in-page units behind `NEXT_PUBLIC_ADSENSE_SLOTS=on` (set after approval). Site-wide script (needed for review) always loads. |
+| 3 | `public_player_index` returns 1,035 rows but PostgREST caps at 1,000: 34 players missing from `/players`, search and the sitemap. | **Fix**: paged reads. |
+| 4 | `public_match_feed` ≈ 95k calls, ~55 ms each; events built through nested SECURITY DEFINER helpers (not inlinable). Match pages read it twice (page + metadata); pre-match pages up to 10 more times (predicted XI). | **Fix**: per-request dedupe, cached history reads, set-based SQL (migration `20261225140000`, identical JSON for all 139 public matches; warm 29.7 → 7.5 ms). |
+| 5 | Live matches fetched fresh 3× per homepage view (header badge, page, live table). | **Optimise**: per-request dedupe of identical match-list reads. |
+| 6 | Homepage "Results" showed 5 "No result" fixtures; table preview was an all-zero group table. | **Improve**: results with an outcome; table from a league with played matches; label "Result pending". |
+| 7 | Operator console wrote queued actions after a 150 ms debounce, no flush on page hide. | **Fix**: intents written at once; flush on `pagehide`/`visibilitychange`. |
+| 8 | Font swap re-wrapped text on slow connections (CLS up to 0.116). Barlow 600 unused. | **Optimise**: Inter `display: optional`; drop Barlow 600. |
+| 9 | `/players` renders 1,034 rows (5.5k nodes; 600 ms blocking on a throttled phone). | **Optimise**: `content-visibility: auto` per team. |
+| 10 | 5 RLS policies re-evaluated `auth.uid()` per row (advisor). | **Fix** in the same migration. |
+
+### Measured, no change needed (KEEP)
+
+* Render memory steady at 290–310 MB RSS (heap 110–135 MB) over 19 h; CPU ≈ 3.5 %; bandwidth 12–15 MB/h. Dispatcher runs once a minute (no loop).
+* First-party JS is small (~17 KB shell); ~140 KB is React/Next itself. Polyfills load only in old browsers.
+* Link prefetches fetch the route tree only (~190 B, ~6 ms) — no page renders or DB reads.
+* Security: every `admin_*`/staff SECURITY DEFINER function checks the role; public functions and anon-readable columns expose no matric numbers, contacts or documents; storage policies correct (registration documents admin-only, media uploads uploader/admin, reps upload to their team folder only).
+
+### Before → after (production, throttled mobile, single runs; TTFB varies ±0.5 s)
+
+| Page | LCP before | LCP after | Images before → after | Fonts |
+| --- | --- | --- | --- | --- |
+| `/live` | 3.8 s | 2.4 s | 91 → 14 KB | 91 → 77 KB |
+| `/fixtures` | 3.6 s | 2.1 s | 94 → 17 KB | 91 → 77 KB |
+| `/media` | 3.2 s | 2.2 s | 91 → 14 KB | 91 → 77 KB |
+| `/teams/eksu-galacticos` | 3.7 s | 3.3 s | 108 → 31 KB | 91 → 77 KB |
+
+Local production build after the changes (same throttling): homepage LCP
+2.4 s, TBT 71 ms (production before: 5.6 s, 658 ms); CLS 0 on `/`,
+`/players`, `/about` and the team page.
+
+### Next priorities (ranked: impact ÷ effort, risk noted)
+
+1. **Owner decision — name form**: add "Not now" to step 1 (more visitors reach content; fewer names collected). Low effort.
+2. **Enter the 5 pending results** (EKSU v Agbana semi-final, Aduralere v Igede, Fountain v Galacticos, two MSSN games) — Admin → Dashboard → "Past fixtures without a result".
+3. **Turn on leaked-password protection** (Supabase → Auth → Passwords). One click.
+4. **Static rendering for non-live pages** (`/about`, `/privacy`, news, player pages): the public shell reads the theme cookie and live count, so every page renders per request. Move theme to a pre-paint script and the badge to the client; medium effort, medium risk.
+5. **Paginate `/results`** (4.3k nodes, 65 KB HTML) — low effort.
+6. From Phase 2: bulk fixture creation, duplicate-player warning, static news → CMS.
+
 ## Phase 3 — Media Centre & team media representatives (Dec 2026) ✅
 
 Details: [MEDIA.md](./MEDIA.md).
