@@ -20,6 +20,8 @@ export function FollowTeamButton({ teamId, teamName, initialCount }: { teamId: s
   const [askName, setAskName] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const starred = useIsStarred(teamId);
+  // The page decides whether a count belongs here; one arriving later would push the buttons onto a new row.
+  const showCount = initialCount !== null;
 
   useEffect(() => {
     let live = true;
@@ -63,14 +65,14 @@ export function FollowTeamButton({ teamId, teamName, initialCount }: { teamId: s
           disabled={busy}
           aria-pressed={state.following}
           onClick={() => (state.signed_in || !state.following ? send(!state.following) : setAskName(true))}
-          className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap disabled:opacity-60 ${
-            state.following ? "border border-line-strong bg-surface text-ink hover:bg-subtle" : "bg-ink text-white hover:bg-ink/90"
+          className={`inline-flex h-10 min-w-28 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold whitespace-nowrap disabled:opacity-60 ${
+            state.following ? "border border-line-strong bg-surface text-ink hover:bg-subtle" : "border border-ink bg-ink text-surface hover:bg-ink/90"
           }`}
         >
           {state.following ? <CheckIcon size={16} /> : <span aria-hidden="true" className="text-base leading-none">+</span>}
           {state.following ? "Following" : "Follow"}
         </button>
-        {state.count !== null && (
+        {showCount && state.count !== null && (
           <span className="text-sm text-ink-muted">
             <strong className="text-ink tabular-nums">{fmt(state.count)}</strong> {state.count === 1 ? "follower" : "followers"}
           </span>

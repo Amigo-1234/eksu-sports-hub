@@ -28,8 +28,8 @@ Supabase. Deploys go out by pushing to `main`.
 * **Caching**: `PublicShell` is now the same for everyone. Theme: `THEME_SCRIPT`
   before first paint. Live count and "new article" dot: `/api/shell` (one
   database read per 15 s at most; no timer in the browser). Articles, player
-  profiles and media items are kept ready-made for 5 minutes, dropped at once by
-  admin changes, never served older than 30 minutes (`expireTime`).
+  profiles and media items are kept ready-made (rebuilt in the background after
+  30 seconds to 5 minutes), dropped at once by admin changes, never served older than 30 minutes (`expireTime`).
 * **JavaScript**: Supabase loads only when a page has live data; match lists read
   `components/realtime/scores-context.ts`. Comments load as the reader nears them.
   `IntentLink` prefetches on touch/hover instead of once per visible row.
@@ -44,6 +44,21 @@ Supabase. Deploys go out by pushing to `main`.
 * **Database**: `20261225160000_force_media_rls.sql` (row security forced on the
   three media tables, as on all others). Index and `pg_net` notices reviewed and
   left: tables hold hundreds of rows, and `pg_net` cannot be moved in place.
+
+### Before → after (production, throttled mobile; before: single run, after: median of 3)
+
+| Page | Largest paint | Page elements | JavaScript |
+|---|---|---|---|
+| Home | 4.3 → 2.5 s | 2,333 → 951 | 253 → 258 KB (live matches need it) |
+| Results | 3.4 → 1.6 s | 4,295 → 1,292 | 241 → 185 KB |
+| Players | 4.2 → 1.4 s | 5,516 → 760 | 167 → 178 KB |
+| News | 2.7 → 1.8 s | 364 → 349 | 241 → 178 KB |
+| Galacticos | 3.6 → 1.6 s | 1,051 → 979 | 253 → 192 KB |
+
+Layout shift 0 on all; the Galacticos page (0.065) was a follower count that
+arrived late and wrapped the buttons onto a new row. Lab figures through a test
+proxy, not visitor data. The host sleeps when idle: the first visit after a
+quiet spell still waits for it to start.
 
 ### Rules to keep
 * Never read cookies, headers or match data in `PublicShell`.

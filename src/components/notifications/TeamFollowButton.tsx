@@ -31,7 +31,7 @@ export function TeamFollowButton({ teamId, teamName }: { teamId: string; teamNam
         aria-haspopup="dialog"
         data-testid="team-follow-button"
         data-state={following ? "on" : "off"}
-        className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-bold whitespace-nowrap transition-colors ${
+        className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-bold whitespace-nowrap transition-colors ${
           following ? "border-brand-200 bg-brand-50 text-brand-fg hover:bg-brand-100" : "border-line-strong bg-surface text-ink hover:bg-subtle"
         }`}
       >

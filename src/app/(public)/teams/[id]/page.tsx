@@ -156,7 +156,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
         ]}
       />
       <BackLink fallbackHref="/competitions" />
-      <section className="relative flex items-center gap-4 overflow-hidden rounded-card border border-line bg-surface p-4">
+      <section className="relative flex items-start gap-4 overflow-hidden rounded-card border border-line bg-surface p-4">
         <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: team.colors.primary }} aria-hidden="true" />
         <TeamCrest team={team} size="xl" />
         <div className="min-w-0">
