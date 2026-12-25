@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// "optional": on a slow first visit the body text stays in the system font for that page
+// instead of re-wrapping when Inter arrives (layout shift); Inter is cached for the next page.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "optional" });
 const barlow = Barlow_Condensed({
   subsets: ["latin"],
   weight: ["700", "800"], // 600 was unused: one font file fewer on every first visit

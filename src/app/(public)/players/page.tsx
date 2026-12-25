@@ -47,7 +47,7 @@ export default async function PlayersPage() {
           </nav>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {groups.map((g) => (
-              <section key={g.team.id} id={`t-${g.team.id}`} aria-labelledby={`h-${g.team.id}`} className="overflow-hidden rounded-card border border-line bg-surface">
+              <section key={g.team.id} id={`t-${g.team.id}`} aria-labelledby={`h-${g.team.id}`} className="overflow-hidden rounded-card border border-line bg-surface [contain-intrinsic-size:auto_480px] [content-visibility:auto]">
                 <h2 id={`h-${g.team.id}`} className="flex items-center gap-2 border-b border-line bg-subtle/70 px-3 py-2">
                   <TeamCrest team={g.team} size="sm" />
                   <Link href={teamPath(g.team)} className="truncate text-sm font-bold hover:text-brand-fg">{g.team.name}</Link>
