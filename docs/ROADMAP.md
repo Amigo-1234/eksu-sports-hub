@@ -44,6 +44,24 @@ Local production build after the changes (same throttling): homepage LCP
 2.4 s, TBT 71 ms (production before: 5.6 s, 658 ms); CLS 0 on `/`,
 `/players`, `/about` and the team page.
 
+Production after all six deploys (25 Dec, medians of 3 runs, same throttling):
+
+| Page | TTFB | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- |
+| `/` | 0.43 s | 3.4 s | 128 ms | 0 |
+| `/live` | 0.58 s | 2.3 s | 74 ms | 0 |
+| `/fixtures` | 0.36 s | 2.0 s | 68 ms | 0 |
+| `/table` | 0.75 s | 2.0 s | 38 ms | 0 |
+| `/results` | 0.37 s | 3.9 s | 158 ms | 0 |
+| `/teams/eksu-galacticos` | 0.15 s | 3.6 s | 85 ms | 0.064 |
+| match page | 0.15 s | 2.4 s | 128 ms | 0 |
+| `/players` | 2.0 s | 4.0 s | 112 ms | 0 |
+| `/news` | 0.80 s | 3.9 s | 58 ms | 0 |
+| `/about` | 0.15 s | 0.9 s | 34 ms | 0 |
+
+Total bytes per page are still ≈ 400–500 KB: AdSense still loads, only later.
+Open: team-page CLS 0.064 in production (0 locally); `/players` server time 2 s.
+
 ### Next priorities (ranked: impact ÷ effort, risk noted)
 
 1. **Owner decision — name form**: add "Not now" to step 1 (more visitors reach content; fewer names collected). Low effort.
