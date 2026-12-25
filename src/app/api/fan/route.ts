@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { DATA_SOURCE_KIND } from "@/lib/data";
-import { parseAction, parseTarget } from "@/lib/fan/types";
+import { parseAction, parseTarget, type FanTargetKind } from "@/lib/fan/types";
 import { findStory } from "@/lib/news/dashboard";
 import { deviceToken, setDeviceCookie } from "@/lib/notifications/server";
 import { callerKey, publicMessage, serviceClient } from "@/lib/registration/server";
 import { isSameOrigin } from "@/lib/same-origin";
 
 /*
- * /api/fan — Fan Zone for matches and news stories.
+ * /api/fan — Fan Zone for matches, news stories and media posts.
  *
- * GET  ?kind=match|news&id=…   → likes, comments (with replies), vote counts, and
+ * GET  ?kind=match|news|media&id=…   → likes, comments (with replies), vote counts, and
  *                                 what this browser has done (from the device cookie).
  * POST { kind, id, action, … } → like / unlike / vote / comment / like_comment /
  *                                 unlike_comment / report / delete (own comment).
@@ -24,8 +24,8 @@ export const dynamic = "force-dynamic";
 const STATUS: Record<string, number> = { EK401: 401, EK403: 403, EK404: 404, EK409: 409, EK422: 422, EK429: 429 };
 const UNAVAILABLE = "Fan Zone is not available right now.";
 
-async function targetExists(kind: "match" | "news", id: string) {
-  return kind === "match" ? true : (await findStory(id).catch(() => null)) !== null; // matches are checked in the database
+async function targetExists(kind: FanTargetKind, id: string) {
+  return kind !== "news" || (await findStory(id).catch(() => null)) !== null; // matches and media posts are checked in the database
 }
 
 export async function GET(request: Request) {
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   if (!(await targetExists(target.kind, target.id))) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const [{ data, error }, bursts] = await Promise.all([
     db.rpc("service_fan_feed", { p_kind: target.kind, p_id: target.id, p_token: await deviceToken(), p_limit: 50 }),
-    db.rpc("service_fan_bursts", { p_kind: target.kind, p_id: target.id }),
+    target.kind === "media" ? { data: {}, error: null } : db.rpc("service_fan_bursts", { p_kind: target.kind, p_id: target.id }),
   ]);
   if (error) return NextResponse.json({ error: publicMessage(error, UNAVAILABLE) }, { status: STATUS[error.code ?? ""] ?? 503 });
   return NextResponse.json({ ...(data as object), bursts: bursts.error ? {} : bursts.data }, { headers: { "Cache-Control": "no-store" } });
@@ -70,6 +70,7 @@ export async function POST(request: Request) {
     await setDeviceCookie(token);
   }
   if (act.action === "burst") {
+    if (target.kind === "media") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
     const r = await db.rpc("service_fan_burst", { p_token: token, p_kind: target.kind, p_id: target.id, p_emoji: act.payload.emoji });
     if (r.error) return NextResponse.json({ error: publicMessage(r.error, UNAVAILABLE) }, { status: STATUS[r.error.code ?? ""] ?? 503 });
     return NextResponse.json({ bursts: r.data }, { headers: { "Cache-Control": "no-store" } });

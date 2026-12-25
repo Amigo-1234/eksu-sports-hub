@@ -15,9 +15,11 @@ const FILTERS: { id: FanFilter; label: string }[] = [
   { id: "all", label: "All comments" },
 ];
 
+const KIND = { match: "Match", news: "News", media: "Media post" };
+
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 60) : undefined);
 
-/** Moderation for match and news banter. Three fan reports hide a comment automatically. */
+/** Moderation for match, news and media comments. Three fan reports hide a comment automatically. */
 export default async function FanZoneAdmin({ searchParams }: PageProps<"/admin/fan-zone">) {
   const sp = await searchParams;
   const filter = (FILTERS.find((f) => f.id === sp.filter)?.id ?? "reported") as FanFilter;
@@ -28,7 +30,7 @@ export default async function FanZoneAdmin({ searchParams }: PageProps<"/admin/f
     <>
       <PageTitle
         title="Fan Zone"
-        description="Comments fans leave on matches and news. A comment is hidden automatically after three reports from different devices; you can hide or restore any comment here."
+        description="Comments fans leave on matches, news and media posts. A comment is hidden automatically after three reports from different devices; you can hide or restore any comment here."
         actions={
           <Link href="/admin/fan-zone/league" className={btn.primary}>
             Polls &amp; Prediction League<GoArrow />
@@ -64,13 +66,13 @@ export default async function FanZoneAdmin({ searchParams }: PageProps<"/admin/f
                     <b>{c.author_name}</b>
                     <span className="ml-2 text-xs text-ink-faint">
                       {formatWatDateTime(c.created_at)} ·{" "}
-                      <Link
-                        className="underline"
-                        href={c.target_kind === "match" ? `/matches/${c.target_id}` : `/news/${c.target_id}`}
-                        target="_blank"
-                      >
-                        {c.target_kind === "match" ? "Match" : "News"}
-                      </Link>
+                      {c.href ? (
+                        <Link className="underline" href={c.href} target="_blank">
+                          {KIND[c.target_kind]}
+                        </Link>
+                      ) : (
+                        KIND[c.target_kind]
+                      )}
                       {c.parent_id && " · reply"}
                     </span>
                   </p>

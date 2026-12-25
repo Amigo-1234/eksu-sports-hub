@@ -13,6 +13,8 @@ test("fan targets: match uuids and news slugs only", () => {
   assert.equal(parseTarget("news", "Bad Slug"), null);
   assert.equal(parseTarget("news", "../admin"), null);
   assert.equal(parseTarget("team", UUID), null);
+  assert.deepEqual(parseTarget("media", UUID), { kind: "media", id: UUID });
+  assert.equal(parseTarget("media", "vc-cup-679f53e2"), null);
 });
 
 test("fan actions are rebuilt field by field", () => {

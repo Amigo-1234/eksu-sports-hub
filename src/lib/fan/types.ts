@@ -1,6 +1,13 @@
 /** Fan Zone (likes, banter, "Who will win?") — shared request/response shapes. */
 
-export type FanTargetKind = "match" | "news";
+export type FanTargetKind = "match" | "news" | "media";
+
+/** Totals shown under a Media Centre post in the feed. */
+export interface MediaCounts {
+  likes: number;
+  liked: boolean;
+  comments: number;
+}
 
 export interface FanComment {
   id: string;
@@ -36,11 +43,11 @@ export type FanAction =
   | { action: "like_comment" | "unlike_comment" | "report" | "delete"; comment_id: string }
   | { action: "burst"; emoji: BurstEmoji };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export function parseTarget(kind: unknown, id: unknown): { kind: FanTargetKind; id: string } | null {
-  if (kind === "match" && typeof id === "string" && UUID.test(id)) return { kind, id: id.toLowerCase() };
+  if ((kind === "match" || kind === "media") && typeof id === "string" && UUID.test(id)) return { kind, id: id.toLowerCase() };
   if (kind === "news" && typeof id === "string" && SLUG.test(id) && id.length >= 3 && id.length <= 100) return { kind, id };
   return null;
 }

@@ -1,6 +1,7 @@
 import { getMatchRefs, getTeams } from "@/lib/data";
 import type { MediaCard } from "@/lib/media/public";
 import { MediaPost } from "./MediaCards";
+import { MediaEngagement } from "./PostActions";
 
 /** Posts one under another, with their team, match and tagged teams looked up once for the page. */
 export async function MediaFeed({ items, pinnedId }: { items: MediaCard[]; pinnedId?: string }) {
@@ -12,7 +13,8 @@ export async function MediaFeed({ items, pinnedId }: { items: MediaCard[]; pinne
     return home && away ? `${home.shortName} v ${away.shortName}` : null;
   };
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <MediaEngagement ids={items.map((p) => p.id)}>
+      <div className="space-y-3 sm:space-y-5">
       {items.map((p, i) => (
         <MediaPost
           key={p.id}
@@ -25,5 +27,6 @@ export async function MediaFeed({ items, pinnedId }: { items: MediaCard[]; pinne
         />
       ))}
     </div>
+    </MediaEngagement>
   );
 }

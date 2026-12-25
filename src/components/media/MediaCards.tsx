@@ -8,7 +8,7 @@ import type { MediaCard, MediaPhoto } from "@/lib/media/public";
 import { PLATFORM_PUBLISHER } from "@/lib/media/publisher";
 import { teamPath } from "@/lib/seo";
 import type { Team } from "@/lib/types";
-import { ShareButton } from "./ShareButton";
+import { PostActions } from "./PostActions";
 import { FileVideo, VideoPlayer } from "./VideoPlayer";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
@@ -125,12 +125,11 @@ export function MediaPost({
         </MediaByline>
       </div>
       {item.kind === "VIDEO" ? <PostVideo item={item} priority={priority} preview fit="feed" className="" /> : <Mosaic photos={item.photos} href={href} title={item.title} priority={priority} />}
-      <div className="flex items-center justify-between px-1.5 pt-1">
-        <ShareButton path={href} title={item.title} className="inline-flex h-11 items-center gap-2 rounded-full px-2.5 text-sm font-bold hover:bg-subtle" />
+      <PostActions id={item.id} href={href} title={item.title}>
         <IntentLink href={href} className="inline-flex h-11 items-center rounded-full px-2.5 text-sm font-bold text-brand-fg hover:bg-subtle">
           {item.kind === "VIDEO" ? "Watch video" : `View ${photoCount(item.photos.length)}`}
         </IntentLink>
-      </div>
+      </PostActions>
       <div className="px-4 pb-4 text-[15px] leading-snug">
         <h2 id={`m-${item.id}`} className="text-[16px] font-bold">
           <IntentLink href={href} className="hover:underline">

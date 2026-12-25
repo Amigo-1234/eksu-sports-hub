@@ -134,6 +134,20 @@ For short clips. Longer or larger videos: YouTube.
   screen show the whole picture. Every full view costs the file's size in storage
   egress (about 5,000 full views of a 50 MB file per 250 GB).
 
+## Likes and comments
+
+Media posts use the existing Fan Zone (`fan_reactions`, `fan_comments`, target
+kind `media`, id = the post's id; migration `20261226150000_media_fan_zone.sql`).
+No account: a like needs nothing, a comment needs a name. Same rules as matches
+and news: no links, 500 characters, rate limits, one level of replies, own
+comments can be deleted, three reports hide a comment.
+
+* Feed: `PostActions.tsx`; totals for the whole page come from one request
+  (`/api/fan/media`), never polled. Post page: `FanZone kind="media"`, loaded
+  when the reader gets near it, no live connection.
+* Moderation: **Admin → Fan Zone** (hide / restore, audited).
+* Unpublishing keeps likes and comments; deleting the post removes them.
+
 ## Public pages
 
 * `/media` — a feed of posts (crest, official team name, date, photos or video,

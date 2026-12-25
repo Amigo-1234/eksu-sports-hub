@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Gallery } from "@/components/media/Gallery";
 import { MediaByline, MediaGrid, PostVideo } from "@/components/media/MediaCards";
+import { FanZone } from "@/components/fan/FanZone";
 import { NewsShare } from "@/components/news/NewsShare";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BackLink } from "@/components/ui/BackLink";
@@ -178,6 +179,8 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
           </div>
         )}
       </dl>
+
+      <FanZone kind="media" id={item.id} />
 
       {related.length > 0 && (
         <section aria-labelledby="related-media" className="pt-3">

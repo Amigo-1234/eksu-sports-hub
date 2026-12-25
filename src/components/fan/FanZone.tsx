@@ -103,7 +103,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
   // Live: the database broadcasts a hint on every Fan Zone change; we refetch
   // (debounced). Polling stays as a slow safety net, faster if the channel drops.
   useEffect(() => {
-    if (!near) return;
+    if (!near || kind === "media") return; // media posts: no live connection, they are not live events
     let debounce: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = subscribeFan(`fan:${kind}:${id}`, {
       onChange: (what) => {
@@ -132,6 +132,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
     if (!near) return;
     const first = setTimeout(load, 0);
     // Realtime pushes changes; this poll is only a safety net (slow when nothing is live).
+    if (kind === "media") return () => clearTimeout(first);
     const every = channel === "live" ? 300_000 : live ? 20_000 : 300_000;
     const t = setInterval(() => {
       if (document.visibilityState === "visible") load();
@@ -140,7 +141,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
       clearTimeout(first);
       clearInterval(t);
     };
-  }, [near, load, live, channel]);
+  }, [near, kind, load, live, channel]);
 
   const burst = async (emoji: BurstEmoji) => {
     float(emoji);
@@ -197,7 +198,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
     <section ref={section} id="comments" aria-labelledby={`fan-${id}`} className="scroll-mt-28 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 id={`fan-${id}`} className="flex items-center gap-2 font-display text-xl font-extrabold tracking-wide uppercase">
-          Fan Zone
+          {kind === "media" ? "Comments" : "Fan Zone"}
           {channel === "live" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-win/12 px-2 py-0.5 font-sans text-[10px] font-bold tracking-wide text-win normal-case">
               <span className="size-1.5 rounded-full bg-win motion-safe:animate-pulse" aria-hidden="true" />
@@ -227,7 +228,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
         </div>
       </div>
 
-      {feed && (
+      {feed && kind !== "media" && (
         <div role="group" aria-label="React" className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:px-0">
           {BURSTS.map((e) => (
             <button
@@ -275,7 +276,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
       {feed && feed.comments.length > 0 && (
         <div className="rounded-card border border-line bg-surface">
           <div className="flex items-center justify-between border-b border-line px-4 py-2">
-            <span className="text-xs font-bold tracking-wide text-ink-muted uppercase">Banter</span>
+            <span className="text-xs font-bold tracking-wide text-ink-muted uppercase">{kind === "media" ? "Comments" : "Banter"}</span>
             <div role="group" aria-label="Sort comments" className="flex rounded-full bg-subtle p-0.5 text-xs font-bold">
               {(["new", "top"] as const).map((s) => (
                 <button
@@ -310,7 +311,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
       )}
       {feed && feed.comments.length === 0 && (
         <p className="rounded-card border border-dashed border-line px-4 py-6 text-center text-sm text-ink-faint">
-          No banter yet. Start it off.
+          {kind === "media" ? "No comments yet. Be the first." : "No banter yet. Start it off."}
         </p>
       )}
       {!feed && <div className="h-28 animate-pulse rounded-card bg-subtle" aria-hidden="true" />}
