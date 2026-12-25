@@ -63,23 +63,35 @@ function emit() {
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
-function persist() {
+function writeNow() {
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = null;
+  if (typeof window === "undefined" || !snapshot.hydrated) return;
+  try {
+    const { matches, canonical, prep, intents, networkSim } = snapshot;
+    window.localStorage.setItem(storageKey(), JSON.stringify({ matches, canonical, prep, intents, networkSim }));
+  } catch {
+    // Storage full/blocked: keep working in memory.
+  }
+}
+
+/**
+ * Batched writes for clock ticks and cache updates. A new or changed intent
+ * (a goal, card, substitution…) is written at once: if the phone locks or the
+ * browser is killed right after the tap, the queued action must survive.
+ */
+function persist(intentsChanged = false) {
   // Never write before the saved cache/queue has been read.
   if (typeof window === "undefined" || !snapshot.hydrated) return;
+  if (intentsChanged) return writeNow();
   if (persistTimer) clearTimeout(persistTimer);
-  persistTimer = setTimeout(() => {
-    try {
-      const { matches, canonical, prep, intents, networkSim } = snapshot;
-      window.localStorage.setItem(storageKey(), JSON.stringify({ matches, canonical, prep, intents, networkSim }));
-    } catch {
-      // Storage full/blocked: keep working in memory.
-    }
-  }, 150);
+  persistTimer = setTimeout(writeNow, 150);
 }
 
 function set(patch: Partial<OperatorSnapshot>) {
+  const before = snapshot.intents;
   snapshot = { ...snapshot, ...patch, intents: intentStore.all() };
-  persist();
+  persist(snapshot.intents !== before);
   emit();
 }
 
@@ -122,6 +134,9 @@ export function hydrate() {
   }
   window.addEventListener("online", () => set({ browserOnline: true }));
   window.addEventListener("offline", () => set({ browserOnline: false }));
+  // Flush pending writes when the page is hidden or closed (phone locked, app switched).
+  window.addEventListener("pagehide", writeNow);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && writeNow());
   emit();
 }
 
