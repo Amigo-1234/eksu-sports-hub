@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMatch, getMatches } from "@/lib/data";
+import { getPastMatch, getMatches } from "@/lib/data";
 
 /*
  * GET /api/last-lineup?team=<id>&before=<matchId> — the team's most recent
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     .filter((m) => m.status === "FULL_TIME" && m.id !== before)
     .slice(0, 3);
   for (const m of recent) {
-    const sheet = (await getMatch(m.id).catch(() => null))?.lineups?.find((l) => l.teamId === team && !l.demo);
+    const sheet = (await getPastMatch(m.id).catch(() => null))?.lineups?.find((l) => l.teamId === team && !l.demo);
     if (sheet && sheet.players.some((p) => p.role === "STARTER")) {
       return NextResponse.json({
         from: m.kickoffAt,

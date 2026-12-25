@@ -261,9 +261,9 @@ export const supabaseDataSource: SportsDataSource = {
 
   getMatches: (query = {}) => queryMatches(query),
 
-  async getMatch(id) {
+  async getMatch(id, options) {
     if (!UUID.test(id)) return null;
-    const db = client("fresh");
+    const db = client(options?.maxAgeSeconds ? options.maxAgeSeconds : "fresh");
     const [row, feed, cached] = await Promise.all([
       db.from("matches").select(MATCH_COLS).eq("id", id).maybeSingle(),
       db.rpc("public_match_feed", { p_match_id: id }),

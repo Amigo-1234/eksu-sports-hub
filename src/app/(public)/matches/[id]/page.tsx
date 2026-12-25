@@ -17,7 +17,7 @@ import { AudienceTracker } from "@/components/audience/AudienceTracker";
 import { BackLink } from "@/components/ui/BackLink";
 import { DemoNotice } from "@/components/ui/DemoNotice";
 import Link from "next/link";
-import { DATA_SOURCE_KIND, getHeadToHead, getJerseyNames, getMatch, getMatches, getNow, getPlayerLinks, getStandings } from "@/lib/data";
+import { DATA_SOURCE_KIND, getHeadToHead, getJerseyNames, getMatch, getMatches, getPastMatch, getNow, getPlayerLinks, getStandings } from "@/lib/data";
 import { playerHref } from "@/lib/players";
 import { outcomeFor } from "@/lib/match";
 import { isLive, showsScore } from "@/lib/status";
@@ -154,7 +154,7 @@ async function predictedLineup(teamId: string, beforeId: string, competitionId: 
   const sameComp = finished.filter((m) => m.competitionId === competitionId).slice(0, 2);
   const recent = [...sameComp, ...finished.filter((m) => !sameComp.includes(m)).slice(0, 3)];
   for (const m of recent) {
-    const detail = await getMatch(m.id).catch(() => null);
+    const detail = await getPastMatch(m.id).catch(() => null);
     const sheet = detail?.lineups?.find((l) => l.teamId === teamId && !l.demo);
     if (sheet && sheet.players.some((p) => p.role === "STARTER")) return predictFrom(sheet, m.kickoffAt);
   }

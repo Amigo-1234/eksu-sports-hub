@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { cache } from "react";
 import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
@@ -64,10 +65,23 @@ export async function getMatches(query?: Parameters<SportsDataSource["getMatches
   return source.getMatches(query);
 }
 
-export async function getMatch(id: string) {
+/**
+ * One match, always fresh (it may be live). Deduplicated per request: the page
+ * and its metadata share one database read instead of two.
+ */
+export const getMatch = cache(async (id: string) => {
   await connection();
   return source.getMatch(id);
-}
+});
+
+/**
+ * A match read as history (predicted line-ups, "last line-up", media context):
+ * a copy up to 5 minutes old is fine and saves a fresh database call per use.
+ */
+export const getPastMatch = cache(async (id: string) => {
+  await connection();
+  return source.getMatch(id, { maxAgeSeconds: 300 });
+});
 
 export async function getSquad(teamId: string) {
   await connection();

@@ -39,7 +39,11 @@ export interface SportsDataSource {
   getTeams(): Promise<Team[]>;
   getTeam(id: ID): Promise<Team | null>;
   getMatches(query?: MatchQuery): Promise<MatchSummary[]>;
-  getMatch(id: ID): Promise<MatchDetail | null>;
+  /**
+   * One match with events, line-ups and stats. Fresh by default (it can be live);
+   * `maxAgeSeconds` allows a cached copy for finished matches read as history.
+   */
+  getMatch(id: ID, options?: { maxAgeSeconds?: number }): Promise<MatchDetail | null>;
   /** Empty for knockout competitions. */
   getStandings(competitionId: ID): Promise<StandingRow[]>;
   /** Public squad list: active, screening-cleared players of the current season. Empty when none. */

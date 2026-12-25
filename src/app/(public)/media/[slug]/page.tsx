@@ -6,7 +6,7 @@ import { MediaGrid } from "@/components/media/MediaCards";
 import { VideoPlayer } from "@/components/media/VideoPlayer";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BackLink } from "@/components/ui/BackLink";
-import { getMatch, getPlayerLinks } from "@/lib/data";
+import { getPastMatch, getPlayerLinks } from "@/lib/data";
 import { categoryLabel, videoProvider } from "@/lib/media/core";
 import { getMediaBySlug, relatedMedia } from "@/lib/media/public";
 import { absoluteUrl, breadcrumbLd, SITE_NAME, SITE_URL, teamPath } from "@/lib/seo";
@@ -39,7 +39,7 @@ export default async function MediaItemPage({ params }: PageProps<"/media/[slug]
   const [related, players, match] = await Promise.all([
     relatedMedia(item),
     item.playerIds.length ? getPlayerLinks() : null,
-    item.matchId ? getMatch(item.matchId).catch(() => null) : null,
+    item.matchId ? getPastMatch(item.matchId).catch(() => null) : null,
   ]);
   const tagged = (players ? item.playerIds.map((id) => players.byId.get(id)).filter((p) => p != null) : []) as { player: { name: string }; path: string }[];
   const url = `/media/${item.slug}`;
