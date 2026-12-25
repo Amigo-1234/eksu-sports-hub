@@ -17,9 +17,9 @@ import {
   onboardingDone,
   promptInstall,
 } from "./install-prompt";
-import { gateStatus, subscribeGate } from "@/components/visitor/visitor-store";
+import { engaged, gateStatus, subscribeEngaged, subscribeGate } from "@/components/visitor/visitor-store";
 
-type Step = "intro" | "install" | "alerts" | "welcome";
+type Step = "install" | "alerts" | "welcome";
 
 /** Pages where a first-visit overlay would get in the way of a task. */
 const SKIP_PATHS = [/^\/register(\/|$)/, /^\/apply(\/|$)/, /^\/notifications(\/|$)/, /^\/teams\/[^/]+\/welcome\/?$/];
@@ -43,7 +43,11 @@ export function Onboarding() {
       (gateStatus() === "done" && !onboardingDone() && !SKIP_PATHS.some((r) => r.test(window.location.pathname))),
     () => false, // server render: never (no flash for returning visitors)
   );
-  const open = manual === "open" || (manual === null && firstVisit && !SKIP_PATHS.some((r) => r.test(pathname)));
+  // Like the sign-in, the slides wait until the visitor has seen some content first.
+  const isEngaged = useSyncExternalStore(subscribeEngaged, engaged, () => false);
+  // ?welcome=1 (a deliberate link) opens straight away.
+  const requested = useSyncExternalStore(subscribeGate, welcomeRequested, () => false);
+  const open = manual === "open" || (manual === null && (requested || (firstVisit && isEngaged)) && !SKIP_PATHS.some((r) => r.test(pathname)));
 
   useEffect(() => {
     const reopen = () => setManual("open");
@@ -63,7 +67,7 @@ export function Onboarding() {
 
   if (!open) return null;
   // Re-opened on purpose (button or ?welcome=1): go straight to the useful slides.
-  return <Slides onClose={close} skipIntro={manual === "open" || welcomeRequested()} />;
+  return <Slides onClose={close} />;
 }
 
 function useInstallState() {
@@ -73,7 +77,7 @@ function useInstallState() {
   return { canPrompt, installed };
 }
 
-function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolean }) {
+function Slides({ onClose }: { onClose: () => void }) {
   const alerts = useAlerts();
   const { canPrompt, installed } = useInstallState();
   const [ua] = useState(() => navigator.userAgent);
@@ -81,7 +85,7 @@ function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolea
 
   // Steps are fixed when the dialog opens, so the pager does not jump around.
   const [steps] = useState<Step[]>(() => {
-    const s: Step[] = skipIntro ? [] : ["intro"];
+    const s: Step[] = [];
     if (!isInstalled()) s.push("install");
     s.push("alerts", "welcome");
     return s;
@@ -89,14 +93,7 @@ function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolea
   const [i, setI] = useState(0);
   const step = steps[i];
   const next = useCallback(() => setI((n) => Math.min(n + 1, steps.length - 1)), [steps.length]);
-  const pagerSteps = steps.filter((s) => s !== "intro");
-
-  // Logo intro advances by itself.
-  useEffect(() => {
-    if (step !== "intro") return;
-    const t = setTimeout(next, matchMedia("(prefers-reduced-motion: reduce)").matches ? 600 : 1900);
-    return () => clearTimeout(t);
-  }, [step, next]);
+  const pagerSteps = steps;
 
   // Modal behaviour: lock page scroll, Escape closes, focus moves into the dialog.
   const dialog = useRef<HTMLDivElement>(null);
@@ -126,7 +123,7 @@ function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolea
         <div className="h-1 shrink-0 bg-brand-700" aria-hidden="true">
           <div className="h-full w-1/4 bg-accent-500" />
         </div>
-        {step !== "intro" && (
+        {(
           <button
             type="button"
             onClick={onClose}
@@ -149,7 +146,6 @@ function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolea
                 inert={idx !== i}
                 className="flex w-full shrink-0 flex-col overflow-y-auto px-6 pt-10 pb-4"
               >
-                {s === "intro" && <Intro onSkip={next} />}
                 {s === "install" && (
                   <InstallStep platform={platform} ua={ua} canPrompt={canPrompt} installed={installed} onNext={next} />
                 )}
@@ -160,7 +156,7 @@ function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolea
           </div>
         </div>
 
-        {step !== "intro" && (
+        {(
           <div className="flex shrink-0 justify-center gap-1.5 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]" aria-hidden="true">
             {pagerSteps.map((s) => (
               <span
@@ -171,7 +167,7 @@ function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolea
           </div>
         )}
         <p className="sr-only" aria-live="polite">
-          {step === "intro" ? "" : `Step ${pagerSteps.indexOf(step) + 1} of ${pagerSteps.length}`}
+          {`Step ${pagerSteps.indexOf(step) + 1} of ${pagerSteps.length}`}
         </p>
       </div>
     </div>
@@ -179,22 +175,6 @@ function Slides({ onClose, skipIntro }: { onClose: () => void; skipIntro: boolea
 }
 
 /* ── Slides ────────────────────────────────────────────────────────────── */
-
-function Intro({ onSkip }: { onSkip: () => void }) {
-  return (
-    <button type="button" onClick={onSkip} className="flex flex-1 flex-col items-center justify-center py-10 text-center" aria-label="Continue">
-      <span className="relative grid size-36 place-items-center">
-        <span className="absolute inset-0 rounded-full bg-brand-700/10 motion-safe:animate-[onb-pulse_1.8s_ease-out_infinite]" aria-hidden="true" />
-        <span className="absolute inset-3 rounded-full bg-brand-700/10" aria-hidden="true" />
-        <Image src={crest} alt="" width={104} height={104} priority className="relative motion-safe:animate-[onb-pop_.7s_cubic-bezier(.2,.9,.3,1.3)_both]" />
-      </span>
-      <span className="mt-6 font-display text-[34px] leading-none font-extrabold tracking-[0.04em] uppercase motion-safe:animate-[onb-up_.6s_.35s_ease-out_both]">
-        EKSU <span className="text-brand-fg">Sports</span>
-      </span>
-      <span className="mt-2 text-sm font-medium text-ink-muted motion-safe:animate-[onb-up_.6s_.55s_ease-out_both]">Live scores · Fixtures · Results</span>
-    </button>
-  );
-}
 
 function StepHeading({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (

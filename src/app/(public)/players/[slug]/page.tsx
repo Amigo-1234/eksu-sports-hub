@@ -139,7 +139,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[slug]"
             <h1 className="font-display text-[26px] leading-none font-extrabold tracking-[0.01em] uppercase sm:text-[32px]">{profile.name}</h1>
             {jersey && (
               <p className="mt-1 text-sm font-semibold">
-                Jersey name: <span className="font-display tracking-wide uppercase">{jersey}</span>
+                Jersey name: <span className="font-display font-bold tracking-wide uppercase">{jersey}</span>
               </p>
             )}
             <p className="mt-1 text-sm text-ink-muted">{summaryLine(profile, main?.team)}</p>

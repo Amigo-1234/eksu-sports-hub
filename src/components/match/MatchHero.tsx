@@ -55,7 +55,7 @@ function StatusPill({ match, serverNow }: { match: MatchDetail; serverNow: numbe
   if (isNoResult(match, serverNow)) {
     return (
       <span className="rounded-full border border-line-strong bg-subtle px-2.5 py-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
-        No result
+        Result pending
       </span>
     );
   }

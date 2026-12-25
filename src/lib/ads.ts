@@ -9,7 +9,14 @@ const client = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT ?? "").trim() || "ca-pub-
 const slot = (process.env.NEXT_PUBLIC_ADSENSE_SLOT ?? "").trim() || "3464283341";
 
 export const ADSENSE_CLIENT = /^ca-pub-\d{10,20}$/.test(client) ? client : null;
-export const ADSENSE_SLOT = ADSENSE_CLIENT && /^\d{6,20}$/.test(slot) ? slot : null;
+/**
+ * In-page ad units. While AdSense is still reviewing the site ("Getting ready") Google
+ * fills them with blank space (a 390 × 390 px gap on phones), so they stay off until
+ * the account is approved: then set NEXT_PUBLIC_ADSENSE_SLOTS=on on Render (or flip
+ * the default here). The site-wide AdSense script, which the review needs, always loads.
+ */
+const slotsOn = (process.env.NEXT_PUBLIC_ADSENSE_SLOTS ?? "off").trim().toLowerCase() === "on";
+export const ADSENSE_SLOT = ADSENSE_CLIENT && slotsOn && /^\d{6,20}$/.test(slot) ? slot : null;
 
 /** Public contacts for privacy and site requests (shown on /privacy). */
 export const CONTACT_PHONES = ["0705 151 6542", "0707 412 7197"] as const;

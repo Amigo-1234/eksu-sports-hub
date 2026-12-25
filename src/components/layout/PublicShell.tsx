@@ -67,7 +67,9 @@ export async function PublicShell({ children }: { children: ReactNode }) {
         <Script
           id="adsense"
           async
-          strategy="afterInteractive"
+          // After the page has loaded and the browser is idle: ads never compete with
+          // scores, photos or fonts for a slow connection (≈230 KB of Google scripts).
+          strategy="lazyOnload"
           crossOrigin="anonymous"
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
         />

@@ -6,11 +6,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import crest from "../../../public/brand/eksu-crest-192.png";
 import { CONTACT_MAX, NAME_MAX, cleanContact, cleanName, type VisitorState } from "@/lib/visitor/types";
-import { gateStatus, readVisitor, setGateStatus, subscribeGate, todayWat, writeVisitor } from "./visitor-store";
+import { engaged, gateStatus, notePageView, readVisitor, setGateStatus, subscribeEngaged, subscribeGate, todayWat, writeVisitor } from "./visitor-store";
 
 /** Pages where a full-screen welcome would get in the way of a task. */
 const SKIP_PATHS = [/^\/register(\/|$)/, /^\/apply(\/|$)/, /^\/teams\/[^/]+\/welcome\/?$/];
-const BACKDROP = "/news/2026-11-15-downfall-school-gate-ft/lead.jpg";
 
 async function api(body?: unknown): Promise<{
   ok: boolean;
@@ -41,6 +40,9 @@ async function api(body?: unknown): Promise<{
 export function VisitorGate({ enabled }: { enabled: boolean }) {
   const pathname = usePathname();
   const status = useSyncExternalStore(subscribeGate, gateStatus, () => "done" as const);
+  const isEngaged = useSyncExternalStore(subscribeEngaged, engaged, () => false);
+  // Count page views (and start the "30 s on the first page" timer).
+  useEffect(() => notePageView(), [pathname]);
 
   useEffect(() => {
     if (!enabled) {
@@ -85,7 +87,7 @@ export function VisitorGate({ enabled }: { enabled: boolean }) {
     };
   }, [enabled]);
 
-  if (status !== "needed" || SKIP_PATHS.some((r) => r.test(pathname))) return null;
+  if (status !== "needed" || !isEngaged || SKIP_PATHS.some((r) => r.test(pathname))) return null;
   return <Welcome onDone={(name) => (writeVisitor({ name, seen: todayWat() }), setGateStatus("done"))} />;
 }
 
@@ -149,9 +151,9 @@ function Welcome({ onDone }: { onDone: (name: string) => void }) {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="visitor-title" className="fixed inset-0 z-[80] flex flex-col bg-black text-white">
-      <Image src={BACKDROP} alt="" fill priority sizes="100vw" className="object-cover opacity-45" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black" aria-hidden="true" />
+    <div role="dialog" aria-modal="true" aria-labelledby="visitor-title" className="fixed inset-0 z-[80] flex flex-col bg-[#14070b] text-white">
+      {/* Brand backdrop drawn in CSS: no photo download for a first-time visitor on mobile data. */}
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,#761530_0%,#3a0a17_45%,#14070b_100%)]" aria-hidden="true" />
 
       <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2.5">

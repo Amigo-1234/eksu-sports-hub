@@ -36,13 +36,13 @@ export function MatchStatusLabel({
 
   if (isNoResult(match, serverNow)) {
     return (
-      <span className="inline-block text-center text-[10px] leading-[1.1] font-bold text-ink-faint" title="No result recorded">
+      <span className="inline-block text-center text-[10px] leading-[1.1] font-bold text-ink-faint" title="Result not recorded yet">
         <span aria-hidden="true">
-          No
+          Result
           <br />
-          result
+          pending
         </span>
-        <span className="sr-only">No result recorded</span>
+        <span className="sr-only">Result not recorded yet</span>
       </span>
     );
   }

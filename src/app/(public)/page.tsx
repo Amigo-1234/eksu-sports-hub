@@ -52,12 +52,20 @@ export default async function HomePage() {
 
   const todayOther = todays.filter((m) => !isLive(m.status));
   const laterFixtures = upcoming.filter((m) => dateKey(m.kickoffAt) > today).slice(0, PREVIEW_LIMIT);
-  const recentResults = results.filter((m) => dateKey(m.kickoffAt) < today).slice(0, PREVIEW_LIMIT);
+  // Fixtures still "scheduled" after kick-off have no score yet: they stay on /results and the
+  // match page, but the homepage preview shows matches that actually have an outcome.
+  const recentResults = results.filter((m) => dateKey(m.kickoffAt) < today && m.status !== "SCHEDULED").slice(0, PREVIEW_LIMIT);
   const nextUp = upcoming.find((m) => m.status === "SCHEDULED");
 
   const relevant = relevantCompetitions(competitions, [...live, ...upcoming, ...results], now);
-  const featured = relevant.find((c) => c.format === "league") ?? competitions.find((c) => c.format === "league");
-  const table = featured ? (await getStandings(featured.id)).slice(0, PREVIEW_LIMIT) : [];
+  // Table preview: the most relevant league table where matches have been played (an
+  // all-zero table of a competition that has not started tells a visitor nothing).
+  const leagues = relevant.filter((c) => c.format === "league").slice(0, 4);
+  const tables = await Promise.all(leagues.map((c) => getStandings(c.id).catch(() => [])));
+  const playedIdx = tables.findIndex((rows) => rows.some((r) => r.played > 0));
+  const pick = playedIdx >= 0 ? playedIdx : leagues.length ? 0 : -1;
+  const featured = pick >= 0 ? leagues[pick] : competitions.find((c) => c.format === "league");
+  const table = pick >= 0 ? tables[pick].slice(0, PREVIEW_LIMIT) : featured ? (await getStandings(featured.id)).slice(0, PREVIEW_LIMIT) : [];
 
   // My Teams: every team with a public match, grouped by competition for the picker.
   const allMatches = [...live, ...upcoming, ...results];

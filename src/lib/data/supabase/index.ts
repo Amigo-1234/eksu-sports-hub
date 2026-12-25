@@ -454,10 +454,20 @@ import { isMissingFunction as missingFunction } from "../../player-gate";
  * throws, so callers never mistake an outage for "no players".
  */
 export async function playerIndex(): Promise<import("../../players").PublicPlayer[]> {
-  const res = await client(LIST_TTL).rpc("public_player_index");
-  if (missingFunction(res.error)) return [];
-  if (res.error) throw new Error(`Could not load public players: ${res.error.message}`);
-  return ((res.data ?? []) as any[]).map((r) => ({
+  // PostgREST returns at most 1,000 rows per request: page through so the
+  // directory, search and sitemap never silently drop players past the first 1,000.
+  const PAGE = 1000;
+  const db = client(LIST_TTL);
+  const rows: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const res = await db.rpc("public_player_index").order("player_id").order("team_id").range(from, from + PAGE - 1);
+    if (missingFunction(res.error)) return [];
+    if (res.error) throw new Error(`Could not load public players: ${res.error.message}`);
+    const page = (res.data ?? []) as any[];
+    rows.push(...page);
+    if (page.length < PAGE || from > 50_000) break;
+  }
+  return rows.map((r) => ({
     id: r.player_id,
     name: r.player_name,
     teamId: r.team_id,
