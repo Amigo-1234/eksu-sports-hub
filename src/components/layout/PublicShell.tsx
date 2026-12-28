@@ -45,7 +45,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       {/* At least a screen tall, so the footer never shows and then jumps while a page streams in. */}
       <main
         id="main"
-        className="mx-auto w-full max-w-7xl flex-1 px-3 lg:min-h-dvh pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] sm:px-4 lg:pb-12"
+        className="mx-auto w-full max-w-7xl flex-1 px-3 lg:min-h-dvh pb-[calc(var(--bottom-nav-space)+1.25rem)] sm:px-4 lg:pb-12"
       >
         {children}
       </main>

@@ -249,3 +249,12 @@ and one existing readiness RPC per page view.
 8. **Static news → CMS** — move stories from `src/lib/news/stories.ts` to
    `news_posts` so publishing doesn't need a deploy.
 9. **Admin PWA shortcuts** — home-screen shortcut straight to Matchday Control.
+
+## Scores-app interface (28 Dec 2026)
+
+- **Floating bottom bar** (phones/tablets): Home, Matches, Favourites, News, Leagues. Live moved inside Matches (badge on the tab, "Live" button on the page, red pill in the header). `BOTTOM_NAV` in `navigation.ts`; anything that must clear the bar uses `--bottom-nav-space`.
+- **/matches**: all games of one day, with a day strip (`?date=`, noindex; the plain page is canonical). With no games today it also shows the next match day.
+- **/favourites** (noindex): Games, Teams, Players. Ids are kept in the browser only; `/api/favourites` returns public details and is never cached.
+- **Line-ups**: shirts in team colours (`KitShirt`, the one place to swap in photos later), goalkeeper in a contrasting drawing colour, substitutions per team with "Out: …".
+- **Match page**: dark scoreboard lit in both teams' colours (`glow()` keeps text readable for any colour); on phones it collapses into a mini scoreboard that covers the app header exactly, so nothing shifts.
+- Not shown because the data does not exist: player ratings, player photos, coaches.

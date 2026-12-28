@@ -180,7 +180,7 @@ const DEFAULT_LIMIT = 200;
 /** Anything that can be live (or change minute to minute) is always read fresh. */
 function mustBeFresh(q: MatchQuery): boolean {
   const scope = q.scope ?? "all";
-  return scope === "live" || scope === "all" || q.date === dateKey(Date.now());
+  return scope === "live" || q.date === dateKey(Date.now()) || (scope === "all" && !q.date);
 }
 
 /** A match list query: filters and order, without a limit. */
@@ -198,6 +198,7 @@ function matchList<T extends string>(db: SupabaseClient, cols: T, q: MatchQuery,
     query = query.or(`status.eq.FT,and(status.eq.SCHEDULED,scheduled_at.lt.${noResultBefore}),and(status.in.${DISRUPTED},scheduled_at.lt.${dayStartIso(today)})`);
   if (q.competitionId) query = UUID.test(q.competitionId) ? query.eq("competition_id", q.competitionId) : query.eq("id", "00000000-0000-0000-0000-000000000000");
   if (q.teamId) query = UUID.test(q.teamId) ? query.or(`home_team_id.eq.${q.teamId},away_team_id.eq.${q.teamId}`) : query.eq("id", "00000000-0000-0000-0000-000000000000");
+  if (q.ids) query = query.in("id", q.ids.filter((i) => UUID.test(i)));
   if (q.date) query = query.gte("scheduled_at", dayStartIso(q.date)).lt("scheduled_at", dayEndIso(q.date));
   return query.order("scheduled_at", { ascending: scope !== "results" }).order("id");
 }

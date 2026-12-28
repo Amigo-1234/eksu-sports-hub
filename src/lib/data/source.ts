@@ -24,6 +24,8 @@ export interface MatchQuery {
   /** Campus calendar date, "YYYY-MM-DD". */
   date?: string;
   limit?: number;
+  /** Only these matches (favourites). */
+  ids?: ID[];
 }
 
 /** One page of a match list, with the total so pages can be numbered. */

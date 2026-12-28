@@ -4,58 +4,46 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NewsDot } from "@/components/news/NewsDot";
-import { NAV_ITEMS, isActivePath } from "./navigation";
+import { BOTTOM_NAV, isActivePath } from "./navigation";
 import { useShellStatus } from "./shell-status";
 
-/** Thumb-reachable primary navigation for phones and tablets. Hidden from lg up. */
+/** Thumb-reachable primary navigation for phones and tablets: a floating glass bar. Hidden from lg up. */
 export function BottomNav() {
   const { live: liveCount, news: latestNews } = useShellStatus();
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter((i) => i.inBottomBar);
   const typing = useTyping();
 
   return (
     <nav
       aria-label="Primary"
       hidden={typing}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-chrome/95 pb-safe backdrop-blur lg:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-nav-gap)] z-40 px-3 lg:hidden"
     >
-      <ul className="mx-auto grid h-[var(--bottom-nav-h)] max-w-lg grid-cols-5">
-        {items.map(({ href, label, icon: Icon, alsoActive = [] }) => {
+      <ul className="pointer-events-auto mx-auto grid h-[var(--bottom-nav-h)] max-w-md grid-cols-5 gap-0.5 rounded-full border border-line-strong/60 bg-chrome/80 p-1 shadow-[0_8px_28px_rgb(0_0_0/0.22)] backdrop-blur-xl backdrop-saturate-150">
+        {BOTTOM_NAV.map(({ href, label, icon: Icon, alsoActive = [] }) => {
           const active = [href, ...alsoActive].some((h) => isActivePath(pathname, h));
-          const isLiveTab = href === "/live";
+          const showLive = href === "/matches" && liveCount > 0;
           return (
-            <li key={href} className="flex">
+            <li key={href} className="flex min-w-0">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold tracking-wide transition-colors ${
-                  active ? "text-ink" : "text-ink-faint hover:text-ink"
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform] active:scale-95 ${
+                  active ? "bg-ink/8 text-brand-fg" : "text-ink-muted hover:text-ink"
                 }`}
               >
-                <span
-                  className={`absolute top-0 h-[3px] w-9 rounded-b-full transition-colors ${
-                    active ? "bg-brand-600" : "bg-transparent"
-                  }`}
-                  aria-hidden="true"
-                />
                 <span className="relative">
-                  <Icon
-                    size={22}
-                    className={isLiveTab && liveCount > 0 ? "text-live" : active ? "text-brand-fg" : undefined}
-                  />
+                  <Icon size={22} {...(href === "/favourites" ? { filled: active } : {})} />
                   {href === "/news" && <NewsDot latest={latestNews} className="-top-0.5 -right-1" />}
-                  {isLiveTab && liveCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-live px-1 text-[10px] leading-none font-bold text-canvas tabular-nums">
+                  {showLive && (
+                    <span className="absolute -top-1 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-live px-1 text-[10px] leading-none font-bold text-canvas tabular-nums">
                       {liveCount}
                     </span>
                   )}
                 </span>
-                <span>
+                <span className="max-w-full truncate">
                   {label}
-                  {isLiveTab && liveCount > 0 && (
-                    <span className="sr-only">, {liveCount} matches in progress</span>
-                  )}
+                  {showLive && <span className="sr-only">, {liveCount} in progress</span>}
                 </span>
               </Link>
             </li>

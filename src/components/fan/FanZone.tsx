@@ -315,7 +315,7 @@ export function FanZone({ kind, id, teams, voteOpen = false, live = false }: Pro
         </p>
       )}
       {!feed && <div className="h-28 animate-pulse rounded-card bg-subtle" aria-hidden="true" />}
-      <div aria-hidden="true" className="pointer-events-none fixed right-3 bottom-[calc(var(--bottom-nav-h)+1.5rem)] z-50 h-72 w-24 lg:bottom-8">
+      <div aria-hidden="true" className="pointer-events-none fixed right-3 bottom-[calc(var(--bottom-nav-space)+1rem)] z-50 h-72 w-24 lg:bottom-8">
         {floaters.map((f) => (
           <span key={f.key} className="animate-float-up absolute bottom-0 grid size-10 place-items-center rounded-full border border-line bg-surface shadow-sm" style={{ left: f.x }}>
             <BurstIcon kind={f.kind} size={20} />

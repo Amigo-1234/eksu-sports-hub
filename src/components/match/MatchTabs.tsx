@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export interface TabDef {
   id: string;
@@ -12,10 +12,18 @@ export interface TabDef {
  * WAI-ARIA tabs: arrow keys / Home / End move between tabs, only the active
  * tab is in the tab order, and panels are labelled by their tab.
  */
-export function MatchTabs({ tabs, initial }: { tabs: TabDef[]; initial?: string }) {
+export function MatchTabs({ tabs, initial, label = "Match information" }: { tabs: TabDef[]; initial?: string; label?: string }) {
   const [active, setActive] = useState(initial ?? tabs[0]?.id);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const uid = useId();
+
+  // Tabs can be wider than a small phone: keep the chosen one in view (sideways only).
+  const index = tabs.findIndex((t) => t.id === active);
+  useEffect(() => {
+    const el = refs.current[index];
+    const bar = el?.parentElement;
+    if (el && bar) bar.scrollTo({ left: el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }, [index]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const i = tabs.findIndex((t) => t.id === active);
@@ -34,9 +42,9 @@ export function MatchTabs({ tabs, initial }: { tabs: TabDef[]; initial?: string 
     <div>
       <div
         role="tablist"
-        aria-label="Match information"
+        aria-label={label}
         onKeyDown={onKeyDown}
-        className="sticky top-[calc(var(--header-total)+1px)] z-30 -mx-3 flex border-b border-line bg-canvas/95 px-3 backdrop-blur sm:mx-0 sm:px-0"
+        className="sticky top-[calc(var(--header-total)+1px)] scrollbar-none z-30 -mx-3 flex overflow-x-auto border-b border-line bg-canvas/95 px-1 backdrop-blur sm:mx-0 sm:px-0"
       >
         {tabs.map((t, i) => {
           const selected = t.id === active;
@@ -53,14 +61,14 @@ export function MatchTabs({ tabs, initial }: { tabs: TabDef[]; initial?: string 
               aria-controls={`${uid}-panel-${t.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(t.id)}
-              className={`relative h-12 flex-1 text-[13px] font-bold tracking-wide uppercase transition-colors sm:flex-none sm:px-6 ${
-                selected ? "text-ink" : "text-ink-faint hover:text-ink"
+              className={`relative h-12 shrink-0 grow px-3.5 text-[15px] font-semibold transition-colors sm:grow-0 sm:px-6 ${
+                selected ? "text-ink" : "text-ink-muted hover:text-ink"
               }`}
             >
               {t.label}
               <span
                 aria-hidden="true"
-                className={`absolute inset-x-3 -bottom-px h-[3px] rounded-t ${selected ? "bg-brand-600" : "bg-transparent"}`}
+                className={`absolute inset-x-2.5 bottom-0 h-[3px] rounded-t-full ${selected ? "bg-brand-600" : "bg-transparent"}`}
               />
             </button>
           );

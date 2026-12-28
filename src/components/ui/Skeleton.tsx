@@ -4,7 +4,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 
 export function MatchRowSkeleton() {
   return (
-    <div className="grid min-h-[3.75rem] grid-cols-[3rem_1fr_1.5rem] items-center gap-x-2 py-2 pr-3 pl-1 sm:grid-cols-[3.75rem_1fr_1.5rem] sm:pr-4">
+    <div className="grid min-h-[3.75rem] grid-cols-[3rem_1fr_1.5rem] items-center gap-x-2 py-2 pr-10 pl-1 sm:grid-cols-[3.75rem_1fr_1.5rem] sm:pr-12">
       <Skeleton className="mx-auto h-3.5 w-9" />
       <div className="space-y-2.5">
         <Skeleton className="h-3.5 w-3/5" />

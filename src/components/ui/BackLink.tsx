@@ -27,12 +27,15 @@ export function BackLink({
   label = "Back",
   className = "",
   tone = "default",
+  iconOnly = false,
 }: {
   fallbackHref?: string;
   label?: string;
   className?: string;
   /** "onDark": white label over a photo. */
   tone?: "default" | "onDark";
+  /** Only the arrow is shown; the label stays the accessible name. */
+  iconOnly?: boolean;
 }) {
   const router = useRouter();
   return (
@@ -44,17 +47,19 @@ export function BackLink({
           router.back();
         }
       }}
-      className={`group mb-2 -ml-1 inline-flex h-11 items-center gap-2 rounded-full pr-3 pl-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-600 ${
+      className={`group inline-flex h-11 items-center gap-2 rounded-full pl-1 text-sm ${iconOnly ? "" : "mb-2 -ml-1 pr-3"} font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-600 ${
         tone === "onDark" ? "text-white/90 hover:text-white" : "text-ink-muted hover:text-ink"
       } ${className}`}
     >
       <span
         aria-hidden="true"
-        className="grid size-9 place-items-center rounded-full border border-line bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-colors group-hover:border-line-strong group-hover:bg-subtle"
+        className={`grid size-9 place-items-center rounded-full transition-colors ${
+          iconOnly ? "text-ink group-hover:bg-white/10" : "border border-line bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.06)] group-hover:border-line-strong group-hover:bg-subtle"
+        }`}
       >
-        <BackArrowIcon size={18} />
+        <BackArrowIcon size={iconOnly ? 22 : 18} />
       </span>
-      {label}
+      {iconOnly ? <span className="sr-only">{label}</span> : label}
     </Link>
   );
 }

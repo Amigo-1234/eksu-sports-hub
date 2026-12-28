@@ -639,7 +639,7 @@ export function TeamApplicationWizard({ w }: { w: TeamApplicationWindow }) {
       {info && <p role="status" className="mt-4 rounded-lg border border-line bg-subtle px-3 py-2 text-sm font-semibold">{info}</p>}
       {notice && <p role="alert" className="mt-4 rounded-lg border-2 border-live bg-live-soft px-3 py-2 text-sm font-bold text-live">{notice}</p>}
 
-      <div hidden={editing !== null} className="sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-30 -mx-3 mt-6 flex gap-2 border-t border-line bg-canvas/95 px-3 py-3 backdrop-blur sm:mx-0 sm:px-0 lg:bottom-0">
+      <div hidden={editing !== null} className="sticky bottom-[calc(var(--bottom-nav-space)+0.375rem)] z-30 -mx-3 mt-6 flex gap-2 border-t border-line bg-canvas/95 px-3 py-3 backdrop-blur sm:mx-0 sm:px-0 lg:bottom-0">
         {step > 0 && (
           <button type="button" onClick={() => goTo(step - 1)} className="h-14 rounded-xl border-2 border-line-strong px-5 font-bold">Back</button>
         )}

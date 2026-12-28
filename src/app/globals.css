@@ -50,9 +50,9 @@
   --color-loss: #c0262d;
 
   /* Pitch (line-ups) */
-  --color-pitch: #2d6e45;
-  --color-pitch-stripe: #2a6841;
-  --color-pitch-line: #ffffffb3;
+  --color-pitch: #1f5638;
+  --color-pitch-stripe: #1c4f33;
+  --color-pitch-line: #ffffff80;
 
   /* Status */
   --color-warn: #9a5a00;
@@ -132,6 +132,10 @@
   /* Everything sticky below the header offsets by this. */
   --header-total: calc(var(--header-h) + var(--header-stripe));
   --bottom-nav-h: 3.75rem;
+  /* The floating bar sits this far off the screen edge (above the home indicator on iPhones). */
+  --bottom-nav-gap: max(0.625rem, env(safe-area-inset-bottom));
+  /* Everything that must clear the bar uses this. */
+  --bottom-nav-space: calc(var(--bottom-nav-h) + var(--bottom-nav-gap));
 }
 
 @media (min-width: 48rem) {
@@ -148,8 +152,10 @@
  * Contrast (WCAG AA) checked for: ink / ink-muted / ink-faint / brand-fg /
  * live on canvas, surface and subtle; white on brand-700/600; canvas on live,
  * win, loss, draw.
+ * .on-dark: the same colours for one block (the match scoreboard) in either theme.
  */
-.theme-dark {
+.theme-dark,
+.on-dark {
   color-scheme: dark;
 
   --color-brand-50: #2a1219;

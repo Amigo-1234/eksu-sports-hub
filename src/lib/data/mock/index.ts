@@ -120,6 +120,7 @@ export const mockDataSource: SportsDataSource = {
         inScope(m, scope, todayKey) &&
         (!query.competitionId || m.competitionId === query.competitionId) &&
         (!query.teamId || m.homeTeamId === query.teamId || m.awayTeamId === query.teamId) &&
+        (!query.ids || query.ids.includes(m.id)) &&
         (!query.date || dateKey(m.kickoffAt) === query.date),
     );
     filtered.sort(scope === "results" ? byKickoffDesc : byKickoffAsc);

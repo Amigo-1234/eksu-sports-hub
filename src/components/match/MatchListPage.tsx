@@ -6,6 +6,7 @@ import { LinkTabs } from "@/components/ui/LinkTabs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pager } from "@/components/ui/Pager";
 import { getCompetitions, getMatchIndex, getMatchPage, getNow } from "@/lib/data";
+import { validDay } from "@/lib/days";
 import { competitionChips, param } from "@/lib/filters";
 import { dateKey, formatLongDate } from "@/lib/format";
 import { listHref, pageCount, pageParam } from "@/lib/paging";
@@ -14,8 +15,6 @@ import { MatchesByDate } from "./MatchList";
 export type ListSearchParams = Record<string, string | string[] | undefined>;
 
 const PAGE_SIZE = 30;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const validDay = (d: string | undefined) => (d && DAY.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) ? d : null);
 
 const TEXT = {
   upcoming: { base: "/fixtures", title: "Fixtures", subtitle: "Upcoming matches · times in WAT" },
@@ -49,7 +48,7 @@ export async function MatchListPage({ scope, sp }: { scope: "upcoming" | "result
     <div className="mx-auto max-w-3xl">
       <PageHeader title={title} subtitle={subtitle} />
       <div className="mb-3">
-        <LinkTabs label="Matches" tabs={[{ href: "/fixtures", label: "Fixtures" }, { href: "/results", label: "Results" }]} />
+        <LinkTabs label="Matches" tabs={[{ href: "/matches", label: "All games" }, { href: "/fixtures", label: "Fixtures" }, { href: "/results", label: "Results" }]} />
       </div>
       <FilterChips label="Filter by competition" options={competitionChips(base, competitions, selected?.id, index)} />
       <div className="mt-3">

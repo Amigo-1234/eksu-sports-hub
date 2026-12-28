@@ -1,31 +1,37 @@
+"use client";
+
 import Link from "next/link";
+import { useRef } from "react";
+import { FavouriteStar } from "@/components/favourites/FavouriteStar";
+import { MyTeamStar } from "@/components/myteams/MyTeamStar";
+import { BackLink } from "@/components/ui/BackLink";
+import { glow } from "@/lib/colors";
 import { teamPath } from "@/lib/seo";
 import { TeamCrest } from "@/components/team/TeamCrest";
-import { BallIcon, CalendarIcon, MapPinIcon } from "@/components/ui/icons";
+import { BallIcon, MapPinIcon } from "@/components/ui/icons";
 import { scorersFor } from "@/lib/events";
 import { dateKey, formatDayLabel, formatLongDate, formatTime } from "@/lib/format";
 import { matchWinner, type Side } from "@/lib/match";
 import { isNoResult, isClockRunning, isDisrupted, isLive, showsScore, statusLongLabel } from "@/lib/status";
 import type { MatchDetail, Team } from "@/lib/types";
 import { LiveMinute } from "./LiveMinute";
+import { MiniScoreboard } from "./MiniScoreboard";
 import { HalftimeCountdown } from "./RulesClock";
 
-function HeroTeam({ team, dim }: { team: Team; dim: boolean }) {
+function HeroTeam({ team, dim, side }: { team: Team; dim: boolean; side: Side }) {
   return (
-    <Link
-      href={teamPath(team)}
-      className="group flex min-w-0 flex-col items-center gap-2 rounded-lg p-1 text-center"
-    >
-      <TeamCrest team={team} size="lg" />
-      <span
-        className={`line-clamp-2 text-sm leading-tight font-bold group-hover:underline sm:text-base ${
-          dim ? "text-ink-muted" : "text-ink"
-        }`}
-      >
-        <span className="sm:hidden">{team.shortName}</span>
-        <span className="hidden sm:inline">{team.name}</span>
+    <div className="relative min-w-0">
+      <Link href={teamPath(team)} className="group flex min-w-0 flex-col items-center gap-2 rounded-lg p-1 text-center">
+        <TeamCrest team={team} size="lg" className="drop-shadow-[0_4px_10px_rgb(0_0_0/0.45)]" />
+        <span className={`line-clamp-2 text-[15px] leading-tight font-semibold group-hover:underline sm:text-base ${dim ? "text-ink-muted" : "text-ink"}`}>
+          <span className="sm:hidden">{team.shortName}</span>
+          <span className="hidden sm:inline">{team.name}</span>
+        </span>
+      </Link>
+      <span className={`absolute top-2.5 ${side === "home" ? "-left-1 sm:left-[calc(50%-5rem)]" : "-right-1 sm:right-[calc(50%-5rem)]"}`}>
+        <MyTeamStar teamId={team.id} teamName={team.name} compact />
       </span>
-    </Link>
+    </div>
   );
 }
 
@@ -54,7 +60,7 @@ function StatusPill({ match, serverNow }: { match: MatchDetail; serverNow: numbe
   }
   if (isNoResult(match, serverNow)) {
     return (
-      <span className="rounded-full border border-line-strong bg-subtle px-2.5 py-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
+      <span className="rounded-full bg-black/35 px-2.5 py-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
         Result pending
       </span>
     );
@@ -69,13 +75,13 @@ function StatusPill({ match, serverNow }: { match: MatchDetail; serverNow: numbe
   }
   if (status === "FULL_TIME") {
     return (
-      <span className="rounded-full bg-subtle px-2.5 py-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
-        Full-time
+      <span className="text-sm font-medium text-ink-muted">
+        Finished
       </span>
     );
   }
   return (
-    <span className="rounded-full bg-subtle px-2.5 py-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
+    <span className="rounded-full bg-black/35 px-2.5 py-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
       {formatDayLabel(dateKey(match.kickoffAt), serverNow)}
     </span>
   );
@@ -85,10 +91,10 @@ function Scorers({ match, side }: { match: MatchDetail; side: Side }) {
   const lines = scorersFor(match, side);
   if (lines.length === 0) return <div />;
   return (
-    <ul className={`min-w-0 space-y-0.5 text-xs text-ink-muted ${side === "home" ? "text-right" : "text-left"}`}>
+    <ul className={`min-w-0 space-y-0.5 text-[13px] text-ink-muted ${side === "home" ? "text-right" : "text-left"}`}>
       {lines.map((l) => (
         <li key={l.label} className="break-words">
-          {l.label} <span className="text-ink-faint tabular-nums">{l.minutes.join(", ")}</span>
+          {l.label} <span className="tabular-nums">{l.minutes.join(", ")}</span>
         </li>
       ))}
     </ul>
@@ -105,111 +111,119 @@ function demoLabel(round: string): { badge: string; note: string } {
   };
 }
 
-/** Match centre scoreboard. */
+/** Match centre scoreboard: always dark, lit from each side in the two teams' colours. */
 export function MatchHero({ match, serverNow }: { match: MatchDetail; serverNow: number }) {
+  const hero = useRef<HTMLElement>(null);
   const winner = matchWinner(match);
   const scored = showsScore(match.status) && match.score;
   const hasGoals = match.events.some((e) => e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL");
   const demo = match.isDemo ? demoLabel(match.round) : null;
+  const officials = match.officials ?? [];
 
   return (
-    <section
-      aria-label="Scoreboard"
-      className="relative -mx-3 overflow-hidden border-y border-line bg-surface sm:mx-0 sm:rounded-card sm:border-x sm:shadow-card"
-    >
-      <span className="absolute inset-x-0 top-0 h-[3px] bg-brand-700" aria-hidden="true" />
-      {demo ? (
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-line px-4 pt-3 pb-2 text-center">
-          <Link
-            href={`/competitions/${match.competition.id}`}
-            className="rounded-full bg-accent-400 px-2.5 py-0.5 text-[11px] font-black tracking-wider text-brand-900 uppercase hover:underline"
-          >
-            {demo.badge}
-          </Link>
-          <span className="text-xs font-semibold text-ink-muted">{demo.note}</span>
-        </div>
-      ) : (
-        <div className="flex items-center justify-center gap-1.5 border-b border-line px-4 pt-3 pb-2 text-center text-[11px] font-bold tracking-[0.08em] text-ink-muted uppercase">
-          <Link href={`/competitions/${match.competition.id}`} className="truncate hover:text-ink hover:underline">
-            {match.competition.name}
-          </Link>
-          <span aria-hidden="true">·</span>
-          <span className="shrink-0">{match.round}</span>
-        </div>
-      )}
-
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-3 pt-5 pb-4 sm:px-8">
-        <HeroTeam team={match.homeTeam} dim={winner === "away"} />
-
-        <div className="flex min-w-[6.5rem] flex-col items-center pt-2">
-          {scored ? (
-            <p
-              className={`flex items-center gap-2.5 font-display text-5xl leading-none font-extrabold tabular-nums sm:text-6xl ${
-                match.status === "ABANDONED" ? "text-ink-muted" : ""
-              }`}
-            >
-              <span className="sr-only">Score: {match.homeTeam.name}</span>
-              <span>{match.score!.home}</span>
-              <span className="text-3xl text-ink-faint" aria-hidden="true">–</span>
-              <span className="sr-only">{match.awayTeam.name}</span>
-              <span>{match.score!.away}</span>
-            </p>
+    <>
+      <section
+        ref={hero}
+        aria-label="Scoreboard"
+        className="on-dark relative -mx-3 overflow-hidden sm:mx-0 sm:rounded-2xl"
+        style={{
+          backgroundImage: `radial-gradient(95% 90% at 0% 28%, ${glow(match.homeTeam.colors.primary)} 0%, transparent 72%), radial-gradient(95% 90% at 100% 28%, ${glow(match.awayTeam.colors.primary)} 0%, transparent 72%)`,
+        }}
+      >
+        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center px-2 pt-2">
+          <BackLink fallbackHref="/matches" iconOnly tone="onDark" />
+          {demo ? (
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center">
+              <Link
+                href={`/competitions/${match.competition.id}`}
+                className="rounded-full bg-accent-400 px-2.5 py-0.5 text-[11px] font-black tracking-wider text-brand-900 uppercase hover:underline"
+              >
+                {demo.badge}
+              </Link>
+              <span className="text-xs font-semibold text-ink-muted">{demo.note}</span>
+            </div>
           ) : (
-            <p className="font-display text-4xl leading-none font-extrabold tabular-nums sm:text-5xl">
-              {isDisrupted(match.status) || isNoResult(match, serverNow) ? (
-                <span className="text-ink-faint">vs</span>
-              ) : (
-                <time dateTime={match.kickoffAt}>
-                  <span className="sr-only">Kick-off </span>
-                  {formatTime(match.kickoffAt)}
-                </time>
-              )}
+            <p className="min-w-0 text-center text-[13px] leading-tight">
+              <Link href={`/competitions/${match.competition.id}`} className="block truncate font-semibold text-ink hover:underline">
+                {match.competition.name}
+              </Link>
+              <span className="text-xs text-ink-muted">{match.round}</span>
             </p>
           )}
-          <div className="mt-3">
-            <StatusPill match={match} serverNow={serverNow} />
-          </div>
+          <FavouriteStar kind="match" id={match.id} name={`${match.homeTeam.name} v ${match.awayTeam.name}`} size={22} className="size-11" />
         </div>
 
-        <HeroTeam team={match.awayTeam} dim={winner === "home"} />
-      </div>
-
-      {hasGoals && (
-        <div className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-start gap-2 px-4 pb-4 sm:px-8">
-          <Scorers match={match} side="home" />
-          <BallIcon size={14} className="mx-auto mt-0.5 text-ink-faint" />
-          <Scorers match={match} side="away" />
-        </div>
-      )}
-
-      <dl className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-line bg-subtle/60 px-4 py-2.5 text-xs text-ink-muted">
-        <div className="flex items-center gap-1.5">
-          <dt>
-            <CalendarIcon size={14} />
-            <span className="sr-only">Kick-off</span>
-          </dt>
-          <dd>
+        <p className="mt-3 text-center">
+          <time dateTime={match.kickoffAt} className="inline-block rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-ink tabular-nums">
             {formatLongDate(match.kickoffAt)}, {formatTime(match.kickoffAt)} WAT
-          </dd>
-        </div>
-        <div className="flex min-w-0 items-center gap-1.5">
-          <dt>
-            <MapPinIcon size={14} />
-            <span className="sr-only">Venue</span>
-          </dt>
-          <dd className="truncate">{match.venue.name}</dd>
-        </div>
-        {"officials" in match && (match as { officials?: { role: string; name: string }[] }).officials?.length ? (
-          <div className="flex min-w-0 items-center gap-1.5">
-            <dt className="text-xs font-bold">Officials</dt>
-            <dd className="truncate">
-              {(match as { officials: { role: string; name: string }[] }).officials
-                .map((o) => `${o.name} (${o.role === "REFEREE" ? "referee" : o.role === "FOURTH" ? "4th official" : o.role === "COMMISSIONER" ? "match commissioner" : "assistant"})`)
-                .join(" · ")}
-            </dd>
+          </time>
+        </p>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1 px-3 pt-4 pb-4 sm:px-8">
+          <HeroTeam team={match.homeTeam} dim={winner === "away"} side="home" />
+
+          <div className="flex min-w-[6.5rem] flex-col items-center pt-1">
+            {scored ? (
+              <p
+                className={`flex items-center gap-2 font-display text-[56px] leading-none font-extrabold tabular-nums sm:text-7xl ${
+                  match.status === "ABANDONED" ? "text-ink-muted" : ""
+                }`}
+              >
+                <span className="sr-only">Score: {match.homeTeam.name}</span>
+                <span className={winner === "away" ? "text-ink-muted" : ""}>{match.score!.home}</span>
+                <span className="text-4xl text-ink-muted" aria-hidden="true">-</span>
+                <span className="sr-only">{match.awayTeam.name}</span>
+                <span className={winner === "home" ? "text-ink-muted" : ""}>{match.score!.away}</span>
+              </p>
+            ) : (
+              <p className="font-display text-[42px] leading-none font-extrabold tabular-nums sm:text-5xl">
+                {isDisrupted(match.status) || isNoResult(match, serverNow) ? (
+                  <span className="text-ink-muted">vs</span>
+                ) : (
+                  <time dateTime={match.kickoffAt}>
+                    <span className="sr-only">Kick-off </span>
+                    {formatTime(match.kickoffAt)}
+                  </time>
+                )}
+              </p>
+            )}
+            <div className="mt-2.5">
+              <StatusPill match={match} serverNow={serverNow} />
+            </div>
           </div>
-        ) : null}
-      </dl>
-    </section>
+
+          <HeroTeam team={match.awayTeam} dim={winner === "home"} side="away" />
+        </div>
+
+        {hasGoals && (
+          <div className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-start gap-2 px-4 pb-4 sm:px-8">
+            <Scorers match={match} side="home" />
+            <BallIcon size={15} className="mx-auto mt-0.5 text-ink-muted" />
+            <Scorers match={match} side="away" />
+          </div>
+        )}
+
+        <dl className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-black/25 px-4 py-2.5 text-xs text-ink-muted">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <dt>
+              <MapPinIcon size={14} />
+              <span className="sr-only">Venue</span>
+            </dt>
+            <dd className="truncate">{match.venue.name}</dd>
+          </div>
+          {officials.length > 0 && (
+            <div className="flex min-w-0 items-center gap-1.5">
+              <dt className="text-xs font-bold">Officials</dt>
+              <dd className="truncate">
+                {officials
+                  .map((o) => `${o.name} (${o.role === "REFEREE" ? "referee" : o.role === "FOURTH" ? "4th official" : o.role === "COMMISSIONER" ? "match commissioner" : "assistant"})`)
+                  .join(" · ")}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </section>
+      <MiniScoreboard match={match} serverNow={serverNow} hero={hero} />
+    </>
   );
 }

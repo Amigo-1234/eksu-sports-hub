@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DesktopNav } from "./DesktopNav";
 import { EksuLogo } from "./EksuLogo";
 import { HeaderAlertsLink } from "@/components/notifications/HeaderAlertsLink";
-import { SearchIcon, ShirtIcon } from "@/components/ui/icons";
+import { SearchIcon, ShirtIcon, StarIcon } from "@/components/ui/icons";
 import { LivePill } from "./LivePill";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -50,6 +50,9 @@ export function AppHeader() {
             className={iconBtn}
           >
             <SearchIcon size={20} />
+          </Link>
+          <Link href="/favourites" aria-label="Favourites" className={`${iconBtn} max-lg:hidden`}>
+            <StarIcon size={20} />
           </Link>
           <Link
             href="/register"

@@ -9,7 +9,7 @@ import { StandingsTable } from "@/components/standings/StandingsTable";
 import { CompetitionLinkList } from "@/components/competition/CompetitionLinkList";
 import { LeagueStrip } from "@/components/competition/LeagueStrip";
 import { relevantCompetitions } from "@/lib/competition-summary";
-import { MyTeamsSection, type PickerTeam } from "@/components/myteams/MyTeamsSection";
+import { MyTeamsSection } from "@/components/myteams/MyTeamsSection";
 import { OpenOnboardingButton } from "@/components/onboarding/Onboarding";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { BellIcon, DownloadIcon } from "@/components/ui/icons";
@@ -23,7 +23,8 @@ import { FeaturedMatchBanner } from "@/components/match/FeaturedMatchBanner";
 import { featuredMatchVisible, resolveFeatured } from "@/lib/featured-match";
 import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatch, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
 import { dateKey, formatKickoff, formatLongDate } from "@/lib/format";
-import { matchHref, teamCardMatch } from "@/lib/match";
+import { matchHref } from "@/lib/match";
+import { buildPicker } from "@/lib/picker";
 import { isLive } from "@/lib/status";
 
 const PREVIEW_LIMIT = 5;
@@ -64,7 +65,6 @@ export default async function HomePage() {
   const featured = leagues.find((c) => played.has(c.id)) ?? leagues[0] ?? competitions.find((c) => c.format === "league");
   const table = featured ? (await getStandings(featured.id)).slice(0, PREVIEW_LIMIT) : [];
 
-  // My Teams: every team with a public match, grouped by competition for the picker.
   const allMatches = [...live, ...upcoming, ...results];
   const featuredCfg = resolveFeatured(featuredSetting);
   // Postponed or cancelled matches are not in the lists above: read the featured match directly.
@@ -75,32 +75,8 @@ export default async function HomePage() {
     featuredCfg && featuredMatch && featuredMatchVisible(featuredMatch.kickoffAt, now, featuredCfg.hideAfterHours)
       ? { cfg: featuredCfg, match: featuredMatch }
       : null;
-  const pickerTeams = new Map<string, PickerTeam>();
-  const groupMap = new Map<string, Set<string>>();
-  for (const m of allMatches) {
-    for (const t of [m.homeTeam, m.awayTeam]) {
-      pickerTeams.set(t.id, { id: t.id, name: t.name, shortName: t.shortName, code: t.code, colors: t.colors, crest: t.crest });
-      const g = groupMap.get(m.competition.name) ?? new Set<string>();
-      g.add(t.id);
-      groupMap.set(m.competition.name, g);
-    }
-  }
-  // Registered teams (current squads) without a public fixture yet can be followed too.
   const [allTeams, registered] = await Promise.all([getTeams(), getRegisteredTeamIds().catch((): string[] => [])]);
-  const registeredOnly = new Set<string>();
-  for (const t of allTeams) {
-    if (!registered.includes(t.id) || pickerTeams.has(t.id) || /\(test\)/i.test(t.name)) continue;
-    pickerTeams.set(t.id, { id: t.id, name: t.name, shortName: t.shortName, code: t.code, colors: t.colors, crest: t.crest });
-    registeredOnly.add(t.id);
-  }
-  if (registeredOnly.size) groupMap.set("Registered teams", registeredOnly);
-  const pickerGroups = [...groupMap].map(([name, ids]) => ({
-    name,
-    teamIds: [...ids].sort((a, b) => pickerTeams.get(a)!.name.localeCompare(pickerTeams.get(b)!.name)),
-  }));
-
-  // Each team's own card needs one match (live, else next, else latest): send only those to the browser.
-  const cardMatches = [...new Set([...pickerTeams.keys()].map((id) => teamCardMatch(allMatches, id)).filter((m) => m !== undefined))];
+  const picker = buildPicker(allMatches, allTeams, registered);
 
   const nothingAtAll = todays.length === 0 && upcoming.length === 0 && results.length === 0;
 
@@ -123,9 +99,7 @@ export default async function HomePage() {
         />
       )}
       <LeagueStrip competitions={relevant.length ? relevant : competitions} />
-      {pickerTeams.size > 0 && (
-        <MyTeamsSection teams={[...pickerTeams.values()]} groups={pickerGroups} matches={cardMatches} serverNow={now} />
-      )}
+      {picker.teams.length > 0 && <MyTeamsSection {...picker} serverNow={now} />}
 
       {nothingAtAll ? (
         <EmptyState
@@ -185,8 +159,8 @@ export default async function HomePage() {
                 <SectionHeader
                   id="today"
                   title={live.length > 0 ? "Also today" : "Today"}
-                  href="/fixtures"
-                  linkLabel="Fixtures"
+                  href="/matches"
+                  linkLabel="All games"
                 />
                 <MatchesByCompetition matches={todayOther} serverNow={now} />
               </section>

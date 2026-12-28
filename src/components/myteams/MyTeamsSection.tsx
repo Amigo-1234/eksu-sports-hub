@@ -6,11 +6,10 @@ import { MatchRow } from "@/components/match/MatchRow";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { ChevronRightIcon, StarIcon } from "@/components/ui/icons";
 import { teamCardMatch } from "@/lib/match";
-import type { MatchSummary, Team } from "@/lib/types";
+import type { PickerTeam } from "@/lib/picker";
+import type { MatchSummary } from "@/lib/types";
 import { MyTeamStar } from "./MyTeamStar";
 import { useMyTeams } from "./my-teams";
-
-export type PickerTeam = Pick<Team, "id" | "name" | "shortName" | "code" | "colors" | "crest">;
 
 const HEIGHT_KEY = "eksu-my-teams-h";
 const RESERVE = `try{var h=+localStorage.getItem("${HEIGHT_KEY}");if(h>0&&h<900)document.currentScript.parentElement.style.minHeight=h+"px"}catch(e){}`;
@@ -122,7 +121,7 @@ export function MyTeamsSection({
   );
 }
 
-function TeamPicker({
+export function TeamPicker({
   open,
   onClose,
   teams,

@@ -14,7 +14,6 @@ import { predictionPrizeFor } from "@/lib/prediction-prizes";
 import { MatchAlertsButton } from "@/components/notifications/MatchAlertsButton";
 import { ShareMatchCard } from "@/components/share/ShareMatchCard";
 import { AudienceTracker } from "@/components/audience/AudienceTracker";
-import { BackLink } from "@/components/ui/BackLink";
 import { DemoNotice } from "@/components/ui/DemoNotice";
 import Link from "next/link";
 import { DATA_SOURCE_KIND, getHeadToHead, getJerseyNames, getMatch, getMatches, getPastMatch, getNow, getPlayerLinks, getStandings } from "@/lib/data";
@@ -217,15 +216,14 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
 
   return (
     <LiveMatchProvider initial={match} enabled={DATA_SOURCE_KIND === "live"}>
-    <div className="pt-2 sm:pt-4">
+    <div className="sm:pt-4">
       {!match.isDemo && <JsonLd data={matchLd(match, now)} />}
-      <BackLink fallbackHref="/fixtures" />
       <h1 className="sr-only">
         {match.homeTeam.name} v {match.awayTeam.name}, {match.competition.name}
       </h1>
       <LiveMatchHero serverNow={now} />
       <LiveMatchAlerts />
-      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 empty:hidden">
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-end empty:hidden">
         <LiveSoundControls />
         <ShareMatchCard
           matchId={match.id}

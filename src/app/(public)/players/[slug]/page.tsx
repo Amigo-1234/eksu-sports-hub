@@ -3,6 +3,7 @@ import { MediaSection } from "@/components/media/MediaSection";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { FavouriteStar } from "@/components/favourites/FavouriteStar";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { JerseyShirt } from "@/components/player/JerseyShirt";
 import { BackLink } from "@/components/ui/BackLink";
@@ -139,7 +140,10 @@ export default async function PlayerPage({ params }: PageProps<"/players/[slug]"
           ]),
         ]}
       />
-      <BackLink fallbackHref={main ? teamPath(main.team!) : "/players"} />
+      <div className="flex items-start justify-between">
+        <BackLink fallbackHref={main ? teamPath(main.team!) : "/players"} />
+        <FavouriteStar kind="player" id={profile.id} name={profile.name} size={24} className="size-11" />
+      </div>
 
       <section className="relative overflow-hidden rounded-card border border-line bg-surface p-4">
         {main && <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: main.team!.colors.primary }} aria-hidden="true" />}

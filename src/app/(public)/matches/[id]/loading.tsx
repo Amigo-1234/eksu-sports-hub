@@ -2,10 +2,9 @@ import { MatchGroupSkeleton, Skeleton } from "@/components/ui/Skeleton";
 
 export default function Loading() {
   return (
-    <div role="status" aria-live="polite" className="pt-2 sm:pt-4">
+    <div role="status" aria-live="polite" className="sm:pt-4">
       <span className="sr-only">Loading match…</span>
-      <Skeleton className="mb-2 h-9 w-20 rounded-full" />
-      <div className="-mx-3 border-y border-line bg-surface px-4 py-6 sm:mx-0 sm:rounded-card sm:border-x">
+      <div className="on-dark -mx-3 px-4 pt-24 pb-20 sm:mx-0 sm:rounded-2xl">
         <div className="grid grid-cols-3 items-center gap-2">
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex flex-col items-center gap-2">

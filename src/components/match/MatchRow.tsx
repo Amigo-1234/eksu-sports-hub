@@ -1,5 +1,6 @@
 "use client";
 
+import { FavouriteStar } from "@/components/favourites/FavouriteStar";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { IntentLink } from "@/components/ui/IntentLink";
 import { useLiveScore } from "@/components/realtime/scores-context";
@@ -39,7 +40,7 @@ function lastEventText(e: MatchEvent, m: MatchSummary): string {
  *   status │ [crest] Home team        2
  *          │ [crest] Away team        1
  *
- * The whole row links to the match centre. Inside a LiveScoresProvider, a
+ * The row links to the match centre; the star beside it saves the match. Inside a LiveScoresProvider, a
  * live row's score, status, clock and last event update in place.
  */
 export function MatchRow({
@@ -65,10 +66,11 @@ export function MatchRow({
   const lastEvent = live ? rt?.lastEvent : null;
 
   return (
+    <div className="flex items-stretch transition-colors hover:bg-subtle">
     <IntentLink
       href={matchHref(match.id)}
       aria-label={matchAccessibleLabel(match, serverNow)}
-      className="group relative grid min-h-[3.75rem] grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-2 py-2 pr-3 pl-1 transition-colors hover:bg-subtle focus-visible:z-10 sm:grid-cols-[3.75rem_minmax(0,1fr)_auto] sm:pr-4"
+      className="group relative grid min-h-[3.75rem] min-w-0 flex-1 grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-2 py-2 pl-1 focus-visible:z-10 sm:grid-cols-[3.75rem_minmax(0,1fr)_auto]"
     >
       {live && <span className="absolute inset-y-0 left-0 w-[3px] bg-live" aria-hidden="true" />}
 
@@ -111,6 +113,8 @@ export function MatchRow({
         ) : null}
       </div>
     </IntentLink>
+    <FavouriteStar kind="match" id={match.id} name={`${match.homeTeam.name} v ${match.awayTeam.name}`} size={18} className="w-10 sm:w-12" />
+    </div>
   );
 }
 
