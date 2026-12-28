@@ -4,35 +4,27 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MatchRow } from "@/components/match/MatchRow";
 import { TeamCrest } from "@/components/team/TeamCrest";
+import { MatchGroupSkeleton } from "@/components/ui/Skeleton";
 import { ChevronRightIcon, StarIcon } from "@/components/ui/icons";
 import { teamCardMatch } from "@/lib/match";
 import type { PickerTeam } from "@/lib/picker";
-import type { MatchSummary } from "@/lib/types";
 import { MyTeamStar } from "./MyTeamStar";
 import { useMyTeams } from "./my-teams";
+import { EARLY, useTeamsData } from "./teams-data";
 
+const NONE = { teams: [], groups: [], matches: [], now: 0 };
 const HEIGHT_KEY = "eksu-my-teams-h";
-const RESERVE = `try{var h=+localStorage.getItem("${HEIGHT_KEY}");if(h>0&&h<900)document.currentScript.parentElement.style.minHeight=h+"px"}catch(e){}`;
+const RESERVE = `try{var n=(localStorage.getItem("eksu-my-teams-v1")||"").split(",").filter(Boolean).length,h=+localStorage.getItem("${HEIGHT_KEY}")||((localStorage.getItem("eksu-my-teams-v1")||"[]").length>2?36+86*n:0);if(h>0&&h<900)document.currentScript.parentElement.style.minHeight=h+"px";${EARLY}}catch(e){}`;
 
 /**
  * Home page "My Teams": each starred team's live, next or last match, first
  * thing on the page. With no teams yet, a prompt to pick some.
  */
-export function MyTeamsSection({
-  teams,
-  groups,
-  matches,
-  serverNow,
-}: {
-  teams: PickerTeam[];
-  /** Teams by competition, for the picker. */
-  groups: { name: string; teamIds: string[] }[];
-  /** At least each team's own card match (see teamCardMatch); any order. */
-  matches: MatchSummary[];
-  serverNow: number;
-}) {
+export function MyTeamsSection() {
   const mine = useMyTeams();
   const [picking, setPicking] = useState(false);
+  const { data, failed, retry } = useTeamsData(mine.length > 0 || picking);
+  const { teams, groups, matches, now: serverNow } = data ?? NONE;
   const byId = new Map(teams.map((t) => [t.id, t]));
   const myTeams = mine.map((id) => byId.get(id)).filter((t): t is PickerTeam => !!t);
 
@@ -41,12 +33,13 @@ export function MyTeamsSection({
 
   // The teams are known only in the browser, so the server sends the "pick your
   // teams" box. Remember how tall the list was: RESERVE keeps that much room
-  // before the page paints, and nothing below moves when the teams appear.
+  // before the page paints (about a row per team the first time), and nothing below moves when the teams appear.
   const section = useRef<HTMLElement>(null);
   const shown = myTeams.length;
+  const waiting = !data && mine.length > 0;
   useEffect(() => {
     const el = section.current;
-    if (!el) return;
+    if (!el || waiting) return;
     if (shown === 0) {
       const t = setTimeout(() => {
         el.style.minHeight = "";
@@ -64,14 +57,14 @@ export function MyTeamsSection({
     } catch {
       /* private mode */
     }
-  }, [shown]);
+  }, [shown, waiting]);
 
   return (
     <section ref={section} suppressHydrationWarning aria-labelledby="my-teams" className="mb-5">
       <script dangerouslySetInnerHTML={{ __html: RESERVE }} />
       <div className="mb-2 flex items-center justify-between px-1">
-        <h2 id="my-teams" className="flex items-center gap-1.5 font-display text-xl font-extrabold tracking-wide uppercase">
-          <StarIcon size={18} filled className="text-accent-500" /> My Teams
+        <h2 id="my-teams" className="flex items-center gap-1.5 text-[18px] leading-tight font-bold tracking-[-0.01em]">
+          <StarIcon size={18} filled className="text-accent-500" /> My teams
         </h2>
         {myTeams.length > 0 && (
           <button type="button" onClick={() => setPicking(true)} className="text-sm font-bold text-brand-fg hover:underline">
@@ -79,7 +72,15 @@ export function MyTeamsSection({
           </button>
         )}
       </div>
-      {myTeams.length === 0 ? (
+      {waiting ? (
+        failed ? (
+          <button type="button" onClick={retry} className="flex min-h-14 w-full items-center justify-between rounded-card border border-line bg-surface px-4 text-left text-sm">
+            Your teams could not be loaded. <span className="font-bold text-brand-fg">Try again</span>
+          </button>
+        ) : (
+          <MatchGroupSkeleton rows={Math.min(mine.length, 4)} />
+        )
+      ) : myTeams.length === 0 ? (
         <button
           type="button"
           onClick={() => setPicking(true)}
@@ -116,7 +117,7 @@ export function MyTeamsSection({
           })}
         </ul>
       )}
-      <TeamPicker open={picking} onClose={() => setPicking(false)} teams={byId} groups={groups} />
+      <TeamPicker open={picking} onClose={() => setPicking(false)} teams={byId} groups={groups} state={data ? undefined : failed ? "failed" : "loading"} onRetry={retry} />
     </section>
   );
 }
@@ -126,11 +127,16 @@ export function TeamPicker({
   onClose,
   teams,
   groups,
+  state,
+  onRetry,
 }: {
   open: boolean;
   onClose: () => void;
   teams: Map<string, PickerTeam>;
   groups: { name: string; teamIds: string[] }[];
+  /** While the list itself is still on its way. */
+  state?: "loading" | "failed";
+  onRetry?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState("");
@@ -167,7 +173,14 @@ export function TeamPicker({
           className="mt-3 h-11 w-full rounded-xl border border-line bg-surface px-3 text-[16px] outline-none ring-brand-500/30 focus:border-brand-500 focus:ring-2"
         />
       </div>
-      <div className="px-4 pb-6">
+      <div className="min-h-[45dvh] px-4 pb-6">
+        {state === "loading" && <p role="status" className="pt-6 text-center text-sm text-ink-muted">Loading teams…</p>}
+        {state === "failed" && (
+          <p role="alert" className="pt-6 text-center text-sm">
+            The teams could not be loaded.{" "}
+            <button type="button" onClick={onRetry} className="font-bold text-brand-fg underline">Try again</button>
+          </p>
+        )}
         {/* Built only when opened: the list is long and most visits never need it. */}
         {open && groups.map((g) => {
           const list = g.teamIds.map((id) => teams.get(id)).filter((t): t is PickerTeam => !!t && match(t));

@@ -22,6 +22,7 @@ export function DateStrip({
   extra = "",
   all = true,
   busy,
+  away = false,
 }: {
   base: string;
   days: string[];
@@ -33,6 +34,8 @@ export function DateStrip({
   all?: boolean;
   /** Days with matches, marked with a dot. Leave out when every day shown has some. */
   busy?: string[];
+  /** The strip leads to another page, which should open at its top. */
+  away?: boolean;
 }) {
   const nav = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -51,10 +54,10 @@ export function DateStrip({
     <li key={key} className="shrink-0">
       <Link
         href={link}
-        scroll={false}
+        scroll={away}
         // Day links are filters of one list: search engines follow the plain pages instead.
         rel={key === "all" ? undefined : "nofollow"}
-        aria-current={on ? "page" : undefined}
+        aria-current={on ? (away ? "date" : "page") : undefined}
         aria-label={label}
         data-centre={on ? "" : undefined}
         className={`relative flex h-14 min-w-[4.25rem] flex-col items-center justify-center px-2 transition-colors ${

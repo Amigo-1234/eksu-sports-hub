@@ -1,22 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { serverNow as deviceServerNow } from "@/lib/realtime/serverTime";
 
 function parts(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));
   return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
 }
 
-/** Live countdown to kick-off. Starts from the server time so the first render matches. */
+/** Live countdown to kick-off. The first render uses the page's time, so server and browser agree. */
 export function KickoffCountdown({ kickoffAt, serverNow }: { kickoffAt: string; serverNow: number }) {
   const target = Date.parse(kickoffAt);
   const [now, setNow] = useState(serverNow);
   useEffect(() => {
-    // Keep the server/client offset so a wrong phone clock doesn't skew the countdown.
-    const offset = serverNow - Date.now();
-    const t = setInterval(() => setNow(Date.now() + offset), 1000);
+    // The page can be a ready-made copy, so its own time may be a little old: count from
+    // the device clock, corrected by the database's as soon as that is known.
+    const t = setInterval(() => setNow(deviceServerNow()), 1000);
     return () => clearInterval(t);
-  }, [serverNow]);
+  }, []);
 
   const left = target - now;
   if (left <= 0) {

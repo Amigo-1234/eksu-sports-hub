@@ -258,3 +258,10 @@ and one existing readiness RPC per page view.
 - **Line-ups**: shirts in team colours (`KitShirt`, the one place to swap in photos later), goalkeeper in a contrasting drawing colour, substitutions per team with "Out: …".
 - **Match page**: dark scoreboard lit in both teams' colours (`glow()` keeps text readable for any colour); on phones it collapses into a mini scoreboard that covers the app header exactly, so nothing shifts.
 - Not shown because the data does not exist: player ratings, player photos, coaches.
+
+### Home page and speed (28 Dec 2026, later)
+
+- Home, Favourites, Leagues and `/api/teams-data` are ready-made pages (`force-static`, rebuilt in the background at most every 30–60 s, at once after an admin change). `FreshPage` swaps in the new copy when the one served was old; live scores still arrive through `LiveScoresProvider`, which now asks again until the page shows the right live set.
+- My Teams data (90 KB) is fetched only by people with teams or with the picker open. Lists send `slimMatch()` copies, not whole competitions.
+- The realtime code waits until the page has loaded when nothing is in play. The home news photo loads lazily.
+- `glass` / `glass-lens` utilities: the floating bar. Solid without blur support or with "reduce transparency".

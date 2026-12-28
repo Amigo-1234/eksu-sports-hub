@@ -3,6 +3,11 @@ import { FavouritesView } from "@/components/favourites/FavouritesView";
 import { LiveScoresProvider } from "@/components/realtime/LiveScores";
 import { DATA_SOURCE_KIND, getMatches, getNow, getRegisteredTeamIds, getTeams } from "@/lib/data";
 import { buildPicker } from "@/lib/picker";
+import { FreshPage } from "@/components/ui/FreshPage";
+
+/* The same for everyone: served ready-made, rebuilt in the background (see the home page). */
+export const dynamic = "force-static";
+export const revalidate = 30;
 
 export const metadata: Metadata = {
   title: "Favourites",
@@ -23,6 +28,7 @@ export default async function FavouritesPage() {
   ]);
   return (
     <LiveScoresProvider enabled={DATA_SOURCE_KIND === "live"} renderedLiveIds={live.map((m) => m.id)}>
+      <FreshPage renderedAt={now} />
       <FavouritesView {...buildPicker([...live, ...upcoming, ...results], teams, registered)} serverNow={now} />
     </LiveScoresProvider>
   );

@@ -7,6 +7,9 @@ import { MatchesByCompetition, MatchesByDate } from "@/components/match/MatchLis
 import { LiveDot } from "@/components/match/MatchStatusLabel";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { CompetitionLinkList } from "@/components/competition/CompetitionLinkList";
+import { DateStrip } from "@/components/competition/DateStrip";
+import { Spotlight } from "@/components/home/Spotlight";
+import { FreshPage } from "@/components/ui/FreshPage";
 import { LeagueStrip } from "@/components/competition/LeagueStrip";
 import { relevantCompetitions } from "@/lib/competition-summary";
 import { MyTeamsSection } from "@/components/myteams/MyTeamsSection";
@@ -21,11 +24,20 @@ import { LiveScoresProvider } from "@/components/realtime/LiveScores";
 import { NewsSection } from "@/components/news/NewsSection";
 import { FeaturedMatchBanner } from "@/components/match/FeaturedMatchBanner";
 import { featuredMatchVisible, resolveFeatured } from "@/lib/featured-match";
-import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatch, getMatches, getNow, getRegisteredTeamIds, getStandings, getTeams } from "@/lib/data";
-import { dateKey, formatKickoff, formatLongDate } from "@/lib/format";
-import { matchHref } from "@/lib/match";
-import { buildPicker } from "@/lib/picker";
-import { isLive } from "@/lib/status";
+import { DATA_SOURCE_KIND, getCompetitions, getFeaturedMatchSetting, getMatch, getMatches, getNow, getStandings } from "@/lib/data";
+import { dateKey } from "@/lib/format";
+import { slimMatch } from "@/lib/match";
+import { dayRange } from "@/lib/days";
+import { spotlightMatches, todaysGames } from "@/lib/spotlight";
+
+/*
+ * The same for everyone (a fan's teams and stars are added in the browser), so
+ * the finished page is kept and served straight away, and rebuilt in the
+ * background at most every 30 seconds; at once after an admin change. Scores,
+ * minutes and kick-offs still arrive live (LiveScoresProvider).
+ */
+export const dynamic = "force-static";
+export const revalidate = 30;
 
 const PREVIEW_LIMIT = 5;
 
@@ -49,12 +61,12 @@ export default async function HomePage() {
     getFeaturedMatchSetting(),
   ]);
 
-  const todayOther = todays.filter((m) => !isLive(m.status));
+  const games = todaysGames(live, todays);
   const laterFixtures = upcoming.filter((m) => dateKey(m.kickoffAt) > today).slice(0, PREVIEW_LIMIT);
   // Fixtures still "scheduled" after kick-off have no score yet: they stay on /results and the
   // match page, but the homepage preview shows matches that actually have an outcome.
   const recentResults = results.filter((m) => dateKey(m.kickoffAt) < today && m.status !== "SCHEDULED").slice(0, PREVIEW_LIMIT);
-  const nextUp = upcoming.find((m) => m.status === "SCHEDULED");
+  const busy = [...new Set([...live, ...todays, ...upcoming, ...results].map((m) => dateKey(m.kickoffAt)))].sort();
 
   const relevant = relevantCompetitions(competitions, [...live, ...upcoming, ...results], now);
   // Table preview: the most relevant league table where matches have been played (an
@@ -75,21 +87,15 @@ export default async function HomePage() {
     featuredCfg && featuredMatch && featuredMatchVisible(featuredMatch.kickoffAt, now, featuredCfg.hideAfterHours)
       ? { cfg: featuredCfg, match: featuredMatch }
       : null;
-  const [allTeams, registered] = await Promise.all([getTeams(), getRegisteredTeamIds().catch((): string[] => [])]);
-  const picker = buildPicker(allMatches, allTeams, registered);
-
+  const spotlight = spotlightMatches(live, upcoming, results, showFeatured?.match.id);
   const nothingAtAll = todays.length === 0 && upcoming.length === 0 && results.length === 0;
 
   return (
     <LiveScoresProvider enabled={DATA_SOURCE_KIND === "live"} renderedLiveIds={live.map((m) => m.id)}>
     <div className="pt-3 sm:pt-4">
+      <FreshPage renderedAt={now} />
       <JsonLd data={[organizationLd(), websiteLd(), webApplicationLd()]} />
       <h1 className="sr-only">EKSU Sports Hub — EKSU football live scores app: fixtures, results, teams and players</h1>
-      <p className="mb-2.5 flex items-center gap-2 px-1 text-[11px] font-bold tracking-[0.1em] text-ink-faint uppercase">
-        <time dateTime={today}>{formatLongDate(new Date(now).toISOString())}</time>
-        <span aria-hidden="true">·</span>
-        <span>WAT</span>
-      </p>
       {showFeatured && (
         <FeaturedMatchBanner
           match={showFeatured.match}
@@ -98,8 +104,12 @@ export default async function HomePage() {
           serverNow={now}
         />
       )}
-      <LeagueStrip competitions={relevant.length ? relevant : competitions} />
-      {picker.teams.length > 0 && <MyTeamsSection {...picker} serverNow={now} />}
+      <Spotlight matches={spotlight.map(slimMatch)} serverNow={now} />
+      <DateStrip base="/matches" days={dayRange(today, today, busy, 7)} selected={today} today={today} all={false} busy={busy} away />
+      <div className="mt-3">
+        <LeagueStrip competitions={relevant.length ? relevant : competitions} />
+      </div>
+      <MyTeamsSection />
 
       {nothingAtAll ? (
         <EmptyState
@@ -111,63 +121,28 @@ export default async function HomePage() {
       ) : (
         <div className="grid gap-x-5 gap-y-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-5">
-            {live.length > 0 ? (
-              <section aria-labelledby="live-now">
-                <SectionHeader
-                  id="live-now"
-                  title="Live"
-                  href="/live"
-                  linkLabel="Live centre"
-                  adornment={
-                    <span className="flex items-center gap-1.5 rounded-full bg-live-soft px-2 py-0.5 font-sans text-xs font-bold tracking-normal text-live normal-case">
-                      <LiveDot />
-                      {live.length}
-                      <span className="sr-only"> in progress</span>
-                    </span>
-                  }
-                />
-                <MatchesByCompetition matches={live} serverNow={now} />
-              </section>
-            ) : (
-              <section aria-label="Live status">
-                <div className="flex items-center gap-3 rounded-card border border-line bg-surface py-2 pr-1.5 pl-3">
-                  <span className="relative flex size-2 shrink-0 rounded-full bg-ink-faint/60" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold">No live matches right now</p>
-                    {nextUp && (
-                      <p className="truncate text-xs text-ink-muted">
-                        Next: {formatKickoff(nextUp.kickoffAt, now)} · {nextUp.homeTeam.shortName} v{" "}
-                        {nextUp.awayTeam.shortName}
-                      </p>
-                    )}
-                  </div>
-                  {nextUp && (
-                    <Link
-                      href={matchHref(nextUp.id)}
-                      aria-label={`Next match: ${nextUp.homeTeam.name} versus ${nextUp.awayTeam.name}`}
-                      className="grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-subtle hover:text-ink"
-                    >
-                      <ChevronRightIcon size={18} />
-                    </Link>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {todayOther.length > 0 && (
+            {games.length > 0 && (
               <section aria-labelledby="today">
                 <SectionHeader
                   id="today"
-                  title={live.length > 0 ? "Also today" : "Today"}
+                  title="Today"
                   href="/matches"
                   linkLabel="All games"
+                  adornment={
+                    live.length > 0 && (
+                      <Link href="/live" className="flex items-center gap-1.5 rounded-full bg-live-soft px-2.5 py-1 text-xs font-bold text-live">
+                        <LiveDot />
+                        {live.length} live
+                      </Link>
+                    )
+                  }
                 />
-                <MatchesByCompetition matches={todayOther} serverNow={now} />
+                <MatchesByCompetition matches={games} serverNow={now} />
               </section>
             )}
 
             <section aria-labelledby="upcoming">
-              <SectionHeader id="upcoming" title="Upcoming" href="/fixtures" linkLabel="All fixtures" />
+              <SectionHeader id="upcoming" title="Coming up" href="/fixtures" linkLabel="All fixtures" />
               {laterFixtures.length > 0 ? (
                 <MatchesByDate matches={laterFixtures} serverNow={now} />
               ) : (
@@ -180,7 +155,7 @@ export default async function HomePage() {
             </section>
 
             <section aria-labelledby="results">
-              <SectionHeader id="results" title="Results" href="/results" linkLabel="All results" />
+              <SectionHeader id="results" title="Latest results" href="/results" linkLabel="All results" />
               {recentResults.length > 0 ? (
                 <MatchesByDate matches={recentResults} serverNow={now} />
               ) : (
@@ -214,9 +189,9 @@ export default async function HomePage() {
             )}
             <Link
               href="/predictions"
-              className="flex items-center gap-3 rounded-card border border-line bg-gradient-to-r from-accent-100 to-surface px-3 py-3 shadow-card transition-colors hover:border-accent-400"
+              className="on-dark flex items-center gap-3 rounded-3xl bg-[radial-gradient(120%_160%_at_0%_50%,#4a3206_0%,transparent_65%)] px-4 py-4"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-400 text-ink" aria-hidden="true">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-400 text-[#1c1719]" aria-hidden="true">
                 <TrophyIcon size={18} />
               </span>
               <span className="min-w-0 flex-1">
@@ -245,7 +220,7 @@ export default async function HomePage() {
       )}
 
       <section aria-labelledby="about-app" className="mt-6 rounded-card border border-line bg-surface p-4">
-        <h2 id="about-app" className="font-display text-lg font-extrabold uppercase">EKSU Sports Hub — the EKSU live score app</h2>
+        <h2 id="about-app" className="text-[17px] font-bold">EKSU Sports Hub — the EKSU live score app</h2>
         <p className="mt-1 text-sm leading-relaxed text-ink-muted">
           Free, installable web app for Ekiti State University football: live scores, fixtures, results, league tables, team profiles, player
           statistics and sports news. Install it from your browser on iPhone or Android — no app store needed.

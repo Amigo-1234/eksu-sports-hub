@@ -3,6 +3,7 @@ import { CompetitionBadge } from "@/components/competition/CompetitionLinkList";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { formatDayLabel, formatShortDate } from "@/lib/format";
 import { groupByCompetition, groupByDate, type CompetitionGroup } from "@/lib/grouping";
+import { slimMatch } from "@/lib/match";
 import { isLive } from "@/lib/status";
 import type { MatchSummary } from "@/lib/types";
 import { MatchRow } from "./MatchRow";
@@ -53,7 +54,7 @@ export function CompetitionMatchGroup({
       <ul className="divide-y divide-line">
         {group.matches.map((m) => (
           <li key={m.id}>
-            <MatchRow match={m} serverNow={serverNow} />
+            <MatchRow match={slimMatch(m)} serverNow={serverNow} />
           </li>
         ))}
       </ul>
@@ -83,7 +84,7 @@ export function DayHeading({ id, date, serverNow }: { id: string; date: string; 
   const label = formatDayLabel(date, serverNow);
   const full = formatShortDate(`${date}T12:00:00Z`);
   return (
-    <h2 id={id} className="mb-1.5 flex items-baseline gap-2 px-1 text-xs font-bold tracking-[0.08em] text-ink-muted uppercase">
+    <h2 id={id} className="mb-1.5 flex items-baseline gap-2 px-1 text-[13px] font-bold text-ink-muted">
       <span className="text-ink">{label}</span>
       {label !== full && <span className="font-semibold text-ink-faint">{full}</span>}
     </h2>
@@ -128,7 +129,7 @@ export function MatchCardList({
     <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
       {matches.map((m) => (
         <li key={m.id}>
-          <MatchRow match={m} serverNow={serverNow} showCompetition={showCompetition} showDate />
+          <MatchRow match={slimMatch(m)} serverNow={serverNow} showCompetition={showCompetition} showDate />
         </li>
       ))}
     </ul>

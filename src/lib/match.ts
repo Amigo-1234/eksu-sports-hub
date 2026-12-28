@@ -1,6 +1,6 @@
 import { formatKickoff } from "./format";
 import { isDisrupted, isLive, showsScore, statusLongLabel } from "./status";
-import type { ID, MatchSummary } from "./types";
+import type { Competition, ID, MatchSummary, Team } from "./types";
 
 export type Side = "home" | "away";
 
@@ -32,6 +32,30 @@ export function teamCardMatch(matches: MatchSummary[], teamId: ID): MatchSummary
     } else if (m.score && (!last || m.kickoffAt > last.kickoffAt)) last = m;
   }
   return live ?? next ?? last;
+}
+
+/* One small copy per team and competition, so a page that repeats them sends each only once. */
+const slimComps = new WeakMap<Competition, Competition>();
+const slimTeams = new WeakMap<Team, Team>();
+
+function once<T extends object>(store: WeakMap<T, T>, full: T, make: () => T): T {
+  let v = store.get(full);
+  if (!v) store.set(full, (v = make()));
+  return v;
+}
+
+export const slimTeam = (t: Team): Team => once(slimTeams, t, () => ({ ...t }));
+
+/**
+ * The match as lists need it, for sending to the browser: without the
+ * competition's full team list, description and rules (several KB each time).
+ */
+export function slimMatch(m: MatchSummary): MatchSummary {
+  const competition = once(slimComps, m.competition, () => {
+    const { id, sportId, name, shortName, season, format, category } = m.competition;
+    return { id, sportId, name, shortName, season, format, category, description: "", teamIds: [] };
+  });
+  return { ...m, homeTeam: slimTeam(m.homeTeam), awayTeam: slimTeam(m.awayTeam), competition };
 }
 
 export function matchHref(id: ID) {

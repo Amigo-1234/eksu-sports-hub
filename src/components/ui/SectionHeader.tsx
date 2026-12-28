@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { GoArrow } from "./GoArrow";
 
-/** Compact section title bar: uppercase label, optional adornment, "see all" link. */
+/** Compact section title bar: title, optional adornment, "see all" link. */
 export function SectionHeader({
   id,
   title,
@@ -19,7 +19,7 @@ export function SectionHeader({
 }) {
   return (
     <div className="mb-2 flex min-h-8 items-center justify-between gap-3 px-1">
-      <h2 id={id} className="flex items-center gap-2 font-display text-[19px] leading-none font-bold tracking-[0.02em] uppercase">
+      <h2 id={id} className="flex items-center gap-2 text-[18px] leading-tight font-bold tracking-[-0.01em]">
         {title}
         {adornment}
       </h2>

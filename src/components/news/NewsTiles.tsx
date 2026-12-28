@@ -58,12 +58,12 @@ function StoryLink({ item, className, children }: { item: NewsItem; className: s
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 
 /** Lead story: large photo, headline and summary below it. */
-export function NewsLead({ item, as: Heading = "h2" }: { item: NewsItem; as?: "h2" | "h3" }) {
+export function NewsLead({ item, as: Heading = "h2", priority = true }: { item: NewsItem; as?: "h2" | "h3"; /** Load the photo first: only where it is at the top of the page. */ priority?: boolean }) {
   return (
     <article className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       <StoryLink item={item} className={`group block ${focus} focus-visible:-outline-offset-2`}>
         <span className="relative block aspect-[16/10] bg-subtle sm:aspect-[16/9]">
-          <Photo item={item} sizes="(min-width: 1024px) 46rem, 100vw" priority />
+          <Photo item={item} sizes="(min-width: 1024px) 46rem, 100vw" priority={priority} />
         </span>
         <span className="block p-4 sm:p-5">
           <Kicker category={item.category} kind={item.kind} context={item.context} />

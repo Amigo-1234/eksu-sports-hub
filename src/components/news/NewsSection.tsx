@@ -14,8 +14,8 @@ export async function NewsSection({ limit = 4 }: { limit?: number }) {
   const rest = items.filter((i) => i.id !== lead.id).slice(0, limit - 1);
   return (
     <section aria-labelledby="sports-news">
-      <SectionHeader id="sports-news" title="Sports News" href="/news" linkLabel="All news" />
-      <NewsLead item={lead} as="h3" />
+      <SectionHeader id="sports-news" title="Sports news" href="/news" linkLabel="All news" />
+      <NewsLead item={lead} as="h3" priority={false} />
       {rest.length > 0 && (
         <div className="mt-1 divide-y divide-line">
           {rest.map((i) => (

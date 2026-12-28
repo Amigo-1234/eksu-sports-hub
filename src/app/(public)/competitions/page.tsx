@@ -11,6 +11,11 @@ import { getCompetitions, getMatches, getNow, getSports } from "@/lib/data";
 import { VC_CUP } from "@/lib/fan/league";
 import { formatKickoff, formatShortDate } from "@/lib/format";
 import type { Competition, MatchSummary } from "@/lib/types";
+import { FreshPage } from "@/components/ui/FreshPage";
+
+/* The same for everyone: served ready-made, rebuilt in the background (see the home page). */
+export const dynamic = "force-static";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Leagues",
@@ -30,6 +35,7 @@ export default async function CompetitionsPage() {
 
   return (
     <>
+      <FreshPage renderedAt={now} />
       <PageHeader title="Leagues" subtitle="Every EKSU league, cup and friendly: tables, fixtures, results and top scorers" />
       <div className="max-w-3xl space-y-7">
         {summaries.length === 0 && <EmptyState icon={<TrophyIcon size={18} />} title="No competitions yet" />}

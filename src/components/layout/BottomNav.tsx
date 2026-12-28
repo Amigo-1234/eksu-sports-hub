@@ -12,6 +12,7 @@ export function BottomNav() {
   const { live: liveCount, news: latestNews } = useShellStatus();
   const pathname = usePathname();
   const typing = useTyping();
+  const current = BOTTOM_NAV.findIndex(({ href, alsoActive = [] }) => [href, ...alsoActive].some((h) => isActivePath(pathname, h)));
 
   return (
     <nav
@@ -19,17 +20,23 @@ export function BottomNav() {
       hidden={typing}
       className="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-nav-gap)] z-40 px-3 lg:hidden"
     >
-      <ul className="pointer-events-auto mx-auto grid h-[var(--bottom-nav-h)] max-w-md grid-cols-5 gap-0.5 rounded-full border border-line-strong/60 bg-chrome/80 p-1 shadow-[0_8px_28px_rgb(0_0_0/0.22)] backdrop-blur-xl backdrop-saturate-150">
-        {BOTTOM_NAV.map(({ href, label, icon: Icon, alsoActive = [] }) => {
-          const active = [href, ...alsoActive].some((h) => isActivePath(pathname, h));
+      <ul className="pointer-events-auto relative mx-auto grid h-[var(--bottom-nav-h)] max-w-md grid-cols-5 rounded-full glass p-1">
+        {/* The lens behind the current tab: slides across when the tab changes. */}
+        <li
+          aria-hidden="true"
+          className={`glass-lens pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-full transition-[transform,opacity] duration-300 ease-out ${current < 0 ? "opacity-0" : ""}`}
+          style={{ transform: `translateX(${Math.max(0, current) * 100}%)` }}
+        />
+        {BOTTOM_NAV.map(({ href, label, icon: Icon }, i) => {
+          const active = i === current;
           const showLive = href === "/matches" && liveCount > 0;
           return (
-            <li key={href} className="flex min-w-0">
+            <li key={href} className="relative flex min-w-0">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform] active:scale-95 ${
-                  active ? "bg-ink/8 text-brand-fg" : "text-ink-muted hover:text-ink"
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-[color,transform] active:scale-95 ${
+                  active ? "text-brand-fg" : "text-ink"
                 }`}
               >
                 <span className="relative">
