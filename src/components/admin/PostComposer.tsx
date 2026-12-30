@@ -15,6 +15,7 @@ import type { DeskContext, MediaItemFull } from "@/lib/media/desk-data";
 import type { MediaCard } from "@/lib/media/public";
 import { PLATFORM_PUBLISHER, type Publisher } from "@/lib/media/publisher";
 import type { Team } from "@/lib/types";
+import { CaptionButton } from "./CaptionStudio";
 import { ConfirmAction } from "./ConfirmAction";
 import { btn, Card, inputCls, selectCls } from "./ui";
 import { useVideoUpload, VideoField } from "./VideoField";
@@ -161,6 +162,7 @@ export function PostComposer({ ctx, userId, item, previews = {}, videoUrl: saved
           <Link href={`/media/${publishedSlug}`} className={btn.primary}>
             View post
           </Link>
+          <CaptionButton source={{ type: "media", id: postId }} className={btn.secondary} />
           <ShareButton path={`/media/${publishedSlug}`} title={title} className={btn.secondary} />
           <Link href="/admin/media?status=OFFICIAL" className={btn.secondary}>
             My official posts
@@ -254,6 +256,16 @@ export function PostComposer({ ctx, userId, item, previews = {}, videoUrl: saved
               <label className={label} htmlFor="p-caption">Caption {optional}</label>
               <textarea id="p-caption" className={`${inputCls} min-h-24 py-2`} maxLength={2000} value={caption} onChange={(e) => setCaption(e.target.value)} />
             </div>
+            <CaptionButton
+              label={kind === "VIDEO" ? "Help me write the title and description" : "Help me write the caption"}
+              className={btn.small}
+              hint="Choose the match, teams and players below first. They give the text its facts."
+              source={() => ({
+                type: "draft", id: postId || null, video: kind === "VIDEO", category: currentCategory, title, description: caption, matchId: matchId || null, competitionId: competitionId || null,
+                teamIds: publisher === "TEAM" ? [teamId].filter(Boolean) : teamIds, playerIds,
+              })}
+              onUse={(channel, text) => (channel === "title" ? setTitle(text.slice(0, 140)) : setCaption(text.slice(0, 2000)))}
+            />
             <div>
               <label className={label} htmlFor="p-comp">Competition {optional}</label>
               <select id="p-comp" className={selectCls} value={match?.competition_id ?? competitionId} onChange={(e) => { setCompetitionId(e.target.value); setMatchId(""); }}>

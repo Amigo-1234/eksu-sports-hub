@@ -21,12 +21,12 @@ select throws_ok($$ insert into public.news_posts (slug, title, player_ids) valu
 select lives_ok($$ insert into public.news_ai_usage (action, model, ok, image_count) values ('generate', 'gemini-3.8-flash', true, 2) $$,
   'admin logs their own AI request');
 select is((select admin_id from public.news_ai_usage order by id desc limit 1), (select admin from u), 'the row records the admin');
-select lives_ok($$ insert into public.news_ai_usage (action, model, ok, image_count) values ('fixtures', 'gemini-3.5-flash-lite', true, 1), ('squad', 'gemini-3.5-flash-lite', false, 1) $$,
-  'admin logs fixtures and team lists read from a picture');
+select lives_ok($$ insert into public.news_ai_usage (action, model, ok, image_count) values ('fixtures', 'gemini-3.5-flash-lite', true, 1), ('squad', 'gemini-3.5-flash-lite', false, 1), ('caption', 'gemini-3.5-flash-lite', true, 0), ('announcement', 'gemini-3.5-flash-lite', true, 0), ('spotlight', 'gemini-3.5-flash-lite', true, 0) $$,
+  'admin logs picture readings and Content Studio requests');
 select throws_ok($$ insert into public.news_ai_usage (action, model, ok) values ('anything', 'x', true) $$, '23514', null, 'unknown AI actions are refused');
 select throws_ok($$ insert into public.news_ai_usage (admin_id, action, model, ok) values ((select op from u), 'generate', 'x', true) $$,
   '42501', null, 'an admin cannot log a request as someone else');
-select is((select count(*)::int from public.news_ai_usage), 3, 'admin reads the usage log');
+select is((select count(*)::int from public.news_ai_usage), 6, 'admin reads the usage log');
 select throws_ok($$ update public.news_ai_usage set ok = false $$, '42501', null, 'usage rows cannot be edited');
 select throws_ok($$ delete from public.news_ai_usage $$, '42501', null, 'usage rows cannot be deleted');
 

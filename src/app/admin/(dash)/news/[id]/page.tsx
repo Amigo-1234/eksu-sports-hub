@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
+import { CaptionButton } from "@/components/admin/CaptionStudio";
 import { ConfirmAction } from "@/components/admin/ConfirmAction";
 import { NewsFields } from "@/components/admin/NewsFields";
 import { Badge, btn, Card, PageTitle } from "@/components/admin/ui";
@@ -50,7 +51,8 @@ export default async function EditNewsPage({ params, searchParams }: PageProps<"
           </div>
         </ActionForm>
       </Card>
-      <div className="mt-4">
+      <div className="mt-4 flex flex-wrap gap-2">
+        <CaptionButton source={{ type: "news", id: post.id }} hint="Uses the last saved version of this story." className={btn.small} />
         <ConfirmAction action={deleteNews} hidden={{ id: post.id }} trigger="Delete story" triggerClass={btn.small} title={`Delete “${post.title}”?`} confirmLabel="Delete story" />
       </div>
     </>

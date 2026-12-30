@@ -19,11 +19,14 @@ export function NewsFields({
   matches,
   refs,
   ai,
+  playerId,
 }: {
   post?: AdminNewsPost;
   matches: NewsMatchOption[];
   refs: { teams: NewsRefOption[]; competitions: NewsRefOption[]; players: NewsRefOption[] };
   ai: AiStatus;
+  /** Opens the player spotlight with this player chosen. */
+  playerId?: string;
 }) {
   const sc = post?.id ?? "new";
   const linkedMissing = post?.match_id && !matches.some((m) => m.id === post.match_id);
@@ -46,7 +49,7 @@ export function NewsFields({
           {post && <input type="hidden" name="id" value={post.id} />}
           <NewsPhotos slugHint={post?.slug ?? "draft"} />
 
-          <NewsAssistantPanel matchField={matchField} />
+          <NewsAssistantPanel matchField={matchField} players={refs.players} playerId={playerId} />
 
           <div>
             <Field scope={sc} label="Headline">

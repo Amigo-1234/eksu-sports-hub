@@ -7,7 +7,8 @@ import { newsAiStatus, newsMatchOptions, newsRefOptions } from "@/lib/admin/data
 
 export const metadata: Metadata = { title: "New story" };
 
-export default async function NewNewsPage() {
+export default async function NewNewsPage({ searchParams }: PageProps<"/admin/news/new">) {
+  const { player } = await searchParams;
   const [matches, refs, ai] = await Promise.all([newsMatchOptions(), newsRefOptions(), newsAiStatus()]);
   return (
     <>
@@ -18,7 +19,7 @@ export default async function NewNewsPage() {
       />
       <Card>
         <ActionForm action={createNews}>
-          <NewsFields matches={matches} refs={refs} ai={ai} />
+          <NewsFields matches={matches} refs={refs} ai={ai} playerId={typeof player === "string" ? player : undefined} />
           <div className="mt-5 flex flex-wrap gap-2">
             <Submit className={btn.primary} name="intent" value="publish" pendingLabel="Publishing…">Publish</Submit>
             <Submit className={btn.secondary} name="intent" value="draft">Save draft</Submit>

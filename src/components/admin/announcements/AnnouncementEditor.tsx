@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode
 import { saveAnnouncementCard } from "@/lib/admin/actions/announcements";
 import { ACCENTS, CARD_FORMATS, LIMITS, type AnnouncementContent, type CardAccent, type CardFormatId } from "@/lib/announcements";
 import { btn, inputCls } from "../ui";
+import { AnnouncementHelper } from "./AnnouncementHelper";
 import { AnnouncementCard, type CardHandle } from "./AnnouncementCard";
 
 type Key = keyof typeof LIMITS;
@@ -164,9 +165,9 @@ export function AnnouncementEditor({ id, initial }: { id: string; initial: Annou
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
       {/* Preview (first on phones, right-hand column on desktop) */}
-      <section className="lg:sticky lg:top-4 lg:order-2" aria-label="Preview">
+      <section className="min-w-0 lg:sticky lg:top-4 lg:order-2" aria-label="Preview">
         <div className="rounded-2xl border border-line bg-subtle p-3 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Card size">
             {(Object.keys(CARD_FORMATS) as CardFormatId[]).map((f) => (
@@ -203,7 +204,8 @@ export function AnnouncementEditor({ id, initial }: { id: string; initial: Annou
       </section>
 
       {/* Form */}
-      <section className="space-y-5 lg:order-1" aria-label="Card content">
+      <section className="min-w-0 space-y-5 lg:order-1" aria-label="Card content">
+        <AnnouncementHelper content={c} onChange={setC} />
         {FIELDS.map((group) => (
           <fieldset key={group.title} className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <legend className="px-1 text-[13px] font-extrabold tracking-wide text-ink-muted uppercase">{group.title}</legend>

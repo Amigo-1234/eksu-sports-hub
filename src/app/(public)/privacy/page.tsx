@@ -131,8 +131,8 @@ export default function PrivacyPage() {
             <b>Render</b>: our web hosting (servers in Frankfurt, Germany).
           </li>
           <li>
-            <b>Google</b>: advertising (AdSense). Our editors also use Google Gemini to draft news from official match records and the photos they upload, and to copy fixtures from
-            posters; visitors&rsquo; personal details and what you type into Search are not sent.
+            <b>Google</b>: advertising (AdSense). Our editors also use Google Gemini to draft news from official match records and the photos they upload, to copy fixtures from
+            posters, and to word captions and announcements; visitors&rsquo; personal details and what you type into Search are not sent.
           </li>
           <li>
             <b>Browser push services</b> (such as Google, Apple and Mozilla) to deliver the alerts you switched on.

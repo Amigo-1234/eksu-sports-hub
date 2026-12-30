@@ -3,12 +3,15 @@
  * US dollars per million tokens, standard paid tier, from Google's price page
  * on 30 Dec 2026. On the free tier nothing is charged: these are estimates.
  */
-export type AiAction = "generate" | "transform" | "fixtures" | "squad";
+export type AiAction = "generate" | "transform" | "fixtures" | "squad" | "caption" | "announcement" | "spotlight";
 export const ACTION_LABEL: Record<AiAction, string> = {
   generate: "News drafts and match reports",
   transform: "News rewrites",
   fixtures: "Fixtures read from a picture",
   squad: "Team lists read from a photo",
+  caption: "Captions and video descriptions",
+  announcement: "Announcement wording",
+  spotlight: "Player spotlights",
 };
 
 const PRICES: Record<string, { from: string; input: number; output: number }[]> = {

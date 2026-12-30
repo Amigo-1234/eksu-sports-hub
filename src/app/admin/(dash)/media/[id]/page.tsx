@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaEditor } from "@/components/media/MediaEditor";
 import { FileVideo, VideoPlayer } from "@/components/media/VideoPlayer";
+import { CaptionButton } from "@/components/admin/CaptionStudio";
 import { PostComposer } from "@/components/admin/PostComposer";
 import { PublishForm, PurgeForm, ReviewForm, ToNewsForm } from "@/components/admin/MediaForms";
 import { Badge, Card, PageTitle } from "@/components/admin/ui";
@@ -97,6 +98,11 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
               {(item.status === "REJECTED" || item.status === "REMOVED") && item.photos.length > 0 && <PurgeForm id={item.id} />}
             </div>
           </Card>
+          {item.kind !== "STORY" && !["REJECTED", "REMOVED"].includes(item.status) && (
+            <Card title="Captions" description="Built from the saved title, description, match and teams.">
+              <CaptionButton source={{ type: "media", id: item.id }} label={item.kind === "VIDEO" ? "Write description" : "Write caption"} />
+            </Card>
+          )}
           <Card title="Checks">
             <dl className="space-y-2 text-sm">
               <div>

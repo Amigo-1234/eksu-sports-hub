@@ -32,7 +32,7 @@ export interface AiStatus {
 }
 
 type FieldName = "title" | "summary" | "body" | "category" | "seo_title" | "seo_description" | "slug" | "match_id" | "competition_id";
-type Snapshot = { label: string; values: Partial<Record<FieldName, string>>; teams?: string[]; photos?: NewsImage[] };
+type Snapshot = { label: string; values: Partial<Record<FieldName, string>>; teams?: string[]; players?: string[]; photos?: NewsImage[] };
 
 interface Ctx {
   status: AiStatus;
@@ -43,6 +43,7 @@ interface Ctx {
   error: string | null;
   transform: (field: TransformField, op: TransformOp) => Promise<void>;
   generate: (type: ArticleType, length: ArticleLength) => Promise<void>;
+  spotlight: (playerId: string) => Promise<void>;
   result: { draft: AiDraft; mock: boolean } | null;
   info: string | null;
   undo: Snapshot | null;
@@ -197,18 +198,50 @@ export function NewsAiProvider({ status, storageKey, children }: { status: AiSta
     setInfo(`${FIELD_LABEL[field]} updated${d.mock ? " (mock)" : ""}. Check it before publishing.`);
   }
 
+  /** Player spotlight: built from the public record (ordinary code), or by Gemini when the server is marked as paid. */
+  async function spotlight(playerId: string) {
+    const f = formOf(root.current);
+    if ((read(f, "title") || read(f, "body")) && !window.confirm("Replace the headline, summary and story with this spotlight? You can undo this.")) return;
+    setBusy("Preparing the spotlight…");
+    setError(null);
+    setInfo(null);
+    try {
+      const res = await fetch("/api/admin/ai-content", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task: "spotlight", ai: true, playerId, notes }) });
+      const d = await res.json().catch(() => null);
+      if (d?.ai || LOGGED.has(d?.code)) setUsedToday((n) => n + 1);
+      if (!d?.ok) return setError(d?.error ?? "The spotlight could not be prepared. Try again.");
+      const names: FieldName[] = ["title", "summary", "body", "category", "seo_title", "seo_description"];
+      setUndo({ label: "spotlight", values: Object.fromEntries(names.map((n) => [n, read(f, n)])), teams: selected(f, "team_ids"), players: selected(f, "player_ids") });
+      write(f, "title", d.draft.title);
+      write(f, "summary", d.draft.summary);
+      write(f, "body", d.draft.body);
+      write(f, "category", "PLAYER_SPOTLIGHT");
+      write(f, "seo_title", d.draft.title.slice(0, 70));
+      write(f, "seo_description", d.draft.summary.slice(0, 160));
+      setSelected(f, "player_ids", [...new Set([...selected(f, "player_ids"), playerId])].slice(0, 20));
+      setSelected(f, "team_ids", [...new Set([...selected(f, "team_ids"), ...(d.teamIds as string[])])].slice(0, 10));
+      const gaps = [...(d.missing as string[]), ...(d.check as string[])];
+      setInfo(`${d.ai ? "Spotlight written by Gemini" : "Spotlight built from the player's public record, without AI"}. Read it before publishing.${gaps.length ? ` Note: ${gaps.join(" ")}` : ""}`);
+    } catch {
+      setError("No connection to the server. Check your internet and try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   function undoLast() {
     if (!undo) return;
     const f = formOf(root.current);
     for (const [k, v] of Object.entries(undo.values)) write(f, k, v ?? "");
     if (undo.teams) setSelected(f, "team_ids", undo.teams);
+    if (undo.players) setSelected(f, "player_ids", undo.players);
     if (undo.photos) setPhotos(undo.photos);
     setInfo(`Undone: ${undo.label}.`);
     setUndo(null);
   }
 
   return (
-    <AiContext.Provider value={{ status, busy, usedToday, notes, setNotes, error, transform, generate, result, info, undo, undoLast, root }}>
+    <AiContext.Provider value={{ status, busy, usedToday, notes, setNotes, error, transform, generate, spotlight, result, info, undo, undoLast, root }}>
       <div ref={root} className="contents">
         {children}
       </div>
@@ -227,11 +260,12 @@ const FIELD_LABEL: Record<TransformField, string> = { title: "Headline", summary
  * "Write with AI": photos above, then one box — what happened, which match,
  * one button. Article type and length are optional (folded away).
  */
-export function NewsAssistantPanel({ matchField }: { matchField?: ReactNode }) {
-  const { status, busy, usedToday, notes, setNotes, error, generate, result, info, undo, undoLast, root } = useAi();
+export function NewsAssistantPanel({ matchField, players = [], playerId = "" }: { matchField?: ReactNode; players?: { id: string; label: string }[]; playerId?: string }) {
+  const { status, busy, usedToday, notes, setNotes, error, generate, spotlight, result, info, undo, undoLast, root } = useAi();
   const [photos] = useNewsPhotos();
   const [type, setType] = useState<ArticleType>("AUTO");
   const [length, setLength] = useState<ArticleLength>("standard");
+  const [star, setStar] = useState(players.some((p) => p.id === playerId) ? playerId : "");
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const openPreview = () => {
     const f = formOf(root.current);
@@ -308,6 +342,27 @@ export function NewsAssistantPanel({ matchField }: { matchField?: ReactNode }) {
             )}
           </button>
         </div>
+      )}
+
+      {players.length > 0 && (
+        <details className="mt-3 text-sm" open={Boolean(playerId)}>
+          <summary className="cursor-pointer font-semibold text-brand-700">Player spotlight</summary>
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 basis-56">
+              <label htmlFor="ai-star" className="mb-1 block text-sm font-bold">Player</label>
+              <select id="ai-star" value={star} onChange={(e) => setStar(e.target.value)} className={selectCls}>
+                <option value="">Choose a player</option>
+                {players.map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
+                ))}
+              </select>
+            </div>
+            <button type="button" className={btn.secondary} disabled={!star || busy !== null} onClick={() => void spotlight(star)}>
+              Prepare spotlight
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">Uses the public profile: team, position, number, appearances, goals and assists. Anything in “What happened?” is added as your note.</p>
+        </details>
       )}
 
       <div aria-live="polite" className="mt-3 grid gap-2 empty:hidden">

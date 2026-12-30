@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { AddEventForm } from "@/components/admin/AddEventForm";
 import { AssignForm } from "@/components/admin/AssignForm";
+import { CaptionButton } from "@/components/admin/CaptionStudio";
 import { ConfirmAction } from "@/components/admin/ConfirmAction";
 import { FixtureFields } from "@/components/admin/FixtureFields";
 import { JsonDiff } from "@/components/admin/JsonDiff";
@@ -260,7 +261,10 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
           </Card>
 
           {(status === "FT" || status === "SCHEDULED") && (
-            <Card title="News" description="Start a story from this match's official record. It is saved as a draft for you to check, add photos and publish.">
+            <Card title="News and social media" description="Start a story or a caption from this match's official record. A story is saved as a draft for you to check, add photos and publish.">
+              <div className="mb-3">
+                <CaptionButton source={{ type: "match", id }} />
+              </div>
               <ActionForm action={createMatchDraft}>
                 <input type="hidden" name="match_id" value={id} />
                 <input type="hidden" name="kind" value={status === "FT" ? "report" : "preview"} />

@@ -3,6 +3,40 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 7 — Content Studio (30 Dec 2026)
+
+Details, checks and costs: **docs/AI.md**, "Content Studio".
+
+### Shipped
+* **Captions** for matches, stories, media posts and players: WhatsApp,
+  Instagram, X, Facebook and short. Ready-made from the record without AI; Gemini
+  offers another wording in five tones.
+* **Video texts** in the media composer: title, short and YouTube description.
+* **Help me write** on Announcement Cards fills the existing fields, with undo.
+* **Player spotlight** in the news editor and from a player's page. Without AI on
+  Google's free plan, because it is about one person.
+* AI text that contradicts the record is refused. Players' names are hidden
+  from Google.
+* The announcement editor no longer scrolls sideways on phones.
+
+### Phase 6 check
+* `20261230100000_ai_usage_actions.sql` was applied by the owner on 30 Dec.
+* Passed: importer rules for dates, times, spellings and duplicates, limits and
+  cost sums (automated tests); live Search answers.
+* Still unverified: real poster reading and a real fixture save (need an admin login).
+
+### Waiting for the owner
+* Run `20261230200000_ai_content_actions.sql` (optional: names the new requests in
+  the usage card).
+* Decide on Google billing (see docs/AI.md, Privacy).
+
+### Recommended for Phase 8
+1. Try the tools on real matches for two weeks, then adjust the wording.
+2. Hide players' names in the news drafts too, as the captions already do.
+3. Weekly list of missing results and unnamed scorers: captions can only name
+   scorers that are recorded.
+4. Save a caption as a ready-to-print score card from the same facts.
+
 ## Phase 6 — AI where it helps (30 Dec 2026)
 
 Design, costs, limits, privacy and the full ranked list: **docs/AI.md**.
@@ -24,8 +58,6 @@ Design, costs, limits, privacy and the full ranked list: **docs/AI.md**.
   by a signed-in admin, iPhone Safari, and the changed pgTAP file (no local database).
 
 ### Waiting for the owner
-* Run `20261230100000_ai_usage_actions.sql` (optional: names the new kinds of request
-  in the usage card; until then they count as news drafts).
 * Decide on Google billing, which would unlock squad photos.
 
 ### Next

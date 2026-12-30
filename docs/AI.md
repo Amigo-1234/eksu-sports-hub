@@ -1,7 +1,7 @@
 # AI in EKSU Sports Hub
 
 How AI is used, where it is deliberately not used, what it costs and what
-protects people's data. Written 30 December 2026. Prices and Google's terms
+protects people's data. Phases 6 and 7, 30 December 2026. Prices and Google's terms
 change: check the links before relying on them.
 
 ## Principles
@@ -26,6 +26,10 @@ change: check the links before relying on them.
 | Fixtures from a poster, screenshot or PDF | Same screen | Yes | Same |
 | Squad from pasted text or spreadsheet cells | Admin → Squads → Paste a team list | No | Existing squad import |
 | Squad from a photo | Same screen | Yes, **locked** (see Privacy) | Same |
+| Captions for matches, stories, media and players | See "Content Studio" | Ready-made text: no. Rewrite: yes | Nothing is saved |
+| Video title, description, YouTube text | Admin → Media → post | Same | The media post's own save |
+| Announcement wording | Admin → Announcement Cards → Help me write | Yes | The card's own save |
+| Player spotlight | Admin → News → Write with AI → Player spotlight | No on the free plan | Saved as a story by the admin |
 | Questions in Search | `/search` | No | Nothing is saved |
 
 ## How to use the new tools
@@ -44,11 +48,54 @@ top scorers, today, tomorrow, live matches and highlights are understood.
 
 **Usage.** Admin → Settings → *AI use, last 30 days*.
 
+## Content Studio
+
+One caption box, opened from four places:
+
+* **Match:** Admin → Matches → a match → News and social media → *Write caption*.
+* **Story:** Admin → News → a story → *Write caption* (last saved version).
+* **Media:** Admin → Media → a post, or while creating one → *Help me write…*.
+  *Use as title* and *Use as caption* fill the form.
+* **Player:** Admin → Players → a player → *Write caption* or *Prepare spotlight*.
+
+It opens with **ready-made** texts for WhatsApp, Instagram, X, Facebook and a
+short version (and a title and YouTube text for videos). Ordinary code builds
+them from the record, so they are free, instant and work without Gemini.
+*Rewrite with AI* asks for all of them in one request, in one of five tones.
+Links and hashtags are always added by code.
+
+**Checks on every AI text** (`src/lib/ai/content.ts`):
+
+1. A score that is not in the record, a wrong winner, a winner in a draw, or a
+   score for an unfinished match: the text is **thrown away**.
+2. A number, or a claim such as "hat-trick" or "unbeaten", that is not in the
+   facts or notes: the admin is warned.
+3. Links, hashtags, emojis and markup written by the model are removed.
+4. In announcements, a date, time, place, issuer or contact that the admin did
+   not write is left empty.
+
+These checks cannot catch every mistake, such as a wrong word that carries no
+number. Someone must read the text.
+
+**Scorers** appear only when every goal is recorded with a name. Goals entered
+after the match have no minutes. A fixture whose kick-off has passed without a
+result is never called "next up" or "played".
+
+**Names.** Before anything is sent, registered players' names, phone numbers,
+email addresses and matric-like numbers become placeholders (PLAYER_1), and are
+put back in the answer. If the list of names cannot be read, nothing is sent.
+Names of people who are not registered players are not recognised. Content about
+one person (spotlights, interviews, portraits) is not sent on the free plan.
+
+**Videos.** Nobody at Google sees the video. The model is told it has not seen
+it and works from the title, notes and linked records.
+
 ## Architecture
 
 ```
 admin screen ─► /api/admin/news-ai   (drafts)          ┐
 admin screen ─► /api/admin/ai-read   (pictures)        ├─► src/lib/ai/gemini.ts ─► Google
+admin screen ─► /api/admin/ai-content (wording)        │
 full time    ─► src/lib/news/auto-reports.ts (drafts)  ┘        │
                                                                  └─► news_ai_usage (counts only)
 answer ─► checked and cleaned ─► form on screen ─► admin confirms ─► audited database function
@@ -58,6 +105,9 @@ answer ─► checked and cleaned ─► form on screen ─► admin confirms �
 |---|---|
 | `src/lib/ai/gemini.ts` | Key, model, fallback model, timeouts, limits, usage log, error messages |
 | `src/lib/ai/extract.ts` | Prompts and answer schemas for pictures; cleaning of answers |
+| `src/lib/ai/content.ts` | Content Studio: ready-made texts, prompts, name hiding, fact checks |
+| `src/lib/ai/content-server.ts` | Reads the public facts for a match, story, post or player |
+| `src/components/admin/CaptionStudio.tsx` | The caption box |
 | `src/lib/ai/pricing.ts` | Estimated cost from token counts |
 | `src/lib/admin/fixture-import.ts` | Dates, times (WAT), teams, grounds, duplicates, row checks |
 | `src/lib/name-match.ts` | Matching a written name to existing teams |
@@ -84,6 +134,10 @@ Token counts are assumptions until the Settings card shows real use.
 | Read a poster | 2,000 + 1,500 | $0.004 | $0.44 | $4.35 |
 | Read a squad photo | 2,000 + 2,000 | $0.006 | $0.56 | $5.60 |
 | News draft with photos | 4,000 + 2,000 | $0.006 | $0.62 | $6.20 |
+| Captions, all channels | 1,100 + 900 | $0.003 | $0.26 | $2.58 |
+| Video texts | 1,200 + 1,300 | $0.004 | $0.36 | $3.61 |
+| Announcement | 900 + 400 | $0.001 | $0.13 | $1.27 |
+| Ready-made captions, spotlights on the free plan | none | $0 | $0 | $0 |
 | Pasted text, Search questions | none | $0 | $0 | $0 |
 
 * 10 requests a day is about $0.06 a day, or under $2 a month.
@@ -138,9 +192,9 @@ Sources: [prices](https://ai.google.dev/gemini-api/docs/pricing),
 | 3 | High, **built, locked** | Squad from a photo | Paper lists retyped | Read, flag unsure rows, confirm | High in registration weeks | Squad paste | Low | About 1 cent | Personal details | Yes |
 | 4 | High, **done** | Already-registered warning | Same player entered twice | Look up names while pasting | Medium | Player records | Low | None | None new | No |
 | 5 | High, exists | Match reports and previews | Writing takes long | Drafts from official records | High | Newsroom | Done | Under 1 cent | Invented detail: facts only, reviewed | Yes |
-| 6 | Medium | Social captions and video descriptions | Written again for each channel | Button in the existing editor | Medium | `callGemini`, news facts | Low | Under 1 cent | Tone | Yes |
-| 7 | Medium | Announcement Card text | Written by hand | Shorten a finished story | Low | Newsroom rewrite | Low | Under 1 cent | None new | Helpful |
-| 8 | Medium | Player spotlight | No ready format | Article type using recorded statistics | Medium | Newsroom | Low | Under 1 cent | Praise beyond the record | Yes |
+| 6 | Medium, **done** | Social captions and video descriptions | Written again for each channel | Button in the existing editor | Medium | `callGemini`, news facts | Low | Under 1 cent | Tone | Yes |
+| 7 | Medium, **done** | Announcement Card text | Written by hand | Shorten a finished story | Low | Newsroom rewrite | Low | Under 1 cent | None new | Helpful |
+| 8 | Medium, **done** | Player spotlight | No ready format | Article type using recorded statistics | Medium | Newsroom | Low | Under 1 cent | Praise beyond the record | Yes |
 | 9 | Medium | Excel upload | Cells are copied and pasted | Read .xlsx in the browser | Low | Squad paste | Medium | None | New dependency | No |
 | 10 | Medium | Missing scorers and results reminders | Gaps stay open | Keep on the dashboard, add a weekly list | Medium | Dashboard, Matchday Control | Low | None | None new | No |
 | 11 | Low | Picture descriptions for blind readers | Often empty | Suggest when a photo is added | Low | Newsroom photos | Low | Under 1 cent | Naming the wrong person | Helpful |
@@ -160,8 +214,9 @@ Operators need speed and certainty, so they get no AI.
 
 `npm run test:ai` covers reading messages, dates, times, unknown and ambiguous
 teams, duplicates, bad model answers, ID numbers, prices and search questions.
-`npm run test:newsai` covers the newsroom. `supabase/tests/26_news_ai.test.sql`
+`npm run test:aicontent` covers captions, hidden names, wrong scores and winners,
+announcements and spotlights. `npm run test:newsai` covers the newsroom. `supabase/tests/26_news_ai.test.sql`
 covers the usage log and needs a local database.
 
-Not yet tested: a real reading by Gemini (accuracy and speed) and a real save by
-a signed-in admin. The key exists only on Render.
+Not yet tested: a real answer from Gemini for posters, captions or announcements
+(quality and speed), and the new screens with a real admin login. The key exists only on Render.

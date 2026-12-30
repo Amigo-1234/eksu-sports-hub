@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
+import { CaptionButton } from "@/components/admin/CaptionStudio";
 import { Disclosure } from "@/components/admin/Disclosure";
 import { EligibilityBadge, ScreeningActions, ScreeningBadge } from "@/components/admin/Screening";
 import { Badge, btn, Card, Empty, Field, inputCls, PageTitle, selectCls } from "@/components/admin/ui";
@@ -113,6 +114,12 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               <p className="text-sm text-ink-muted">
                 Not public. Profiles show only for cleared players in an active squad of the current season (never placeholders), unless hidden here.
               </p>
+            )}
+            {publicProfile && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link href={`/admin/news/new?player=${id}`} className={btn.primary}>Prepare spotlight</Link>
+                <CaptionButton source={{ type: "player", id }} />
+              </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               <ActionForm action={setPlayerPublicProfile}>
