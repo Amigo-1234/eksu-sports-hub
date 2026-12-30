@@ -3,6 +3,30 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 14 — Postpone and reschedule several matches (30 Dec 2026)
+
+### Shipped
+* **Postpone several** (`/admin/matches/break`): choose a competition, choose matches
+  one by one or up to a day, give a public reason, type POSTPONED. For league breaks,
+  bad weather and new timetables.
+* **Set new dates** on the same screen for every postponed match. Past dates are
+  refused. A team with two matches in a day, a shared ground and time, and night
+  kick-offs are warned about, across all competitions.
+
+### Rules to keep
+* Each match goes through the existing audited forms (`admin_set_match_outcome`,
+  `admin_reschedule_match`), one at a time. The first failure stops the rest.
+* Overdue matches are never chosen automatically: they may have been played.
+* No date is suggested. Alerts are unchanged: followers may get one for each
+  postponed match that is still to come.
+
+### Not tested
+* A signed-in admin session, a real iPhone.
+
+### Waiting
+* The MSSN League is on a New Year break. The owner is confirming with the
+  organisers; no MSSN record was changed.
+
 ## Phase 13 — Honest tables and match pages (30 Dec 2026)
 
 ### Shipped
