@@ -1,5 +1,5 @@
 import "server-only";
-import { aiMode, GEMINI_MODEL, PER_DAY_ADMIN, PER_DAY_SITE, startOfWatDay } from "@/lib/ai/gemini";
+import { aiMode, GEMINI_MODEL, personalDataAllowed, PER_DAY_ADMIN, PER_DAY_SITE, startOfWatDay } from "@/lib/ai/gemini";
 import { adminDb, must } from "./db";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
@@ -110,6 +110,7 @@ export async function newsAiStatus() {
   return {
     mode: aiMode(),
     model: GEMINI_MODEL,
+    paid: personalDataAllowed(),
     usedToday: mine.count ?? 0,
     adminDailyLimit: PER_DAY_ADMIN,
     siteToday: site.count ?? 0,

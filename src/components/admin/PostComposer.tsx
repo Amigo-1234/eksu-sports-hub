@@ -45,7 +45,7 @@ function Choice<T extends string>({ legend, value, options, onChange }: { legend
  * the video or photos, title and caption, the competition, then publish. No
  * review queue; Postgres allows this to administrators only.
  */
-export function PostComposer({ ctx, userId, item, previews = {}, videoUrl: savedVideoUrl }: { ctx: DeskContext; userId: string; item?: MediaItemFull | null; previews?: Record<string, string>; videoUrl?: string }) {
+export function PostComposer({ ctx, userId, item, previews = {}, videoUrl: savedVideoUrl, match: startMatch }: { ctx: DeskContext; match?: DeskContext["matches"][number]; userId: string; item?: MediaItemFull | null; previews?: Record<string, string>; videoUrl?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [postId, setPostId] = useState(item?.id ?? "");
@@ -61,8 +61,8 @@ export function PostComposer({ ctx, userId, item, previews = {}, videoUrl: saved
   const [link, setLink] = useState(item?.video_id ? VIDEO_PROVIDERS.youtube.watchUrl(item.video_id) : "");
   const [title, setTitle] = useState(item?.title ?? "");
   const [caption, setCaption] = useState(item?.description ?? "");
-  const [competitionId, setCompetitionId] = useState(item?.competition_id ?? "");
-  const [matchId, setMatchId] = useState(item?.match_id ?? "");
+  const [competitionId, setCompetitionId] = useState(item?.competition_id ?? startMatch?.competition_id ?? "");
+  const [matchId, setMatchId] = useState(item?.match_id ?? startMatch?.id ?? "");
   const [teamIds, setTeamIds] = useState<string[]>(item?.team_ids ?? []);
   const [playerIds, setPlayerIds] = useState<string[]>(item?.player_ids ?? []);
   const [category, setCategory] = useState(item?.category ?? "PROMO");

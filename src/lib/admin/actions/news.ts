@@ -3,7 +3,7 @@
 import { parseNewsImages } from "@/lib/news/media";
 import { matchDraft } from "@/lib/news/templates";
 import { getHeadToHead, getMatch, getMatches } from "@/lib/data";
-import { halfTimeScore } from "@/lib/events";
+import { matchFactsOf } from "@/lib/ai/match-facts";
 import { outcomeFor } from "@/lib/match";
 import { revalidatePath, updateTag } from "next/cache";
 import { notifyIndexNow } from "@/lib/indexnow";
@@ -188,7 +188,8 @@ export async function createMatchDraft(_: ActionState, fd: FormData): Promise<Ac
       venue: m.venue?.name && !/to be confirmed/i.test(m.venue.name) ? m.venue.name : null,
       status: m.status,
       score: m.score,
-      halfTime: m.status === "FULL_TIME" ? halfTimeScore(m) : null,
+      // Only when every goal is in the record with its real minute.
+      halfTime: m.status === "FULL_TIME" ? (matchFactsOf(m, Date.now()).halfTime ?? null) : null,
       events: m.events.map((e) => ({ type: e.type, side: side(e.teamId), minute: e.minute, addedTime: e.addedTime, player: e.player.name ?? null })),
       homeForm,
       awayForm,

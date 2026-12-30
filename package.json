@@ -26,6 +26,7 @@
     "test:matchday": "node --experimental-strip-types --no-warnings --test tests/matchday-v2.test.ts",
     "test:newscms": "node --experimental-strip-types --no-warnings --test tests/news-cms.test.ts",
     "test:newsai": "node --experimental-strip-types --no-warnings --test tests/news-ai.test.ts",
+    "test:graphics": "node --experimental-strip-types --no-warnings --test tests/graphics.test.ts",
     "test:aicontent": "node --experimental-strip-types --no-warnings --test tests/ai-content.test.ts",
     "test:ai": "node --experimental-strip-types --no-warnings --test tests/ai-import.test.ts tests/ask.test.ts",
     "test:paging": "node --experimental-strip-types --no-warnings --test tests/paging.test.ts",

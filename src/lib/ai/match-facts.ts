@@ -1,5 +1,6 @@
+import { halfTimeScore } from "@/lib/events";
 import type { MatchDetail } from "@/lib/types";
-import type { MatchFacts } from "./content";
+import { goalsMissing, minutesUnreliable, type MatchFacts } from "./content";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lagos" });
@@ -9,8 +10,11 @@ export function matchFactsOf(m: MatchDetail, now: number): MatchFacts {
   const at = new Date(m.kickoffAt);
   const s = m.status;
   const name = (id: string) => (id === m.homeTeamId ? m.homeTeam.name : m.awayTeam.name);
-  const status: MatchFacts["status"] = s === "SCHEDULED" && at.getTime() < now - 60 * 60_000 ? "NO_RESULT" : s === "SCHEDULED" || s === "FULL_TIME" || s === "POSTPONED" || s === "CANCELLED" || s === "ABANDONED" ? s : "LIVE";
-  return {
+  const status: MatchFacts["status"] = s === "SCHEDULED" && at.getTime() < now - 60 * 60_000 ? "NO_RESULT" : s === "SCHEDULED" || s === "FULL_TIME" || s === "POSTPONED" || s === "CANCELLED" || s === "ABANDONED" || s === "HALF_TIME" ? s : "LIVE";
+  // admin_record_result writes these notes: a walkover has no goals, a typed-in result has stand-in minutes.
+  const walkover = /^walkover\b/i.test(m.statusNote ?? "");
+  const enteredLater = /^result entered by admin/i.test(m.statusNote ?? "");
+  const facts: MatchFacts = {
     home: m.homeTeam.name,
     away: m.awayTeam.name,
     competition: m.competition.name,
@@ -32,5 +36,11 @@ export function matchFactsOf(m: MatchDetail, now: number): MatchFacts {
         own: e.type === "OWN_GOAL",
         penalty: e.type === "PENALTY_GOAL",
       })),
+    walkover,
+    enteredLater,
+    halfTime: null,
   };
+  if (status === "HALF_TIME") facts.halfTime = m.score;
+  else if (status === "FULL_TIME" && m.score && !walkover && !goalsMissing(facts) && !minutesUnreliable(facts)) facts.halfTime = halfTimeScore(m);
+  return facts;
 }

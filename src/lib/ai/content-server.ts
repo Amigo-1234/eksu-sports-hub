@@ -1,6 +1,5 @@
 import "server-only";
 import { getCompetitions, getMatch, getPlayerDirectory, getPlayerProfile, getTeams } from "@/lib/data";
-import { adminDb } from "@/lib/admin/data/db";
 import { getNewsPost } from "@/lib/admin/data/news";
 import { matchFactsOf } from "@/lib/ai/match-facts";
 import { categoryLabel } from "@/lib/media/core";
@@ -37,21 +36,6 @@ const playerNames = async (ids: string[]) => {
   const { byId } = await getPlayerDirectory();
   return ids.flatMap((id) => byId.get(id)?.player.name ?? []);
 };
-
-/**
- * Every registered player's name, public or not, so it can be hidden in free
- * text. Throws when the list cannot be read: then nothing is sent to Gemini.
- */
-export async function registeredNames(): Promise<string[]> {
-  const { db } = await adminDb();
-  const out: string[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from("players").select("display_name").order("id").range(from, from + 999);
-    if (error) throw new Error(`player names: ${error.message}`);
-    for (const r of data as { display_name: string | null }[]) if (r.display_name) out.push(r.display_name);
-    if (data.length < 1000) return out;
-  }
-}
 
 export async function captionFacts(s: CaptionSource): Promise<ContentFacts> {
   if (s.type === "match") {

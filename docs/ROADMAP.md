@@ -3,6 +3,41 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 8 — Matchday graphics and records (30 Dec 2026)
+
+### Shipped
+* **Newsroom privacy**: names, contacts and photos no longer reach Google on the
+  free plan (docs/AI.md, "Newsroom privacy").
+* **Match graphics** (Admin → Matches → a match → *Create match graphic*). Five
+  designs: matchday, upcoming fixture, half-time, full time, premium. Three
+  colours. PNG at 1080×1350, 1080×1080 and 1080×1920, or double size. Drawn in the
+  admin's browser; the server only re-reads the record before each export.
+* **Prepare matchday content** (`/admin/matches/[id]/content`): graphic, caption,
+  story draft, announcement card and media post from one record. Nothing publishes itself.
+* **Records needing attention** (`/admin/matches/attention`): missing results,
+  goals that do not match the score, unnamed scorers, missing line-ups, fixture
+  details and reports. Built when opened, last 7 days by default: the weekly review.
+
+### Rules to keep
+* Teams, score, scorers, date and ground are never typed into a graphic.
+* No full-time design unless the record says full time; no half-time score unless
+  the match is at half-time or every goal has its real minute.
+* Scorers appear only when every goal has a name.
+* Files: `src/lib/graphics/`, `src/components/admin/graphics/`,
+  `src/lib/admin/record-issues.ts`. Tests: `npm run test:graphics`.
+
+### Not tested
+* A signed-in admin session, a real Gemini answer, iPhone Safari.
+* The admin area has one (light) theme, so there is no dark version to check.
+* A match started with an emergency override is listed as missing a line-up,
+  because that column cannot be read in bulk. The page says so.
+
+### Recommended for Phase 9
+1. Clear the missing results and unnamed scorers: every output depends on them.
+2. Line-up and squad graphics from confirmed line-ups.
+3. League table and top-scorer graphics.
+4. Player photos with consent, then player-of-the-match graphics.
+
 ## Phase 7 — Content Studio (30 Dec 2026)
 
 Details, checks and costs: **docs/AI.md**, "Content Studio".

@@ -9,12 +9,14 @@ type Box = { x: number; y: number; w: number; h: number };
 
 /**
  * Pick a photo or screenshot and have it read by Gemini. The picture is shrunk
- * in the browser first, which also drops its hidden location data. For team
- * lists the admin can cover private details (matric or phone numbers): covered
- * areas are painted out before anything leaves the device.
+ * in the browser first, which also drops its hidden location data. The admin
+ * covers private details (faces, matric or phone numbers): covered areas are
+ * painted out before anything leaves the device, and the admin confirms it.
  */
 export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRead: (data: T & { mock: boolean }) => void; label: string }) {
-  const cover = kind === "squad";
+  const squad = kind === "squad";
+  const [clear, setClear] = useState(false);
+  const [pdf, setPdf] = useState<File | null>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [draft, setDraft] = useState<Box | null>(null);
@@ -41,9 +43,10 @@ export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRe
     if (!file) return;
     setError(null);
     setBoxes([]);
+    setClear(false);
     if (file.type === "application/pdf") {
-      if (cover) return setError("Use a photo or a screenshot of the list, so you can cover private details first.");
-      return send(file);
+      if (squad) return setError("Use a photo or a screenshot of the list, so you can cover private details first.");
+      return setPdf(file);
     }
     const url = URL.createObjectURL(file);
     const img = new window.Image();
@@ -60,6 +63,7 @@ export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRe
       const body = new FormData();
       body.set("kind", kind);
       body.set("file", file);
+      body.set("clear", clear ? "1" : "0");
       const res = await fetch("/api/admin/ai-read", { method: "POST", body });
       const d = await res.json().catch(() => null);
       if (!res.ok || !d?.ok) throw new Error(d?.error ?? "The picture could not be read. Try again.");
@@ -74,6 +78,8 @@ export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRe
 
   function close() {
     setImage(null);
+    setPdf(null);
+    setClear(false);
     setBoxes([]);
     if (input.current) input.current.value = "";
   }
@@ -91,8 +97,8 @@ export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRe
 
   return (
     <div>
-      <input ref={input} type="file" accept={cover ? "image/*" : "image/*,application/pdf"} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => pick(e.target.files?.[0])} />
-      {!image && (
+      <input ref={input} type="file" accept={squad ? "image/*" : "image/*,application/pdf"} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => pick(e.target.files?.[0])} />
+      {!image && !pdf && (
         <button type="button" className={btn.secondary} disabled={busy} onClick={() => input.current?.click()}>
           {busy ? "Reading…" : label}
         </button>
@@ -100,14 +106,14 @@ export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRe
       {image && (
         <div className="rounded-xl border border-line bg-surface p-3">
           <p className="text-sm font-semibold">
-            {cover ? "Cover matric numbers, phone numbers and anything else private: drag across them. Only names, shirt numbers and positions are needed." : "Check the picture is clear, then read it."}
+            {squad ? "Cover matric numbers, phone numbers and anything else private: drag across them. Only names, shirt numbers and positions are needed." : "Cover faces, phone numbers and anything else private: drag across them. Only the fixtures are needed."}
           </p>
           <canvas
             ref={canvas}
             aria-label="Picture to read"
-            className={`mt-2 max-h-[60vh] max-w-full rounded-lg border border-line ${cover ? "cursor-crosshair touch-none" : ""}`}
+            className={`mt-2 max-h-[60vh] max-w-full rounded-lg border border-line cursor-crosshair touch-none`}
             onPointerDown={(e) => {
-              if (!cover || busy) return;
+              if (busy) return;
               e.currentTarget.setPointerCapture(e.pointerId);
               start.current = at(e);
             }}
@@ -121,8 +127,12 @@ export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRe
             }}
             onPointerCancel={() => ((start.current = null), setDraft(null))}
           />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btn.primary} disabled={busy} onClick={() => canvas.current?.toBlob((b) => (b ? send(b) : setError("This picture could not be prepared. Try another.")), "image/jpeg", 0.85)}>
+          <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" className="size-5 shrink-0 accent-brand-700" checked={clear} onChange={(e) => setClear(e.target.checked)} />
+            {squad ? "Everything private is covered." : "No faces, phone numbers or private details can be seen."}
+          </label>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <button type="button" className={btn.primary} disabled={busy || !clear} onClick={() => canvas.current?.toBlob((b) => (b ? send(b) : setError("This picture could not be prepared. Try another.")), "image/jpeg", 0.85)}>
               {busy ? "Reading…" : "Read this picture"}
             </button>
             {boxes.length > 0 && (
@@ -133,6 +143,20 @@ export function PictureReader<T>({ kind, onRead, label }: { kind: ReadKind; onRe
             <button type="button" className={btn.ghost} disabled={busy} onClick={close}>
               Cancel
             </button>
+          </div>
+        </div>
+      )}
+      {pdf && (
+        <div className="rounded-xl border border-line bg-surface p-3">
+          <p className="text-sm font-semibold break-words">{pdf.name}</p>
+          <p className="mt-1 text-sm text-ink-muted">A PDF cannot be covered here. If it shows anything private, use a screenshot instead.</p>
+          <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" className="size-5 shrink-0 accent-brand-700" checked={clear} onChange={(e) => setClear(e.target.checked)} />
+            {squad ? "Everything private is covered." : "No faces, phone numbers or private details can be seen."}
+          </label>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <button type="button" className={btn.primary} disabled={busy || !clear} onClick={() => void send(pdf)}>{busy ? "Reading…" : "Read this PDF"}</button>
+            <button type="button" className={btn.ghost} disabled={busy} onClick={close}>Cancel</button>
           </div>
         </div>
       )}

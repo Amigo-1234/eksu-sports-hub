@@ -1,8 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clip, DRAFT_SCHEMA, generatePrompt, mockDraft, parseDraft, slugify, SYSTEM_INSTRUCTION, type AiDraft, type AiRequest } from "./ai/core";
-import { aiMode, callGemini, logUsage, PER_DAY_SITE, startOfWatDay } from "@/lib/ai/gemini";
-import { loadCandidates, loadFacts } from "./ai/server";
+import { aiMode, callGemini, logUsage, personalDataAllowed, PER_DAY_SITE, startOfWatDay } from "@/lib/ai/gemini";
+import { createMask, PLACEHOLDER_RULE, showJson, wrongWinner } from "@/lib/ai/content";
+import { registeredNames } from "@/lib/ai/names";
+import { loadCandidates, loadFacts, storyMatch } from "./ai/server";
+import { hideRequest } from "./ai/privacy";
 
 /*
  * Automatic full-time match reports.
@@ -122,9 +125,16 @@ async function draftNextReport(db: SupabaseClient): Promise<void> {
     await logUsage(db, { action: "generate", mock: true, ok: true, image_count: 0 });
   } else {
     const cand = await loadCandidates(db);
+    // Names are hidden from Google unless the server is marked as paid; if the list cannot be read, nothing is sent.
+    const paid = personalDataAllowed();
+    const scorers = facts.match.events.flatMap((e) => e.match(/ — (.+?) \(/)?.[1] ?? []).filter((n) => !/not named/.test(n));
+    const mask = createMask(scorers, paid ? [] : await registeredNames(db), !paid);
+    const hidden = hideRequest(req, facts, mask);
     try {
-      const out = await callGemini({ system: SYSTEM_INSTRUCTION, prompt: generatePrompt(input, facts, cand), images: [], schema: DRAFT_SCHEMA, maxOutputTokens: 8192 });
-      draft = parseDraft(out.text, 0, cand);
+      const out = await callGemini({ system: SYSTEM_INSTRUCTION + (mask.hidden() ? PLACEHOLDER_RULE : ""), prompt: generatePrompt(input, hidden.facts, cand), images: [], schema: DRAFT_SCHEMA, maxOutputTokens: 8192 });
+      draft = parseDraft(showJson(out.text, mask), 0, cand);
+      const match = await storyMatch(m.id);
+      if (match && wrongWinner([draft.headline, draft.summary, draft.body].join("\n"), match)) throw new Error("BAD_OUTPUT");
       await logUsage(db, { action: "generate", mock: false, ok: true, image_count: 0, input_tokens: out.inputTokens, output_tokens: out.outputTokens, model: out.model });
     } catch (e) {
       await logUsage(db, { action: "generate", mock: false, ok: false, error_code: (e as { code?: string })?.code ?? "ERROR", image_count: 0 });

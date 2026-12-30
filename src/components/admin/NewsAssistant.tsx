@@ -29,6 +29,8 @@ export interface AiStatus {
   model: string;
   usedToday: number;
   adminDailyLimit: number;
+  /** Google bills this server: names and photos may be sent. */
+  paid: boolean;
 }
 
 type FieldName = "title" | "summary" | "body" | "category" | "seo_title" | "seo_description" | "slug" | "match_id" | "competition_id";
@@ -124,6 +126,7 @@ export function NewsAiProvider({ status, storageKey, children }: { status: AiSta
         competitionId: read(form, "competition_id") || null,
         teamIds: selected(form, "team_ids"),
         playerIds: selected(form, "player_ids"),
+        category: read(form, "category"),
       },
     };
   };
@@ -184,7 +187,7 @@ export function NewsAiProvider({ status, storageKey, children }: { status: AiSta
       }),
     );
     const backup = d.model && d.model !== status.model ? ` Written by the backup model ${d.model} because ${status.model} was busy.` : "";
-    setInfo(d.mock ? "Mock draft added (test stand-in, not Gemini). Replace it before publishing." : `Draft added to the form below. Read it carefully, fix anything wrong, then save or publish.${backup}`);
+    setInfo(d.mock ? "Mock draft added (test stand-in, not Gemini). Replace it before publishing." : `Draft added to the form below. Read it carefully, fix anything wrong, then save or publish.${d.photosKept ? " Your photos were not sent to Google, so describe each one yourself." : ""}${backup}`);
   }
 
   async function transform(field: TransformField, op: TransformOp) {
@@ -338,7 +341,7 @@ export function NewsAssistantPanel({ matchField, players = [], playerId = "" }: 
                 <Spinner /> Writing… (up to two minutes)
               </>
             ) : (
-              `✦ Write the story${photos.length ? ` from ${Math.min(photos.length, NEWS_AI_MAX_PHOTOS)} photo${photos.length === 1 ? "" : "s"}` : ""}`
+              `✦ Write the story${photos.length && status.paid ? ` from ${Math.min(photos.length, NEWS_AI_MAX_PHOTOS)} photo${photos.length === 1 ? "" : "s"}` : ""}`
             )}
           </button>
         </div>
@@ -411,9 +414,16 @@ export function NewsAssistantPanel({ matchField, players = [], playerId = "" }: 
         <details className="mt-3 text-xs text-ink-muted">
           <summary className="cursor-pointer">What is sent to Google Gemini?</summary>
           <p className="mt-1">
-            Up to {NEWS_AI_MAX_PHOTOS} of this story&apos;s photos, your notes, the current story text (for rewrites) and public facts from the linked match (teams,
-            date, venue, score, scorers). Never matric numbers or contact details. On Google&apos;s free tier Google may use this to improve its products, so keep
-            private information out of notes and photos. The AI never publishes: you review and press Publish.
+            {status.paid ? (
+              <>Up to {NEWS_AI_MAX_PHOTOS} of this story&apos;s photos, your notes, the current story text (for rewrites) and public facts from the linked match, with players&apos; names.</>
+            ) : (
+              <>
+                Your notes, the current story text (for rewrites) and public facts from the linked match. Photos stay here. Registered players&apos; names, phone numbers and emails are
+                replaced first and put back in the answer. Other people&apos;s names are not recognised, so leave private details out. Interviews, injuries and other stories about one
+                person are not sent.
+              </>
+            )}{" "}
+            Never matric numbers. The AI never publishes: you review and press Publish.
           </p>
         </details>
       )}

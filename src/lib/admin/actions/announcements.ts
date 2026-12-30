@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { matchAnnouncement } from "@/lib/ai/content";
+import { matchFactsOf } from "@/lib/ai/match-facts";
+import { getMatch } from "@/lib/data";
 import { cleanContent, DEFAULT_CONTENT, type AnnouncementContent } from "@/lib/announcements";
 import type { ActionState } from "../types";
 import { adminAction, check, id, Invalid, ok } from "./util";
@@ -19,6 +22,23 @@ export async function createAnnouncementCard(): Promise<ActionState> {
   let newId: string | null = null;
   const res = await adminAction(async ({ db }) => {
     const { data, error } = await db.from("announcement_cards").insert({ title: DEFAULT_CONTENT.title, content: DEFAULT_CONTENT }).select("id").single();
+    if (missingTable(error)) throw new Invalid(MISSING);
+    check({ data, error });
+    newId = (data as { id: string }).id;
+    return ok("Card created.");
+  });
+  if (res?.ok && newId) redirect(`/admin/announcements/${newId}`);
+  return res;
+}
+
+/** New card filled from a match record by ordinary code, then open it in the editor. */
+export async function createMatchAnnouncement(_: ActionState, fd: FormData): Promise<ActionState> {
+  let newId: string | null = null;
+  const res = await adminAction(async ({ db }) => {
+    const m = await getMatch(id(fd, "match_id", "Match"));
+    if (!m || m.isDemo) throw new Invalid("That match is not public, so a card cannot be made from it.");
+    const content = cleanContent({ ...DEFAULT_CONTENT, ...matchAnnouncement(matchFactsOf(m, Date.now())), accent: "navy" });
+    const { data, error } = await db.from("announcement_cards").insert({ title: content.title, content }).select("id").single();
     if (missingTable(error)) throw new Invalid(MISSING);
     check({ data, error });
     newId = (data as { id: string }).id;

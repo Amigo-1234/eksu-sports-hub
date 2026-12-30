@@ -1,9 +1,10 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getMatch } from "@/lib/data";
-import { halfTimeScore } from "@/lib/events";
 import { statusLongLabel } from "@/lib/status";
 import { NEWS_MEDIA_BUCKET } from "../media";
+import { matchFactsOf } from "@/lib/ai/match-facts";
+import { goalsMissing, minutesUnreliable, type MatchFacts } from "@/lib/ai/content";
 import type { AiCandidates, AiFacts, AiRequest } from "./core";
 
 /*
@@ -11,11 +12,9 @@ import type { AiCandidates, AiFacts, AiRequest } from "./core";
  * photos from the news-media bucket. The Gemini call itself, rate limits and
  * the usage log are shared with every AI feature: src/lib/ai/gemini.ts.
  *
- * What is sent to Gemini: the chosen story photos (max 4), the editor's notes,
- * and public match facts (teams, competition, date, venue, score, recorded
- * events with player names) plus the names of linked teams/players and the
- * public list of team/competition/fixture names for link suggestions.
- * Never sent: matriculation numbers, registration records, contact details.
+ * On Google's free plan names and contact details are hidden first, and photos
+ * are not sent (see ./privacy.ts). Never sent: matriculation numbers,
+ * registration records, contact details.
  */
 
 /* ---------------------------- facts ------------------------------ */
@@ -50,12 +49,10 @@ export async function loadFacts(req: AiRequest, db: SupabaseClient): Promise<AiF
         return `${min} ${EVENT[e.type]} — ${who} (${e.type === "OWN_GOAL" ? `credited to ${forTeam}` : forTeam})${assist}`;
       });
     const venue = m.venue?.name && !/to be confirmed/i.test(m.venue.name) ? m.venue.name : null;
-    // A half-time score can only be worked out when every goal is in the record.
-    const loggedGoals = m.events.filter((e) => e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL").length;
-    const goalsIncomplete = m.score ? loggedGoals < m.score.home + m.score.away : false;
-    // Several goals all stamped 90' (or later) almost always means they were entered after the final whistle.
-    const goalMinutes = m.events.filter((e) => e.type === "GOAL" || e.type === "PENALTY_GOAL" || e.type === "OWN_GOAL").map((e) => e.minute);
-    const timingUnreliable = goalMinutes.length >= 2 && goalMinutes.every((min) => min >= 90);
+    // The same checked facts as captions and graphics (lib/ai/match-facts.ts).
+    const checked = matchFactsOf(m, Date.now());
+    const goalsIncomplete = !checked.walkover && goalsMissing({ ...checked, score: m.score });
+    const timingUnreliable = minutesUnreliable(checked);
     const started = m.status !== "SCHEDULED" && m.status !== "POSTPONED" && m.status !== "CANCELLED";
     facts.match = {
       home: m.homeTeam.name,
@@ -65,9 +62,9 @@ export async function loadFacts(req: AiRequest, db: SupabaseClient): Promise<AiF
       date: DAY.format(new Date(m.kickoffAt)),
       kickoff: TIME.format(new Date(m.kickoffAt)),
       venue,
-      status: m.status === "FULL_TIME" ? "Full time" : statusLongLabel(m.status),
+      status: checked.walkover ? "Full time: awarded as a walkover, the match was not played" : m.status === "FULL_TIME" ? "Full time" : statusLongLabel(m.status),
       score: started ? m.score : null,
-      halfTime: m.status === "FULL_TIME" && !goalsIncomplete && !timingUnreliable ? halfTimeScore(m) : null,
+      halfTime: m.status === "FULL_TIME" ? (checked.halfTime ?? null) : null,
       goalsIncomplete,
       timingUnreliable,
       events,
@@ -77,6 +74,12 @@ export async function loadFacts(req: AiRequest, db: SupabaseClient): Promise<AiF
   if (comp?.data && !m) facts.competition = (comp.data as { name: string }).name;
   facts.players = ((players?.data ?? []) as { display_name: string | null }[]).map((p) => p.display_name ?? "").filter(Boolean);
   return facts;
+}
+
+/** The checked match behind a story, to compare the draft with. */
+export async function storyMatch(matchId: string | null): Promise<MatchFacts | undefined> {
+  const m = matchId ? await getMatch(matchId).catch(() => null) : null;
+  return m ? matchFactsOf(m, Date.now()) : undefined;
 }
 
 /** Public names the model may suggest linking (keys only; ids stay on the server). */

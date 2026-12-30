@@ -54,8 +54,14 @@ export interface MatchFacts {
   kickoff: string;
   venue: string | null;
   /** NO_RESULT: kick-off has passed, but no result was entered. */
-  status: "SCHEDULED" | "NO_RESULT" | "LIVE" | "FULL_TIME" | "POSTPONED" | "CANCELLED" | "ABANDONED";
+  status: "SCHEDULED" | "NO_RESULT" | "LIVE" | "HALF_TIME" | "FULL_TIME" | "POSTPONED" | "CANCELLED" | "ABANDONED";
   score: { home: number; away: number } | null;
+  /** Only when it can be proved: the match is at half-time, or every goal was logged as it happened. */
+  halfTime?: { home: number; away: number } | null;
+  /** The result was awarded, not played. */
+  walkover?: boolean;
+  /** The result was typed in afterwards: goal minutes are stand-ins, not real. */
+  enteredLater?: boolean;
   goals: Goal[];
 }
 
@@ -98,7 +104,7 @@ const comp = (m: MatchFacts) => {
 /** Fewer goals logged than the score shows: nobody may be presented as "the scorers". */
 export const goalsMissing = (m: MatchFacts) => Boolean(m.score && m.goals.length !== m.score.home + m.score.away);
 /** Every goal stamped 90'+ was entered after the final whistle: minutes are not real. */
-export const minutesUnreliable = (m: MatchFacts) => m.goals.length >= 2 && m.goals.every((g) => parseInt(g.minute, 10) >= 90);
+export const minutesUnreliable = (m: MatchFacts) => Boolean(m.enteredLater) || (m.goals.length >= 2 && m.goals.every((g) => parseInt(g.minute, 10) >= 90));
 
 /** "Galacticos: Samad 12', 40'; Ade 70' (pen)" for each side; empty unless every goal is recorded with a name. */
 export function scorerLines(m: MatchFacts): string[] {
@@ -123,6 +129,7 @@ function resultSentence(m: MatchFacts): string {
   const s = m.score!;
   if (w === "draw") return `${m.home} and ${m.away} drew ${s.home}–${s.away} in the ${comp(m)}.`;
   const [l, a, b] = w === m.home ? [m.away, s.home, s.away] : [m.home, s.away, s.home];
+  if (m.walkover) return `${w} have been awarded a ${a}–${b} walkover against ${l} in the ${comp(m)}.`;
   return `${w} beat ${l} ${a}–${b} in the ${comp(m)}.`;
 }
 const fixtureSentence = (m: MatchFacts) => `${m.home} face ${m.away} in the ${comp(m)} on ${m.date} at ${time12(m.kickoff)}${m.venue ? `, ${m.venue}` : ""}.`;
@@ -132,12 +139,18 @@ function matchParts(m: MatchFacts): { heading: string; sentence: string; details
   switch (m.status) {
     case "FULL_TIME":
       return m.score
-        ? { heading: `Full time: ${scoreLine(m)}`, sentence: resultSentence(m), details: [comp(m), ...scorerLines(m)] }
+        ? { heading: `${m.walkover ? "Walkover" : "Full time"}: ${scoreLine(m)}`, sentence: resultSentence(m), details: [comp(m), ...scorerLines(m)] }
         : { heading: `${m.home} v ${m.away}`, sentence: `${m.home} and ${m.away} have played in the ${comp(m)}.`, details: [comp(m)] };
     case "SCHEDULED":
       return { heading: `Next up: ${m.home} v ${m.away}`, sentence: fixtureSentence(m), details: [comp(m), `${m.date}, ${time12(m.kickoff)}`, ...where] };
     case "NO_RESULT":
       return { heading: `${m.home} v ${m.away}`, sentence: `${m.home} v ${m.away} in the ${comp(m)} was set for ${m.date}.`, details: [comp(m), m.date, ...where] };
+    case "HALF_TIME":
+      if (m.halfTime) {
+        const s = `${m.home} ${m.halfTime.home}–${m.halfTime.away} ${m.away}`;
+        return { heading: `Half-time: ${s}`, sentence: `It is ${s} at half-time in the ${comp(m)}.`, details: [comp(m), ...where] };
+      }
+    // falls through: no half-time score to give
     case "LIVE":
       return { heading: `Now playing: ${m.home} v ${m.away}`, sentence: `${m.home} and ${m.away} are playing now in the ${comp(m)}.`, details: [comp(m), ...where] };
     default: {
@@ -148,7 +161,7 @@ function matchParts(m: MatchFacts): { heading: string; sentence: string; details
 }
 
 const HASHTAGS = "#EKSU #EKSUSportsHub";
-const LEAD: Record<MatchFacts["status"], string> = { SCHEDULED: "Match details", NO_RESULT: "Match page", LIVE: "Follow it live", FULL_TIME: "Match page", POSTPONED: "Match page", CANCELLED: "Match page", ABANDONED: "Match page" };
+const LEAD: Record<MatchFacts["status"], string> = { SCHEDULED: "Match details", NO_RESULT: "Match page", LIVE: "Follow it live", HALF_TIME: "Follow it live", FULL_TIME: "Match page", POSTPONED: "Match page", CANCELLED: "Match page", ABANDONED: "Match page" };
 
 /** Adds the link and hashtags to a text. Only code ever writes these. */
 export function finish(channel: Channel, text: string, f: ContentFacts): string {
@@ -200,11 +213,11 @@ export function missingFacts(f: ContentFacts): string[] {
   const out: string[] = [];
   const m = f.match;
   if (m) {
-    if (m.status === "LIVE") out.push("The match is still being played. Write the result after full time.");
+    if (m.status === "LIVE" || m.status === "HALF_TIME") out.push("The match is still being played. Write the result after full time.");
     if (m.status === "NO_RESULT") out.push("The result is not recorded yet. Enter it first to get a result caption.");
     if (m.status === "SCHEDULED" && !m.venue) out.push("Venue not confirmed.");
     if (m.status === "FULL_TIME" && !m.score) out.push("No final score recorded.");
-    if (m.status === "FULL_TIME" && m.score && m.score.home + m.score.away > 0) {
+    if (m.status === "FULL_TIME" && m.score && m.score.home + m.score.away > 0 && !m.walkover) {
       if (goalsMissing(m)) out.push("Not every goal is recorded, so scorers are left out.");
       else if (m.goals.some((g) => !g.player)) out.push("A scorer is not named in the record, so scorers are left out.");
       else if (minutesUnreliable(m)) out.push("Goals were entered after the match, so minutes are left out.");
@@ -221,12 +234,14 @@ export function factLines(f: ContentFacts): string[] {
   if (m) {
     out.push(`Match: ${m.home} v ${m.away}`, `Competition: ${comp(m)}`, `Date: ${m.date}`, `Kick-off: ${time12(m.kickoff)} (${m.kickoff})`);
     if (m.venue) out.push(`Venue: ${m.venue}`);
-    out.push(`Status: ${{ SCHEDULED: "Not played yet", NO_RESULT: "Kick-off has passed. The result is not recorded: do not say it was played or who won", LIVE: "Being played now", FULL_TIME: "Full time", POSTPONED: "Postponed", CANCELLED: "Cancelled", ABANDONED: "Abandoned" }[m.status]}`);
+    out.push(`Status: ${{ SCHEDULED: "Not played yet", NO_RESULT: "Kick-off has passed. The result is not recorded: do not say it was played or who won", LIVE: "Being played now", HALF_TIME: "Half-time, not finished", FULL_TIME: "Full time", POSTPONED: "Postponed", CANCELLED: "Cancelled", ABANDONED: "Abandoned" }[m.status]}`);
     if (m.status === "FULL_TIME" && m.score) {
       const w = winner(m);
+      if (m.walkover) out.push("The result was awarded as a walkover: the match was not played");
       out.push(`Final score: ${scoreLine(m)}`, w === "draw" ? "Result: a draw" : `Winner: ${w}`);
       out.push(...scorerLines(m).map((l) => `Scorers, ${l}`));
     }
+    if (m.status === "HALF_TIME" && m.halfTime) out.push(`Half-time score: ${m.home} ${m.halfTime.home}–${m.halfTime.away} ${m.away}`);
   } else if (f.competition) out.push(`Competition: ${shortCompetition(f.competition)}`);
   if (f.category) out.push(`Kind: ${f.category}`);
   if (f.teams.length) out.push(`Teams: ${f.teams.join(", ")}`);
@@ -294,6 +309,29 @@ const pairs = (s: string) => [...s.matchAll(/(?<![\d/])(\d{1,2})\s?[–—-]\s?(
 const CLAIMS = ["hat-trick", "hat trick", "brace", "champion", "champions", "unbeaten", "record", "historic", "first-ever", "debut", "man of the match", "best player", "top scorer", "injury", "injured", "sold out", "comeback", "last-minute", "clean sheet", "thrashed", "dominated", "stunning"];
 const has = (hay: string, w: string) => new RegExp(`(?<![\\p{L}])${esc(w)}(?![\\p{L}])`, "iu").test(hay);
 
+/** Names the losing side as the winner, or a winner in a draw. */
+export function wrongWinner(text: string, m: MatchFacts): string | null {
+  const w = winner(m);
+  if (!w) return null;
+  const beat = "(?:beat|beats|defeat|defeats|defeated|won|win|wins|edged|overcame|see off|saw off)";
+  if (w === "draw") return new RegExp(`\\b${beat}\\b`, "i").test(text) ? "it named a winner, but the match was a draw" : null;
+  const loser = w === m.home ? m.away : m.home;
+  return new RegExp(`${esc(loser)}\\s+(?:\\w+\\s+){0,2}?${beat}\\b`, "i").test(text) ? "it named the wrong winner" : null;
+}
+
+/** Health, police or bereavement: about a person even without the name, so never sent on the free plan. */
+export const sensitiveTopic = (text: string) =>
+  /\b(?:injur(?:y|ies|ed)|concussion|hospital\w*|surgery|fracture\w*|illness|sick|diagnos\w+|pregnan\w+|died|dead|death|passed away|burial|funeral|condolence\w*|arrest\w*|police|assault\w*|harass\w*|suspended by|expelled)\b/i.test(text.replace(/\binjury[ -]time\b/gi, ""));
+
+/** Puts real names back into every text of a JSON answer. */
+export function showJson(raw: string | undefined, mask: Mask): string {
+  const walk = (v: unknown): unknown => (typeof v === "string" ? mask.show(v) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v);
+  return JSON.stringify(walk(json(raw)));
+}
+
+/** Added to the newsroom's instructions when names are hidden. */
+export const PLACEHOLDER_RULE = "\n10. Words such as PLAYER_1 or CONTACT_1 stand for real names and details. Copy them exactly, underscore and number included. Never invent one, and do not use one in the slug.";
+
 /**
  * `wrong`: contradicts the record, so the text must not be used.
  * `check`: not found in the record or the notes; the admin is told.
@@ -302,18 +340,11 @@ export function checkWriting(text: string, source: string, m?: MatchFacts): { wr
   const known = new Set(pairs(source).flatMap((p) => [p, p.split("-").reverse().join("-")]));
   const badScore = pairs(text).find((p) => !known.has(p));
   if (badScore && m) return { wrong: `it gave a score (${badScore.replace("-", "–")}) that is not in the record`, check: [] };
-  const w = m ? winner(m) : null;
-  if (m && w) {
-    const beat = "(?:beat|beats|defeat|defeats|defeated|won|win|wins|edged|overcame|see off|saw off)";
-    if (w === "draw") {
-      if (new RegExp(`\\b${beat}\\b`, "i").test(text)) return { wrong: "it named a winner, but the match was a draw", check: [] };
-    } else {
-      const loser = w === m.home ? m.away : m.home;
-      if (new RegExp(`${esc(loser)}\\s+(?:\\w+\\s+){0,2}?${beat}\\b`, "i").test(text)) return { wrong: "it named the wrong winner", check: [] };
-    }
-  }
-  if (m && m.status !== "FULL_TIME" && pairs(text).length) return { wrong: "it gave a score for a match that is not finished", check: [] };
+  const winner = m && wrongWinner(text, m);
+  if (winner) return { wrong: winner, check: [] };
+  if (m && m.status !== "FULL_TIME" && m.status !== "HALF_TIME" && pairs(text).length) return { wrong: "it gave a score for a match that is not finished", check: [] };
   const src = numbers(source);
+  if (badScore) return { wrong: null, check: [`The score ${badScore.replace("-", "–")} is not in the record.`] };
   const check = [...numbers(text)].filter((n) => !src.has(n)).map((n) => `“${n}” is not in the record or your notes.`);
   for (const c of CLAIMS) if (has(text, c) && !has(source, c)) check.push(`“${c}” is not in the record or your notes.`);
   return { wrong: null, check: check.slice(0, 6) };
@@ -393,6 +424,15 @@ export function parseCaptions(raw: string | undefined, f: ContentFacts, notes: s
 }
 
 /* --------------------------- announcements --------------------------- */
+
+/** A card built from a match record with ordinary code; the admin edits it in the card editor. */
+export function matchAnnouncement(m: MatchFacts): { title: string; subtitle: string; body: string; bullets: string; date: string; time: string; venue: string } {
+  const p = matchParts(m);
+  const open = m.status === "SCHEDULED";
+  const v = `${m.home} v ${m.away}`;
+  const title = open ? v : m.status === "FULL_TIME" && m.score ? `${m.walkover ? "Walkover" : "Full time"}: ${scoreLine(m)}` : m.status === "POSTPONED" ? `Match postponed: ${v}` : m.status === "CANCELLED" ? `Match cancelled: ${v}` : m.status === "ABANDONED" ? `Match abandoned: ${v}` : v;
+  return { title: clip(title, 120), subtitle: clip(comp(m), 200), body: p.sentence, bullets: m.status === "FULL_TIME" ? scorerLines(m).join("\n") : "", date: open ? m.date : "", time: open ? time12(m.kickoff) : "", venue: open ? (m.venue ?? "") : "" };
+}
 
 export const ANNOUNCE_FIELDS = { title: 120, subtitle: 200, body: 2000, bullets: 800, date: 60, time: 40, venue: 100, cta: 60, issuedBy: 80, issuedRole: 80, contact: 120 } as const;
 export type AnnounceField = keyof typeof ANNOUNCE_FIELDS;

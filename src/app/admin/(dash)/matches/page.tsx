@@ -64,6 +64,9 @@ export default async function MatchesPage({ searchParams }: PageProps<"/admin/ma
         description="All times in campus time (WAT)."
         actions={
           <>
+            <Link href="/admin/matches/attention" className={btn.secondary}>
+              Records needing attention
+            </Link>
             <Link href="/admin/matches/import" className={btn.secondary}>
               Add from a message or poster
             </Link>

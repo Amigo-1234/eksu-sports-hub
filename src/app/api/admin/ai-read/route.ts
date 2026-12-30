@@ -37,6 +37,7 @@ export async function POST(request: Request) {
   const kind = form.get("kind");
   if (kind !== "fixtures" && kind !== "squad") return fail("Choose what to read.");
   if (kind === "squad" && !personalDataAllowed()) return fail("Reading team lists from photos is switched off: they hold students' personal details, which Google's free plan does not allow.", 403, "PERSONAL_DATA");
+  if (!personalDataAllowed() && form.get("clear") !== "1") return fail("Confirm that no faces, phone numbers or private details can be seen. Cover them first, or paste the fixtures as text.", 403, "PERSONAL_DATA");
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return fail("Choose a picture to read.");
   if (file.size > READ_MAX_BYTES) return fail("That file is too large. Use one under 3 MB.", 413);

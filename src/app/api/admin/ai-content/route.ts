@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { assertAdmin } from "@/lib/admin/permissions";
 import {
   ANNOUNCE_SCHEMA, ANNOUNCE_SYSTEM, announcePrompt, CAPTION_SYSTEM, captionPrompt, captionSchema, createMask, factLines, missingFacts, parseAnnouncement, parseCaptions,
-  parseContentRequest, parseSpotlight, readyMade, SPOTLIGHT_SCHEMA, spotlightDraft, spotlightLines, spotlightMissing, spotlightPrompt, type ContentRequest,
+  parseContentRequest, parseSpotlight, readyMade, sensitiveTopic, SPOTLIGHT_SCHEMA, spotlightDraft, spotlightLines, spotlightMissing, spotlightPrompt, type ContentRequest,
 } from "@/lib/ai/content";
-import { captionFacts, ContentError, registeredNames, spotlightFacts } from "@/lib/ai/content-server";
+import { captionFacts, ContentError, spotlightFacts } from "@/lib/ai/content-server";
 import { aiMode, AiFailure, callGemini, checkLimits, FAILURE_STATUS, logUsage, personalDataAllowed, withInFlight } from "@/lib/ai/gemini";
+import { registeredNames } from "@/lib/ai/names";
 import type { AiAction } from "@/lib/ai/pricing";
 import { isSameOrigin } from "@/lib/same-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -26,6 +27,7 @@ export const maxDuration = 150;
 const fail = (error: string, status = 400, code?: string) => NextResponse.json({ ok: false, error, code }, { status });
 const OFF = "Gemini is not set up on this server. You can still write the text yourself.";
 const PERSONAL = "This is about one person. Google's free plan does not allow personal details, so the text is built from the record instead.";
+const SENSITIVE = "This mentions health, police or a bereavement. Such details are not sent to Google on the free plan, even without a name. Please write it yourself.";
 const ACTION: Record<ContentRequest["task"], AiAction> = { captions: "caption", announcement: "announcement", spotlight: "spotlight" };
 
 export async function POST(request: Request) {
@@ -42,7 +44,8 @@ export async function POST(request: Request) {
     if (req.task === "announcement") {
       if (!req.ai) return fail("Unknown request.");
       if (mode === "off") return fail(OFF, 503, "OFF");
-      const mask = createMask([], paid ? [] : await registeredNames(), !paid);
+      if (!paid && sensitiveTopic(req.notes)) return fail(SENSITIVE, 403, "PERSONAL_DATA");
+      const mask = createMask([], paid ? [] : await registeredNames(await createSupabaseServerClient()), !paid);
       const prompt = mask.hide(announcePrompt(req.notes, req.tone));
       return await generate(req, auth.identity.id, { system: ANNOUNCE_SYSTEM, prompt, schema: ANNOUNCE_SCHEMA, manual: "fill in the card yourself" }, (raw) => parseAnnouncement(raw, req.notes, mask), () => ({
         draft: { title: "[MOCK] Announcement", subtitle: "", body: req.notes, bullets: "", date: "", time: "", venue: "", cta: "", issuedBy: "", issuedRole: "", contact: "" }, missing: ["This is the test stand-in, not Gemini."], check: [],
@@ -60,13 +63,14 @@ export async function POST(request: Request) {
 
     const facts = await captionFacts(req.source);
     const captions = readyMade(facts);
-    const canAi = mode !== "off" && (paid || !facts.personal);
-    const ready = { facts: factLines(facts), missing: missingFacts(facts), canAi, why: canAi ? null : mode === "off" ? OFF : PERSONAL };
+    const sensitive = sensitiveTopic(`${facts.title}\n${facts.text}\n${req.notes}`);
+    const canAi = mode !== "off" && (paid || (!facts.personal && !sensitive));
+    const ready = { facts: factLines(facts), missing: missingFacts(facts), canAi, why: canAi ? null : mode === "off" ? OFF : sensitive ? SENSITIVE : PERSONAL };
     if (!req.ai) return NextResponse.json({ ok: true, ai: false, captions, check: [], note: null, ...ready });
     if (!canAi) return fail(ready.why!, 403, "PERSONAL_DATA");
     if (!Object.values(captions).some(Boolean) && !req.notes) return fail("Add a title, a match or a note first, so there is something to write about.");
     const known = [...new Set([...facts.players, ...(facts.match?.goals ?? []).flatMap((g) => g.player ?? [])])];
-    const mask = createMask(known, paid ? [] : await registeredNames(), !paid);
+    const mask = createMask(known, paid ? [] : await registeredNames(await createSupabaseServerClient()), !paid);
     return await generate(
       req,
       auth.identity.id,

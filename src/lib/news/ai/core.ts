@@ -356,6 +356,8 @@ export interface AiRequestBase {
   competitionId: string | null;
   teamIds: string[];
   playerIds: string[];
+  /** The story category chosen in the form (interviews and spotlights are about one person). */
+  category?: string;
 }
 export type AiRequest =
   | (AiRequestBase & { action: "generate"; type: ArticleType; length: ArticleLength; photos: string[] })
@@ -373,6 +375,7 @@ export function parseAiRequest(raw: unknown): AiRequest | string {
     competitionId: uuidOrNull(r.competitionId),
     teamIds: uuids(r.teamIds, 10),
     playerIds: uuids(r.playerIds, 20),
+    category: typeof r.category === "string" ? r.category.slice(0, 40) : "",
   };
   if (r.action === "generate") {
     if (!(typeof r.type === "string" && r.type in ARTICLE_TYPES)) return "Choose an article type.";

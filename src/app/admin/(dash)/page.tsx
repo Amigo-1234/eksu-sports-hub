@@ -78,7 +78,12 @@ export default async function AdminDashboard() {
           className="2xl:order-2"
           title="To do"
           description="Everything that needs you, most urgent first. Tap an item to go straight to the fix."
-          actions={<Link href="/admin/matchday" className={btn.ghost}>Control centre<GoArrow /></Link>}
+          actions={
+            <>
+              <Link href="/admin/matches/attention" className={btn.ghost}>Match records<GoArrow /></Link>
+              <Link href="/admin/matchday" className={btn.ghost}>Control centre<GoArrow /></Link>
+            </>
+          }
         >
           {d.tasks.length === 0 && routine.length === 0 ? (
             <Empty title="Nothing needs attention" />

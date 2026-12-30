@@ -75,6 +75,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
             <Link href={`/admin/matchday?m=${id}`} className={btn.primary}>
               Matchday checklist
             </Link>
+            <Link href={`/admin/matches/${id}/content`} className={btn.secondary}>
+              Prepare matchday content
+            </Link>
             <Link href={`/admin/matches/new?from=${id}`} className={btn.secondary}>
               Duplicate
             </Link>
@@ -260,18 +263,21 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
             </ActionForm>
           </Card>
 
-          {(status === "FT" || status === "SCHEDULED") && (
+          {(status === "FT" || status === "SCHEDULED" || status === "HT") && (
             <Card title="News and social media" description="Start a story or a caption from this match's official record. A story is saved as a draft for you to check, add photos and publish.">
-              <div className="mb-3">
+              <div className="mb-3 flex flex-wrap gap-2">
+                <Link href={`/admin/matches/${id}/content#graphic`} className={btn.primary}>
+                  Create match graphic
+                </Link>
                 <CaptionButton source={{ type: "match", id }} />
               </div>
-              <ActionForm action={createMatchDraft}>
+              {status !== "HT" && <ActionForm action={createMatchDraft}>
                 <input type="hidden" name="match_id" value={id} />
                 <input type="hidden" name="kind" value={status === "FT" ? "report" : "preview"} />
                 <Submit className={btn.secondary} pendingLabel="Building draft…">
                   {status === "FT" ? "Create match report draft" : "Create match preview draft"}
                 </Submit>
-              </ActionForm>
+              </ActionForm>}
             </Card>
           )}
 

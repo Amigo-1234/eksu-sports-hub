@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   announcePrompt, captionPrompt, channelsFor, checkWriting, createMask, factLines, missingFacts, parseAnnouncement, parseCaptions, parseContentRequest,
-  parseSpotlight, readyMade, scorerLines, spotlightDraft, spotlightMissing, tidy, type ContentFacts, type MatchFacts, type SpotlightFacts,
+  parseSpotlight, readyMade, matchAnnouncement, PLACEHOLDER_RULE, scorerLines, sensitiveTopic, showJson, wrongWinner, spotlightDraft, spotlightMissing, tidy, type ContentFacts, type MatchFacts, type SpotlightFacts,
 } from "../src/lib/ai/content.ts";
+import { blockedReason, draftWarnings, hideRequest } from "../src/lib/news/ai/privacy.ts";
+import { factsBlock, generatePrompt, parseAiRequest, transformPrompt } from "../src/lib/news/ai/core.ts";
 
 const goal = (team: string, player: string | null, minute: string, x = {}) => ({ team, player, minute, own: false, penalty: false, ...x });
 const ft: MatchFacts = {
@@ -136,4 +138,74 @@ test("requests are checked before anything runs", () => {
   assert.equal(typeof parseContentRequest({ task: "spotlight" }), "string");
   const ok = parseContentRequest({ task: "captions", source: { type: "match", id }, tone: "toString", ai: "yes" });
   assert.ok(typeof ok === "object" && ok.tone === "professional" && ok.ai === false);
+});
+
+/* ---------------------------- newsroom privacy ---------------------------- */
+
+const request = (x = {}) => {
+  const r = parseAiRequest({ action: "generate", type: "REPORT", length: "standard", notes: "Samad Bello ran the game. Call 0705 151 6542.", photos: [], matchId: null, competitionId: null, teamIds: [], playerIds: [], ...x });
+  if (typeof r === "string") throw new Error(r);
+  return ("req" in r ? r.req : r) as Parameters<typeof blockedReason>[0];
+};
+const facts = {
+  players: ["Samad Bello"], teams: ["Galacticos"], competition: "NLO Cup",
+  match: { home: "Roms", away: "Galacticos", competition: "NLO Cup", round: "Matchday 2", date: "Saturday", venue: null, status: "Full time", score: "0-3", halfTime: null, events: ["12' Goal (Galacticos) — Samad Bello (assist: Ade Kola)"], goalsIncomplete: false, timingUnreliable: false },
+} as unknown as Parameters<typeof hideRequest>[1];
+
+test("news drafts and rewrites: no name or phone number is in what is sent", () => {
+  const mask = createMask(["Samad Bello"], ["Ade Kola"]);
+  const gen = hideRequest(request(), facts, mask);
+  const cand = { teams: [{ key: "T1", id: "t1", name: "Galacticos" }], competitions: [], matches: [] };
+  const sent = generatePrompt({ type: "REPORT", length: "standard", notes: gen.req.notes, photoCount: 0 } as Parameters<typeof generatePrompt>[0], gen.facts, cand);
+  assert.doesNotMatch(sent, /Samad|Bello|Kola|0705/);
+  assert.match(sent, /PLAYER_\d ran the game\. Call CONTACT_1/);
+  assert.match(sent, /Galacticos/);
+  const token = /PLAYER_\d(?= ran)/.exec(sent)![0];
+  const back = JSON.parse(showJson(JSON.stringify({ headline: `${token} shines`, tags: [token], n: 2 }), mask));
+  assert.deepEqual(back, { headline: "Samad Bello shines", tags: ["Samad Bello"], n: 2 });
+  assert.throws(() => showJson(JSON.stringify({ headline: "PLAYER_99 shines" }), mask));
+  assert.match(PLACEHOLDER_RULE, /PLAYER_1/);
+  assert.match(factsBlock(facts), /Samad Bello/); // the original facts are untouched
+});
+
+test("a rewrite hides names in the story text too", () => {
+  const req = { ...request(), action: "transform", mode: "SHORTER", field: "body", instruction: "", current: { title: "Samad Bello shines", summary: "", body: "Bello scored twice. Email a.b@mail.com." } } as unknown as Parameters<typeof hideRequest>[0];
+  const h = hideRequest(req, facts, createMask(["Samad Bello"], [])) as unknown as { req: { current: { title: string; body: string } }; facts: typeof facts };
+  assert.doesNotMatch(JSON.stringify(h), /Samad|Bello|a\.b@/);
+  void transformPrompt;
+});
+
+test("stories about one person, health, police or bereavement are not sent on the free plan", () => {
+  assert.equal(blockedReason(request()), null);
+  assert.ok(blockedReason(request({ type: "INTERVIEW" })));
+  assert.ok(blockedReason(request({ type: "INJURY" })));
+  assert.ok(blockedReason(request({ category: "PLAYER_SPOTLIGHT" })));
+  assert.ok(blockedReason(request({ notes: "Our captain was injured and is in hospital" })));
+  assert.ok(blockedReason({ ...request(), notes: "" }), "photos alone cannot be described");
+  assert.equal(sensitiveTopic("The winner came in injury time"), false);
+  assert.equal(sensitiveTopic("A minute of silence after the death of a fan"), true);
+});
+
+test("a draft that contradicts the record is pointed out", () => {
+  assert.ok(wrongWinner("Roms beat Galacticos in style", ft));
+  assert.equal(wrongWinner("Galacticos beat Roms", ft), null);
+  assert.ok(wrongWinner("Roms won it late", { ...ft, score: { home: 1, away: 1 } }));
+  assert.match(draftWarnings("Roms beat Galacticos 3-0.", facts, "", ft).join(), /Compare the result/);
+  assert.match(draftWarnings("Galacticos led 7-1.", facts, "", ft).join(), /7–1/);
+});
+
+test("half-time, walkover and typed-in results are described as what they are", () => {
+  const ht = readyMade(about({ ...ft, status: "HALF_TIME", score: null, halfTime: { home: 0, away: 2 } })).short!;
+  assert.match(ht, /0–2 .*at half-time/);
+  assert.doesNotMatch(ht, /beat|full/i);
+  assert.match(readyMade(about({ ...ft, walkover: true, goals: [] })).short!, /awarded a 3–0 walkover/);
+  assert.deepEqual(scorerLines({ ...ft, enteredLater: true }), ["Galacticos: Samad Bello (2); Tunde Ojo"]);
+});
+
+test("an announcement card is filled from the record only", () => {
+  const a = matchAnnouncement(next);
+  assert.deepEqual([a.title, a.date, a.time, a.venue], ["Roms v Galacticos", "Saturday 19 December 2026", "4:00 PM", "EKSU Football Pitch"]);
+  assert.equal(matchAnnouncement({ ...next, venue: null }).venue, "");
+  assert.equal(matchAnnouncement({ ...next, status: "POSTPONED" }).date, "");
+  assert.match(matchAnnouncement(ft).title, /^Full time: Roms 0–3 Galacticos$/);
 });

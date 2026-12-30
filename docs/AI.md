@@ -1,7 +1,7 @@
 # AI in EKSU Sports Hub
 
 How AI is used, where it is deliberately not used, what it costs and what
-protects people's data. Phases 6 and 7, 30 December 2026. Prices and Google's terms
+protects people's data. Phases 6 to 8, 30 December 2026. Prices and Google's terms
 change: check the links before relying on them.
 
 ## Principles
@@ -86,9 +86,41 @@ email addresses and matric-like numbers become placeholders (PLAYER_1), and are
 put back in the answer. If the list of names cannot be read, nothing is sent.
 Names of people who are not registered players are not recognised. Content about
 one person (spotlights, interviews, portraits) is not sent on the free plan.
+The newsroom follows the same rules: see "Newsroom privacy".
 
 **Videos.** Nobody at Google sees the video. The model is told it has not seen
 it and works from the title, notes and linked records.
+
+## Newsroom privacy (Phase 8)
+
+News drafts, rewrites and automatic reports are older than the Content Studio and
+used to send names and story photos. On the free plan they now follow
+`src/lib/news/ai/privacy.ts`:
+
+| What | On the free plan |
+|---|---|
+| Registered players' names, phone numbers, emails, matric-like numbers | Replaced before sending, put back in the answer |
+| Story photos | Never sent; the admin describes each photo |
+| Interviews, injury news, player spotlights | Refused, with a way to write without AI |
+| Text about health, police or a bereavement | Refused in the newsroom, captions and announcements |
+| Fixture posters | The admin can cover faces and must confirm that nothing private is visible; the server refuses without it |
+| List of names cannot be read | Nothing is sent |
+
+Removing a name does not always make a text anonymous, which is why whole
+subjects are refused. The word check is a list, so it can miss an unusual wording.
+Names of people who are not registered players (coaches, officials, guests) are
+**not** recognised: admins must leave private details out.
+
+A manual draft that names the wrong winner, or a score that is not in the record,
+gets a warning under "Check before publishing". An automatic report with the wrong
+winner is thrown away.
+
+## Match facts and graphics (Phase 8)
+
+`matchFactsOf()` (`src/lib/ai/match-facts.ts`) is the one source for captions,
+drafts, announcement cards and graphics. It separates scheduled, no result yet,
+live, half-time, full time, postponed, cancelled, abandoned and walkover. Graphics
+and "records needing attention" use **no AI**.
 
 ## Architecture
 
@@ -106,6 +138,8 @@ answer ─► checked and cleaned ─► form on screen ─► admin confirms �
 | `src/lib/ai/gemini.ts` | Key, model, fallback model, timeouts, limits, usage log, error messages |
 | `src/lib/ai/extract.ts` | Prompts and answer schemas for pictures; cleaning of answers |
 | `src/lib/ai/content.ts` | Content Studio: ready-made texts, prompts, name hiding, fact checks |
+| `src/lib/ai/names.ts` | Registered names to hide; throws when unreadable |
+| `src/lib/news/ai/privacy.ts` | What the newsroom may send on the free plan |
 | `src/lib/ai/content-server.ts` | Reads the public facts for a match, story, post or player |
 | `src/components/admin/CaptionStudio.tsx` | The caption box |
 | `src/lib/ai/pricing.ts` | Estimated cost from token counts |
