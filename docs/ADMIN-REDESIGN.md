@@ -145,5 +145,5 @@ a choice; filling in form fields is not counted. No times were measured.
 | E. Read a competition's table | 3, on 3 pages | 3, on 2 pages |
 | F. See what needs doing today | Scroll, 3.2 screens | Scroll, 1.9 screens |
 
-Not improved: Missing results is still long (12 screens with 58 matches), because every
-match needs its own score boxes. Its competition filter shortens it.
+Missing results was shortened on 31 December: one line per match, 20 at a time, with the
+paste box folded. 12.3 screens became 2.0 with the same 58 matches.

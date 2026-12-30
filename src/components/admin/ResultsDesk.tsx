@@ -12,6 +12,7 @@ import { btn, Card, Empty, Field, inputCls, selectCls } from "./ui";
 type Entry = { home: string; away: string; walkover: boolean };
 const EMPTY: Entry = { home: "", away: "", walkover: false };
 const LATE = 12 * 3600_000;
+const PAGE = 20;
 
 /** Every fixture waiting for a result on one screen. Each one is checked and saved on its own, through the audited result form. */
 export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet: boolean; now: number }) {
@@ -20,6 +21,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
   const [read, setRead] = useState<ReadResults | null>(null);
   const [competition, setCompetition] = useState("");
   const [entries, setEntries] = useState<Record<string, Entry>>({});
+  const [limit, setLimit] = useState(PAGE);
   const [checking, setChecking] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<{ id: string; text: string }[]>([]);
@@ -37,6 +39,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
   function fill() {
     const r = readResults(text, waiting);
     setRead(r);
+    setLimit(Math.max(PAGE, Object.keys(r.scores).length));
     setCompetition("");
     setEntries((all) => ({ ...all, ...Object.fromEntries(Object.entries(r.scores).map(([id, s]) => [id, { home: String(s.home), away: String(s.away), walkover: false }])) }));
   }
@@ -58,6 +61,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
   const filled = read ? Object.keys(read.scores).length : 0;
   // Scores read from the message come first, so they are easy to check.
   const order = read ? [...shown].sort((a, b) => Number(b.id in read.scores) - Number(a.id in read.scores)) : shown;
+  const page = order.slice(0, limit);
 
   return (
     <div className="space-y-4">
@@ -88,16 +92,21 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
         </Card>
       ) : (
         <>
-          <Card title="1. Where do the results come from?">
-            <Field label="Source (public, saved with each match)" hint="e.g. “Result from the tournament chairman”. If the scorers are unknown, say so.">
+          <Card>
+            <Field label="Where do the results come from? (public, saved with each match)" hint="e.g. “Result from the tournament chairman”. If the scorers are unknown, say so.">
               <input className={`${inputCls} text-[16px]`} maxLength={250} value={source} onChange={(e) => setSource(e.target.value)} />
             </Field>
-          </Card>
-          <Card title="2. Paste a results message (optional)" description="One match per line, such as “Darul Sunah 2-1 Shonibare”. It only fills in the scores below.">
-            <textarea aria-label="Results message" className={`${inputCls} min-h-28 text-[16px]`} maxLength={RESULTS_TEXT_MAX} value={text} onChange={(e) => setText(e.target.value)} />
-            <button type="button" className={`${btn.secondary} mt-3`} disabled={!text.trim()} onClick={fill}>
-              Fill in the scores
-            </button>
+            <div className="grid items-start gap-x-3 lg:grid-cols-2">
+              <details className="mt-3 rounded-lg border border-line px-3 py-1">
+                <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold lg:min-h-8">Paste a results message</summary>
+                <p className="mb-2 text-sm text-ink-muted">One match per line, such as “Darul Sunah 2-1 Shonibare”. It only fills in the scores below.</p>
+                <textarea aria-label="Results message" className={`${inputCls} min-h-28 text-[16px]`} maxLength={RESULTS_TEXT_MAX} value={text} onChange={(e) => setText(e.target.value)} />
+                <button type="button" className={`${btn.secondary} my-2`} disabled={!text.trim()} onClick={fill}>
+                  Fill in the scores
+                </button>
+              </details>
+              {toAsk(shown).length > 0 && <AskOrganisers text={resultsRequest(shown)} count={toAsk(shown).length} max={ASK_MAX} />}
+            </div>
             <div aria-live="polite" className="mt-3 text-sm empty:hidden">
               {read && (
                 <>
@@ -115,21 +124,31 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
               )}
             </div>
           </Card>
-          <Card title={`3. Check and save · ${shown.length}`} description="Goals are saved without a scorer. Name the scorers afterwards.">
-            {competitions.length > 1 && (
-              <Field label="Competition">
-                <select className={selectCls} value={competition} onChange={(e) => setCompetition(e.target.value)}>
-                  <option value="">All</option>
+          <Card
+            title={`Check and save · ${shown.length}`}
+            description="Goals are saved without a scorer. Name the scorers afterwards."
+            actions={
+              competitions.length > 1 && (
+                <select
+                  aria-label="Competition"
+                  className={`${selectCls} w-60! max-w-full`}
+                  value={competitions.includes(competition) ? competition : ""}
+                  onChange={(e) => {
+                    setCompetition(e.target.value);
+                    setLimit(PAGE);
+                  }}
+                >
+                  <option value="">All competitions</option>
                   {competitions.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
-              </Field>
-            )}
-            {toAsk(shown).length > 0 && <AskOrganisers text={resultsRequest(shown)} count={toAsk(shown).length} max={ASK_MAX} />}
-            {!source.trim() && <p className="mt-3 text-sm font-semibold text-warn">Fill in the source above before saving.</p>}
-            <ul className="mt-2 divide-y divide-line">
-              {order.map((m) => {
+              )
+            }
+          >
+            {!source.trim() && <p className="mb-1 text-sm font-semibold text-warn">Fill in where the results come from before saving.</p>}
+            <ul className="-my-1 divide-y divide-line">
+              {page.map((m) => {
                 const e = entries[m.id] ?? EMPTY;
                 const score = /^\d{1,2}$/.test(e.home) && /^\d{1,2}$/.test(e.away) && Number(e.home) <= 50 && Number(e.away) <= 50;
                 const level = e.walkover && score && Number(e.home) === Number(e.away);
@@ -139,51 +158,58 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
                     aria-label={`${m[side].name} goals`}
                     inputMode="numeric"
                     maxLength={2}
-                    className={`${inputCls} w-16! text-center text-lg! font-bold tabular-nums`}
+                    className={`${inputCls} w-14! px-1! text-center text-base! font-bold tabular-nums`}
                     value={e[side]}
                     onChange={(ev) => set(m.id, { [side]: ev.target.value.replace(/\D/g, "") })}
                   />
                 );
                 return (
-                  <li key={m.id} className="py-4">
-                    <p className="text-xs text-ink-muted">
-                      {m.competition}
-                      {m.round ? ` · ${m.round}` : ""} · {formatWatDateTime(m.at)}
-                    </p>
-                    <div className="mt-2 grid max-w-xl grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-2">
-                      <span className="text-right font-bold break-words">{m.home.short_name}</span>
-                      {box("home")}
-                      {box("away")}
-                      <span className="font-bold break-words">{m.away.short_name}</span>
+                  <li key={m.id} className="py-3 lg:py-1.5">
+                    <div className="grid gap-x-4 gap-y-2 xl:grid-cols-[11rem_minmax(0,1fr)_auto] xl:items-center">
+                      <p className="flex flex-wrap gap-x-1.5 text-xs text-ink-muted xl:block">
+                        <span className="xl:block">
+                          {m.competition}
+                          {m.round ? ` · ${m.round}` : ""}
+                        </span>
+                        <span className="tabular-nums">{formatWatDateTime(m.at)}</span>
+                      </p>
+                      <div className="grid max-w-xl grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-center gap-2 text-sm">
+                        <span className="text-right font-semibold break-words">{m.home.short_name}</span>
+                        {box("home")}
+                        {box("away")}
+                        <span className="font-semibold break-words">{m.away.short_name}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        {checking === m.id ? (
+                          <>
+                            <button type="button" className={btn.primary} disabled={busy} onClick={() => save(m)}>
+                              {busy ? "Saving…" : `Yes, save ${e.home}–${e.away}${e.walkover ? " walkover" : ""}`}
+                            </button>
+                            <button type="button" className={btn.ghost} disabled={busy} onClick={() => setChecking(null)}>
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <label className="flex min-h-11 items-center gap-2 text-sm lg:min-h-0">
+                              <input type="checkbox" className="size-5 accent-brand-700 lg:size-4" checked={e.walkover} onChange={(ev) => set(m.id, { walkover: ev.target.checked })} />
+                              Walkover
+                            </label>
+                            <Link href={`/admin/matches/${m.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-fg underline lg:min-h-0">
+                              Not played?
+                            </Link>
+                            <button type="button" className={btn.secondary} disabled={busy || !score || level || loud || source.trim().length < 3} onClick={() => setChecking(m.id)}>
+                              Save result
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                     {m.played && (
-                      <p className="mt-2 max-w-xl text-sm font-semibold text-warn">
+                      <p className="mt-1 max-w-4xl text-[13px] font-semibold text-warn">
                         Already played? {m.played.home} {m.played.score} {m.played.away} was recorded for {formatWatDateTime(m.played.at)}. If this fixture was moved to that date, use “Not played?” to cancel it. Saving a score here counts a second match.
                       </p>
                     )}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <label className="flex min-h-11 items-center gap-2 text-sm">
-                        <input type="checkbox" className="size-5 accent-brand-700" checked={e.walkover} onChange={(ev) => set(m.id, { walkover: ev.target.checked })} />
-                        Walkover
-                      </label>
-                      <Link href={`/admin/matches/${m.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-fg underline">
-                        Not played?
-                      </Link>
-                      {checking === m.id ? (
-                        <span className="flex flex-wrap items-center gap-2">
-                          <button type="button" className={btn.primary} disabled={busy} onClick={() => save(m)}>
-                            {busy ? "Saving…" : `Yes, save ${e.home}–${e.away}`}
-                          </button>
-                          <button type="button" className={btn.ghost} disabled={busy} onClick={() => setChecking(null)}>
-                            Cancel
-                          </button>
-                        </span>
-                      ) : (
-                        <button type="button" className={btn.secondary} disabled={busy || !score || level || loud || source.trim().length < 3} onClick={() => setChecking(m.id)}>
-                          Save result
-                        </button>
-                      )}
-                    </div>
                     {level && <p className="mt-1 text-sm font-semibold text-warn">A walkover needs a winner, such as 3–0.</p>}
                     <p aria-live="polite" className="mt-1 text-sm font-semibold text-loss empty:hidden">
                       {errors[m.id]}
@@ -192,6 +218,14 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
                 );
               })}
             </ul>
+            {order.length > limit && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3 text-[13px] text-ink-muted">
+                <button type="button" className={btn.secondary} onClick={() => setLimit((n) => n + PAGE)}>
+                  Show {Math.min(PAGE, order.length - limit)} more
+                </button>
+                {limit} of {order.length} shown
+              </div>
+            )}
           </Card>
         </>
       )}

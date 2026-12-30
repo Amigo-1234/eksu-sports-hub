@@ -35,8 +35,8 @@ export function SendMessage({ text, label }: { text: string; label: string }) {
 /** A message for the organisers about the matches listed on the screen. */
 export function AskOrganisers({ text, count, max }: { text: string; count: number; max: number }) {
   return (
-    <details className="mt-3 rounded-lg border border-line p-3">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">Ask someone for these</summary>
+    <details className="mt-3 rounded-lg border border-line px-3 py-1">
+      <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold lg:min-h-8">Ask someone for these</summary>
       <p className="mt-2 text-sm text-ink-muted">
         {count > max ? `The message has the ${max} newest of ${count} matches. Choose a competition for a shorter one. ` : ""}Send it to the organiser or a captain. When it comes back filled in, paste it above.
       </p>
