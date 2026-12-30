@@ -32,6 +32,8 @@ export interface Dashboard {
   };
   live: LiveMatch[];
   todayMatches: MatchRow[];
+  /** Scheduled in the next 7 days, soonest first. */
+  nextMatches: MatchRow[];
   warnings: Warning[];
   readiness: Readiness[];
   /** Actionable to-do lists (results, operators, line-ups, reports, news drafts). */
@@ -202,6 +204,7 @@ export async function getDashboard(): Promise<Dashboard> {
     },
     live,
     todayMatches: todayMatches.rows,
+    nextMatches: upcomingScheduled.filter((m) => Date.parse(m.scheduled_at) <= now + 7 * 864e5),
     warnings: warnings.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "high" ? -1 : 1)),
   };
 }

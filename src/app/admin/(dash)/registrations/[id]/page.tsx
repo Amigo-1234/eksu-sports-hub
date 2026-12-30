@@ -189,7 +189,7 @@ function Person({
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-4">
         {app ? (
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-lg font-extrabold text-white tabular-nums">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-lg font-bold text-white tabular-nums">
             {p.shirt_number ?? "?"}
           </span>
         ) : (
@@ -247,7 +247,7 @@ function Person({
           {p.official_player && (
             <p className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-ink-muted">Player record:</span>
-              <Link href={`/admin/players/${p.official_player.id}`} className="font-bold text-brand-700 hover:underline">
+              <Link href={`/admin/players/${p.official_player.id}`} className="font-bold text-brand-fg hover:underline">
                 {p.official_player.name ?? "Player"}
               </Link>
               {p.screening && (

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { AssignForm } from "@/components/admin/AssignForm";
 import { AutoRefresh } from "@/components/admin/AutoRefresh";
-import { Badge, btn, Card, Empty, inputCls, PageTitle, StatusBadge } from "@/components/admin/ui";
+import { Badge, btn, Card, Empty, PageTitle, StatusBadge } from "@/components/admin/ui";
 import { GoArrow } from "@/components/ui/GoArrow";
 import { createMatchDraft } from "@/lib/admin/actions/news";
 import { getMatchdayDetail, listPickerMatches, type PickerRow } from "@/lib/admin/data/matchday";
@@ -11,6 +11,8 @@ import { listAssignableOperators } from "@/lib/admin/data/staff";
 import { matchdaySteps, matchesQuery, progress, type Step } from "@/lib/admin/matchday";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
 import { dateKey } from "@/lib/format";
+import { FilterForm } from "@/components/admin/FilterForm";
+import { FilterSearch } from "@/components/admin/ListTools";
 
 export const metadata: Metadata = { title: "Matchday Control" };
 
@@ -40,7 +42,7 @@ function PickerList({ title, rows, selected, q }: { title: string; rows: PickerR
   if (rows.length === 0) return null;
   return (
     <section>
-      <h3 className="mb-1.5 text-xs font-extrabold tracking-wide text-ink-muted uppercase">
+      <h3 className="mb-1.5 text-xs font-bold text-ink-muted">
         {title} <span className="tabular-nums">({rows.length})</span>
       </h3>
       <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
@@ -118,19 +120,15 @@ export default async function MatchdayPage({ searchParams }: PageProps<"/admin/m
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <div className="order-2 min-w-0 space-y-4 lg:order-1">
-          <form action="/admin/matchday" className="flex gap-2" role="search">
-            <label htmlFor="md-q" className="sr-only">
-              Search matches
-            </label>
-            <input id="md-q" name="q" defaultValue={q} placeholder="Search team or competition" className={`${inputCls} text-[16px] sm:text-sm`} />
-            <button className={btn.secondary}>Search</button>
-          </form>
+      <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)]">
+        <div className="order-2 min-w-0 space-y-3 lg:sticky lg:top-18 lg:order-1 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:pr-1">
+          <FilterForm action="/admin/matchday" label="Find a match" values={{ q }} keep={{ m: rawM || undefined }}>
+            <FilterSearch value={q} placeholder="Team or competition" className="w-full" />
+          </FilterForm>
           {q && (
             <p className="text-xs text-ink-muted">
               {filtered.length} match{filtered.length === 1 ? "" : "es"} for “{q}”.{" "}
-              <Link href="/admin/matchday" className="font-semibold text-brand-700 underline">
+              <Link href="/admin/matchday" className="font-semibold text-brand-fg underline">
                 Clear
               </Link>
             </p>
@@ -147,7 +145,7 @@ export default async function MatchdayPage({ searchParams }: PageProps<"/admin/m
           )}
         </div>
 
-        <div className="order-1 min-w-0 space-y-6 lg:order-2">
+        <div className="order-1 min-w-0 space-y-4 lg:order-2">
           {!sel ? (
             <Card>
               <Empty title={selectedId ? "Match not found" : "Choose a match"}>Pick a match from the list, or create a fixture.</Empty>
@@ -161,7 +159,7 @@ export default async function MatchdayPage({ searchParams }: PageProps<"/admin/m
                     {prog.done}/{prog.total} steps done
                   </span>
                 </div>
-                <h2 className="mt-3 font-display text-2xl leading-tight font-extrabold break-words uppercase">
+                <h2 className="mt-3 font-display text-2xl leading-tight font-bold break-words">
                   {sel.row.home.name} {sel.row.status === "SCHEDULED" ? "v" : `${sel.detail.state.match.home_score}–${sel.detail.state.match.away_score}`} {sel.row.away.name}
                 </h2>
                 <p className="mt-1 text-sm text-ink-muted">
@@ -185,13 +183,13 @@ export default async function MatchdayPage({ searchParams }: PageProps<"/admin/m
               </Card>
 
               <Card title="Checklist">
-                <ol className="space-y-2">
+                <ol className="-mx-4 -my-3.5 divide-y divide-line">
                   {steps.map((s) => {
                     const ui = STATE_UI[s.state];
                     return (
                       <li key={s.key}>
-                        <Link href={s.href} className="flex min-h-14 items-start gap-3 rounded-xl border border-line p-3 hover:border-brand-300 hover:bg-subtle">
-                          <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-extrabold ${ui.cls}`} aria-label={ui.label}>
+                        <Link href={s.href} className="flex min-h-12 items-start gap-3 px-4 py-2.5 hover:bg-subtle">
+                          <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${ui.cls}`} aria-label={ui.label}>
                             {ui.icon}
                           </span>
                           <span className="min-w-0 flex-1">
@@ -223,7 +221,7 @@ export default async function MatchdayPage({ searchParams }: PageProps<"/admin/m
                   {operators.length === 0 ? (
                     <p className="text-sm text-ink-muted">
                       No active operators.{" "}
-                      <Link href="/admin/staff" className="font-semibold text-brand-700 underline">
+                      <Link href="/admin/staff" className="font-semibold text-brand-fg underline">
                         Invite staff
                       </Link>{" "}
                       first.

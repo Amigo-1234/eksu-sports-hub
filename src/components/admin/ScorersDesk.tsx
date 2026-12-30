@@ -67,7 +67,7 @@ export function ScorersDesk({ matches }: { matches: OpenMatch[] }) {
 
   const saved = Object.entries(done);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {saved.length > 0 && (
         <Card title={`Saved now · ${saved.length}`}>
           <ul className="space-y-1 text-sm">

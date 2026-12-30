@@ -18,7 +18,7 @@ export default async function PreviewNewsPage({ params }: PageProps<"/admin/news
   const paragraphs = post.body.replace(/\r\n/g, "\n").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
   const [lead, ...gallery] = post.images;
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="site-colours mx-auto max-w-2xl">
       <p className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
         Preview of the last saved version{post.status === "DRAFT" ? " — this draft is not public." : "."}
         <Link href={`/admin/news/${post.id}`} className="underline">Back to editing</Link>

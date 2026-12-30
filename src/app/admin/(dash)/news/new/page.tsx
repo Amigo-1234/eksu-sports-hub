@@ -14,11 +14,11 @@ export default async function NewNewsPage({ searchParams }: PageProps<"/admin/ne
     <>
       <PageTitle
         title="New story"
-        back={{ href: "/admin/news", label: "News" }}
+        back={{ href: "/admin/news", label: "Newsroom" }}
         description="Add photos, say what happened, and let the AI write it. Check it, then press Publish."
       />
       <Card>
-        <ActionForm action={createNews}>
+        <ActionForm action={createNews} guard>
           <NewsFields matches={matches} refs={refs} ai={ai} playerId={typeof player === "string" ? player : undefined} />
           <div className="mt-5 flex flex-wrap gap-2">
             <Submit className={btn.primary} name="intent" value="publish" pendingLabel="Publishing…">Publish</Submit>

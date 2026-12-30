@@ -58,7 +58,7 @@ export function FixtureImport({ competitions, teams, venues, existing, preset, n
   const set = (i: number, patch: Partial<ImportRow>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card title="1. Competition">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Competition">

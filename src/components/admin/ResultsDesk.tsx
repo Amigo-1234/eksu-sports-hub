@@ -60,7 +60,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
   const order = read ? [...shown].sort((a, b) => Number(b.id in read.scores) - Number(a.id in read.scores)) : shown;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {saved.length > 0 && (
         <Card
           title={`Saved now · ${saved.length}`}
@@ -166,7 +166,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
                         <input type="checkbox" className="size-5 accent-brand-700" checked={e.walkover} onChange={(ev) => set(m.id, { walkover: ev.target.checked })} />
                         Walkover
                       </label>
-                      <Link href={`/admin/matches/${m.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline">
+                      <Link href={`/admin/matches/${m.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-fg underline">
                         Not played?
                       </Link>
                       {checking === m.id ? (

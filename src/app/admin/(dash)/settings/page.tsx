@@ -34,7 +34,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageTitle title="Settings" description="Operational settings that exist in the system today." />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Current season" actions={<Link href="/admin/seasons" className={btn.ghost}>Manage seasons<GoArrow /></Link>}>
           {current ? (
             <p>

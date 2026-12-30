@@ -33,7 +33,7 @@ export default async function SeasonsPage() {
   return (
     <>
       <PageTitle title="Seasons" description="Competitions and squads belong to a season. Seasons are archived, never deleted." />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title="All seasons">
           {seasons.length === 0 ? (
             <Empty title="No seasons yet">Create the first season to start adding competitions.</Empty>

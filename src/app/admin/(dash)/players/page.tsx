@@ -1,205 +1,122 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm, Submit } from "@/components/admin/ActionForm";
-import { ScreeningBadge } from "@/components/admin/Screening";
-import { btn, Card, Empty, Field, inputCls, PageTitle, selectCls } from "@/components/admin/ui";
-import { registerPlayer } from "@/lib/admin/actions/players";
-import { listCompetitionOptions } from "@/lib/admin/data/competitions";
-import { listPlayers } from "@/lib/admin/data/players";
-import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
+import { FilterForm } from "@/components/admin/FilterForm";
+import { ActiveFilters, FilterSearch, FilterSelect, Pager, withQuery } from "@/components/admin/ListTools";
+import { PLAYER_TABS } from "@/components/admin/nav";
+import { NavIcon } from "@/components/admin/NavIcon";
+import { Tabs } from "@/components/admin/Tabs";
+import { Badge, btn, Card, Empty, inputCls, PageTitle, TableWrap, td, th } from "@/components/admin/ui";
+import { pagePlayers, type PlayerState } from "@/lib/admin/data/players";
+import { listFaculties } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 
 export const metadata: Metadata = { title: "Players" };
 
+const PATH = "/admin/players";
+const SIZE = 50;
 const UUID = /^[0-9a-f-]{36}$/i;
+const STATES: Record<PlayerState, string> = { squad: "In a squad", none: "Not in a squad", provisional: "Provisional names" };
 
-/**
- * The player register. A registered player is not yet eligible: they need a
- * CLEARED screening for a team + season, then a squad place, then selection
- * in a match line-up.
- */
+/** The player register. A registered player still needs a squad place, then selection in a match line-up. */
 export default async function PlayersPage({ searchParams }: PageProps<"/admin/players">) {
   const sp = await searchParams;
-  const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
-  const uuid = (k: string) => (UUID.test(str(k)) ? str(k) : undefined);
-  const [teams, seasons, faculties, competitions] = await Promise.all([listTeamRefs(), listSeasons(), listFaculties(), listCompetitionOptions()]);
-  const filters = { name: str("name") || undefined, student: str("student") || undefined, team: uuid("team"), season: uuid("season"), faculty: uuid("faculty") };
-  const players = await listPlayers(filters);
-  const current = seasons.find((s) => s.is_current);
+  const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim().slice(0, 60) : "") || undefined;
+  const uuid = (k: string) => (UUID.test(str(k) ?? "") ? str(k) : undefined);
+  const state = Object.hasOwn(STATES, str("state") ?? "") ? (str("state") as PlayerState) : undefined;
+  const page = Math.max(1, Math.floor(Number(str("page"))) || 1);
+  const now = { name: str("name"), team: uuid("team"), faculty: uuid("faculty"), state, student: str("student"), season: uuid("season"), sort: str("sort") === "newest" ? "newest" : undefined };
+  const [{ rows, total }, teams, faculties] = await Promise.all([pagePlayers({ ...now, newest: now.sort === "newest" }, page, SIZE), listTeamRefs(), listFaculties()]);
+  const chips = [
+    now.name && { label: `“${now.name}”`, key: "name" },
+    now.team && { label: teams.find((t) => t.id === now.team)?.short_name ?? "Team", key: "team" },
+    now.faculty && { label: faculties.find((x) => x.id === now.faculty)?.name ?? "Faculty", key: "faculty" },
+    state && { label: STATES[state], key: "state" },
+    now.student && { label: "Student number", key: "student" },
+    now.season && { label: "One season", key: "season" },
+  ].filter((c): c is { label: string; key: string } => !!c);
+  const add = `/admin/players/new${now.team ? `?team=${now.team}` : ""}`;
 
   return (
     <>
       <PageTitle
         title="Players"
-        description="Registered players. Once registered, a player can join their team's squad and be picked for matches straight away (screening is currently switched off)."
         actions={
-          <Link href="/admin/players/photos" className={btn.secondary}>
-            Player photos
-          </Link>
+          <>
+            <Link href={now.team ? `/admin/squads?team=${now.team}` : "/admin/squads"} className={btn.secondary}>
+              Paste a squad list
+            </Link>
+            <Link href={add} className={btn.primary}>
+              <NavIcon name="plus" size={16} /> Add player
+            </Link>
+          </>
         }
       />
-
-      <div className="mb-4 grid gap-2 text-sm sm:grid-cols-3" aria-label="From registration to the pitch">
-        {[
-          ["1 · Registered", "Name + private student number"],
-          ["2 · Squad", "Shirt number in the season squad"],
-          ["3 · Line-up", "Picked for a specific match"],
-        ].map(([t, d]) => (
-          <div key={t} className="rounded-lg border border-line bg-surface px-3 py-2">
-            <p className="font-extrabold uppercase">{t}</p>
-            <p className="text-xs text-ink-muted">{d}</p>
-          </div>
-        ))}
-      </div>
-
-      <Card title="Register a player" id="register" className="mb-6" description="The student number is private: only administrators can see it. It must be unique.">
-        <ActionForm action={registerPlayer} resetOnSuccess>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Player name">
-              <input name="display_name" required maxLength={80} className={inputCls} autoComplete="off" />
-            </Field>
-            <Field label="Student / matric number" hint="Private. Used to prevent duplicate registrations.">
-              <input name="student_id" required maxLength={40} className={inputCls} autoComplete="off" />
-            </Field>
-            <Field label="Department (optional)">
-              <select name="department_id" defaultValue="" className={selectCls}>
-                <option value="">Not recorded</option>
-                {faculties.map((f) => (
-                  <optgroup key={f.id} label={f.name}>
-                    {f.departments.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
+      <Tabs label="Player pages" current={PATH} items={PLAYER_TABS} />
+      <Card>
+        <FilterForm action={PATH} label="Filter players" values={{ name: now.name, team: now.team, faculty: now.faculty, state, student: now.student }} keep={{ season: now.season, sort: now.sort }}>
+          <FilterSearch name="name" value={now.name} placeholder="Player name" />
+          <FilterSelect name="team" value={now.team} all="All teams" options={teams.map((t) => ({ value: t.id, label: t.name }))} className="w-[calc(50%-0.25rem)] sm:w-52" />
+          <FilterSelect name="state" value={state} all="Any squad status" options={Object.entries(STATES).map(([value, label]) => ({ value, label }))} />
+          <FilterSelect name="faculty" value={now.faculty} all="All faculties" options={faculties.map((x) => ({ value: x.id, label: x.name }))} />
+          <input name="student" defaultValue={now.student} placeholder="Student number" aria-label="Student number (private)" autoComplete="off" maxLength={40} className={`${inputCls} w-[calc(50%-0.25rem)] sm:w-40`} />
+        </FilterForm>
+        <ActiveFilters chips={chips.map((c) => ({ label: c.label, href: withQuery(PATH, now, { [c.key]: undefined }) }))} clear={withQuery(PATH, {}, { sort: now.sort })} />
+        <div className="mt-3">
+          {rows.length === 0 ? (
+            <Empty title={chips.length ? "No players match these filters" : "No players registered yet"} action={<Link href={add} className={btn.secondary}>Add player</Link>} />
+          ) : (
+            <>
+              <TableWrap label="Players">
+                <table className="w-full min-w-[40rem]">
+                  <thead>
+                    <tr className="border-b border-line">
+                      <th className={th} aria-sort={now.sort ? undefined : "ascending"}>
+                        <Link href={withQuery(PATH, now, { sort: now.sort ? undefined : "newest" })} className="hover:text-ink" title={now.sort ? "Sort by name" : "Show newest first"}>
+                          Player {now.sort ? "(newest first)" : <span aria-hidden="true">↑</span>}
+                        </Link>
+                      </th>
+                      <th className={th}>Squad</th>
+                      <th className={th}>Shirt</th>
+                      <th className={th}>Position</th>
+                      <th className={th}>Faculty and department</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {rows.map((p) => (
+                      <tr key={p.id} className="hover:bg-subtle">
+                        <td className={`${td} max-w-72`}>
+                          <Link href={`/admin/players/${p.id}`} className="font-semibold break-words text-brand-fg hover:underline">
+                            {p.name ?? "Unnamed player"}
+                          </Link>
+                          {p.provisional && (
+                            <span className="ml-2">
+                              <Badge tone="warn">Provisional</Badge>
+                            </span>
+                          )}
+                        </td>
+                        <td className={td}>
+                          {p.squads.length === 0 ? (
+                            <span className="text-ink-muted">Not in a squad</span>
+                          ) : (
+                            p.squads.map((s, i) => (
+                              <span key={i} className="block">
+                                {s.team} <span className="text-xs text-ink-muted">{s.season}</span>
+                              </span>
+                            ))
+                          )}
+                        </td>
+                        <td className={`${td} tabular-nums`}>{p.squads.map((s) => s.shirt_number).join(", ")}</td>
+                        <td className={td}>{[...new Set(p.squads.map((s) => s.position).filter(Boolean))].join(", ")}</td>
+                        <td className={`${td} max-w-72 text-[13px] text-ink-muted`}>{[p.faculty, p.department].filter(Boolean).join(", ")}</td>
+                      </tr>
                     ))}
-                  </optgroup>
-                ))}
-              </select>
-            </Field>
-            <Field label="Faculty (optional)" hint="Filled from the department when left blank.">
-              <select name="faculty_id" defaultValue="" className={selectCls}>
-                <option value="">From department / not recorded</option>
-                {faculties.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Team">
-              <select name="team_id" required defaultValue="" className={selectCls}>
-                <option value="" disabled>
-                  Choose a team
-                </option>
-                {teams
-                  .filter((t) => t.active)
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-              </select>
-            </Field>
-            <Field label="Season">
-              <select name="season_id" required defaultValue={current?.id ?? ""} className={selectCls}>
-                {seasons
-                  .filter((s) => !s.archived_at)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {s.is_current ? " (current)" : ""}
-                    </option>
-                  ))}
-              </select>
-            </Field>
-            <Field label="Competition (optional)" hint="Leave blank: the screening covers the whole season.">
-              <select name="competition_id" defaultValue="" className={selectCls}>
-                <option value="">Whole season</option>
-                {competitions.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.season}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Notes (optional, private)" className="sm:col-span-2">
-              <input name="notes" maxLength={500} className={inputCls} />
-            </Field>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Submit className={btn.primary}>Register player</Submit>
-            <button name="another" value="1" className={btn.secondary}>
-              Register and add another
-            </button>
-          </div>
-        </ActionForm>
-      </Card>
-
-      <Card title={`Registered players · ${players.length}${players.length >= 200 ? "+" : ""}`}>
-        <form className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label="Name">
-            <input name="name" defaultValue={filters.name} className={inputCls} />
-          </Field>
-          <Field label="Student number">
-            <input name="student" defaultValue={filters.student} className={inputCls} autoComplete="off" />
-          </Field>
-          <Field label="Team">
-            <select name="team" defaultValue={filters.team ?? ""} className={selectCls}>
-              <option value="">All teams</option>
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Season">
-            <select name="season" defaultValue={filters.season ?? ""} className={selectCls}>
-              <option value="">All seasons</option>
-              {seasons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="flex items-end gap-2">
-            <button className={btn.secondary}>Search</button>
-            <Link href="/admin/players" className={btn.ghost}>
-              Reset
-            </Link>
-          </div>
-        </form>
-        {players.length === 0 ? (
-          <Empty title="No players registered yet">Register a player above; they appear in the screening queue as pending.</Empty>
-        ) : (
-          <ul className="divide-y divide-line">
-            {players.map((p) => (
-              <li key={p.id} className="grid gap-1 py-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-center">
-                <div className="min-w-0">
-                  <Link href={`/admin/players/${p.id}`} className="font-bold text-brand-700 hover:underline">
-                    {p.name ?? "Unnamed player"}
-                  </Link>
-                  <p className="font-mono text-xs break-all text-ink-muted">{p.student_id ?? "No student number"}</p>
-                </div>
-                <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs">
-                  {p.screenings.length === 0 && <span className="text-ink-muted">No screening</span>}
-                  {p.screenings.map((s) => (
-                    <span key={s.id} className="inline-flex items-center gap-1">
-                      <ScreeningBadge status={s.status} />
-                      {s.team} · {s.season}
-                      {s.competition ? ` · ${s.competition}` : ""}
-                    </span>
-                  ))}
-                  {p.squads.map((q) => (
-                    <span key={`${q.team}-${q.season}`} className="inline-flex items-center gap-1 font-semibold">
-                      Squad: {q.team} #{q.shirt_number}
-                    </span>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+                  </tbody>
+                </table>
+              </TableWrap>
+              <Pager page={page} size={SIZE} total={total} noun={total === 1 ? "player" : "players"} href={(n) => withQuery(PATH, now, { page: n > 1 ? String(n) : undefined })} />
+            </>
+          )}
+        </div>
       </Card>
     </>
   );

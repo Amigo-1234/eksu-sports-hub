@@ -8,6 +8,8 @@ import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { listRegistrationWindows } from "@/lib/admin/data/registrations";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { STATUS_LABEL, type RegistrationStatus } from "@/lib/registration/rules";
+import { REGISTRATION_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Registration windows" };
 
@@ -22,6 +24,7 @@ export default async function RegistrationWindowsPage() {
         description="Each window is the intake for one competition. Only OPEN windows inside their dates accept public submissions (and only while PUBLIC_REGISTRATION_ENABLED is on). Admins can register into any open or closed window."
         back={{ href: "/admin/registrations", label: "Registrations" }}
       />
+      <Tabs label="Pages" current="/admin/registrations/windows" items={REGISTRATION_TABS} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card title={`Windows · ${windows.length}`}>
           {windows.length === 0 ? (
@@ -33,7 +36,7 @@ export default async function RegistrationWindowsPage() {
                 return (
                   <li key={w.id} className="py-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link href={`/admin/registrations/windows/${w.id}`} className="font-bold text-brand-700 hover:underline">
+                      <Link href={`/admin/registrations/windows/${w.id}`} className="font-bold text-brand-fg hover:underline">
                         {w.title}
                       </Link>
                       <WindowBadge w={w} />

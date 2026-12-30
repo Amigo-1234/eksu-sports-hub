@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RecordIssueList } from "@/components/admin/RecordIssueList";
-import { btn, Card, Empty, Field, PageTitle, selectCls } from "@/components/admin/ui";
+import { btn, Card, Empty, PageTitle } from "@/components/admin/ui";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { listRecordMatches } from "@/lib/admin/data/records";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import { ISSUE_KINDS, reviewRecords, SEVERITIES, type IssueKind, type Severity } from "@/lib/admin/record-issues";
 import { serverNow } from "@/lib/admin/time";
+import { FIXTURE_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
+import { FilterForm } from "@/components/admin/FilterForm";
+import { FilterSelect } from "@/components/admin/ListTools";
 
 export const metadata: Metadata = { title: "Match records needing attention" };
 
@@ -34,55 +38,15 @@ export default async function AttentionPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageTitle title="Match records needing attention" back={{ href: "/admin/matches", label: "Fixtures" }} description="Gaps in the official record, newest first, then fixtures in the next 14 days. Nothing is corrected automatically."
-        actions={
-          <>
-            <Link href="/admin/matches/results" className={btn.secondary}>
-              Enter missing results
-            </Link>
-            <Link href="/admin/matches/scorers" className={btn.secondary}>
-              Name missing scorers
-            </Link>
-          </>
-        }
+      <PageTitle title="Needs attention" description="Gaps in the official record, newest first, then fixtures in the next 14 days. Nothing is corrected automatically."
       />
-      <Card className="mb-6">
-        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {kind && <input type="hidden" name="kind" value={kind} />}
-          {severity && <input type="hidden" name="severity" value={severity} />}
-          <Field label="Period">
-            <select name="period" defaultValue={days} className={selectCls}>
-              {Object.entries(PERIODS).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Competition">
-            <select name="competition" defaultValue={competition ?? ""} className={selectCls}>
-              <option value="">All</option>
-              {competitions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Team">
-            <select name="team" defaultValue={team ?? ""} className={selectCls}>
-              <option value="">All</option>
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="flex items-end">
-            <button className={btn.primary}>Show</button>
-          </div>
-        </form>
+      <Tabs label="Fixture jobs" current="/admin/matches/attention" items={FIXTURE_TABS} />
+      <Card className="mb-4">
+        <FilterForm action="/admin/matches/attention" label="Filter match records" values={{ period: String(days), competition, team }} keep={{ kind, severity }}>
+          <FilterSelect name="period" value={String(days)} all="Period" options={Object.entries(PERIODS).map(([value, label]) => ({ value, label }))} />
+          <FilterSelect name="competition" value={competition} all="All competitions" options={competitions.map((c) => ({ value: c.id, label: c.name }))} className="w-full sm:w-56" />
+          <FilterSelect name="team" value={team} all="All teams" options={teams.map((t) => ({ value: t.id, label: t.name }))} className="w-full sm:w-56" />
+        </FilterForm>
         <nav aria-label="How serious" className="mt-4 flex flex-wrap gap-2">
           <Link href={link(kind, undefined)} aria-current={severity ? undefined : "page"} className={chip(!severity)}>
             Everything

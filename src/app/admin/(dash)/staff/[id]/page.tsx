@@ -34,8 +34,8 @@ export default async function StaffMemberPage({ params }: PageProps<"/admin/staf
           </span>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           <Card title="Roles" description="Changes are re-checked and audited by the database. You cannot remove your own ADMIN role.">
             <ul className="divide-y divide-line">
               {STAFF_ROLES.map((r) => {
@@ -124,7 +124,7 @@ export default async function StaffMemberPage({ params }: PageProps<"/admin/staf
             <ul className="divide-y divide-line">
               {assignments.map((a, i) => (
                 <li key={i} className={`py-2 ${a.active ? "" : "opacity-60"}`}>
-                  <Link href={`/admin/matches/${a.match.id}`} className="font-bold text-brand-700 hover:underline">
+                  <Link href={`/admin/matches/${a.match.id}`} className="font-bold text-brand-fg hover:underline">
                     {a.match.home.short_name} v {a.match.away.short_name}
                   </Link>{" "}
                   <StatusBadge status={a.match.status} /> <Badge tone={a.role === "PRIMARY" ? "brand" : "neutral"}>{a.role}</Badge>

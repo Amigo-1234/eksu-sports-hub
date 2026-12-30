@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { CompetitionOption, TeamRef } from "@/lib/admin/types";
+import { SearchSelect } from "./SearchSelect";
 import { Field, inputCls, selectCls } from "./ui";
 
 export interface FixtureValues {
@@ -47,7 +48,7 @@ export function FixtureFields({
         {lockCompetition ? (
           <>
             <input type="hidden" name="competition_id" value={compId} />
-            <p className="flex h-11 items-center rounded-lg border border-line bg-subtle px-3 text-sm">{comp?.name}</p>
+            <p className="flex h-(--ctl-h) items-center rounded-lg border border-line bg-subtle px-3 text-sm">{comp?.name}</p>
           </>
         ) : (
           <select
@@ -92,28 +93,10 @@ export function FixtureFields({
         </select>
       </Field>
       <Field label="Home team">
-        <select name="home_team_id" required value={home} onChange={(e) => setHome(e.target.value)} className={selectCls} aria-invalid={same || undefined}>
-          <option value="" disabled>
-            Choose home team
-          </option>
-          {entered.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+        <SearchSelect name="home_team_id" required value={home} onChange={setHome} placeholder="Type a team name" options={entered.map((t) => ({ value: t.id, label: t.name, hint: t.code }))} />
       </Field>
       <Field label="Away team">
-        <select name="away_team_id" required value={away} onChange={(e) => setAway(e.target.value)} className={selectCls} aria-invalid={same || undefined}>
-          <option value="" disabled>
-            Choose away team
-          </option>
-          {entered.map((t) => (
-            <option key={t.id} value={t.id} disabled={t.id === home}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+        <SearchSelect name="away_team_id" required value={away} onChange={setAway} placeholder="Type a team name" options={entered.map((t) => ({ value: t.id, label: t.name, hint: t.code, disabled: t.id === home }))} />
       </Field>
       {same && (
         <p role="alert" className="text-sm font-semibold text-loss sm:col-span-2">

@@ -87,7 +87,7 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts, photos }: {
     <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-lg font-extrabold">Paste a team list</h3>
+          <h3 className="font-display text-lg font-bold">Paste a team list</h3>
           <p className="text-sm text-ink-muted">Paste it any way you got it: WhatsApp, notes or a spreadsheet. We sort it into positions and shirt numbers for you to check.</p>
         </div>
         <button type="button" className={btn.ghost} onClick={() => (setOpen(false), setRows(null), setText(""))}>
@@ -171,7 +171,7 @@ function Row({ r, i, set, heading, remove, flag }: { flag: string; r: PastedPlay
     <>
       {heading && (
         <tr>
-          <td colSpan={6} className="bg-brand-50 px-2 py-1 text-xs font-extrabold tracking-wide text-brand-800 uppercase">
+          <td colSpan={6} className="bg-brand-50 px-2 py-1 text-xs font-bold text-brand-800">
             {heading}
           </td>
         </tr>

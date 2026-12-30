@@ -4,13 +4,13 @@ export default function AdminLoading() {
   return (
     <div role="status" aria-live="polite">
       <span className="sr-only">Loading…</span>
-      <Skeleton className="mb-5 h-9 w-56" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-24 rounded-card" />
+      <Skeleton className="mb-4 h-8 w-56" />
+      <div className="space-y-2 rounded-card border border-line bg-surface p-3">
+        <Skeleton className="h-9 w-full max-w-xl" />
+        {Array.from({ length: 9 }, (_, i) => (
+          <Skeleton key={i} className="h-8" />
         ))}
       </div>
-      <Skeleton className="mt-5 h-64 rounded-card" />
     </div>
   );
 }

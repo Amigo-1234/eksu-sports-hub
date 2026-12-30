@@ -5,19 +5,41 @@ import { Badge, Card, Empty, PageTitle, TableWrap, td, th } from "@/components/a
 import { staffAccountsConfigured } from "@/lib/admin/authAdmin";
 import { listStaff } from "@/lib/admin/data/staff";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { FilterForm } from "@/components/admin/FilterForm";
+import { FilterSearch, FilterSelect } from "@/components/admin/ListTools";
+import { matchesQuery } from "@/lib/admin/matchday";
 
 export const metadata: Metadata = { title: "Staff & Operators" };
 
-export default async function StaffPage() {
-  const staff = await listStaff();
+const ROLES = ["ADMIN", "MANAGER", "OPERATOR"];
+const STATES = { active: "Active", pending: "Invite pending", off: "Deactivated" } as const;
+type StaffState = keyof typeof STATES;
+
+export default async function StaffPage({ searchParams }: PageProps<"/admin/staff">) {
+  const sp = await searchParams;
+  const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim().slice(0, 60) : "") || undefined;
+  const q = str("q");
+  const role = ROLES.find((r) => r === str("role"));
+  const state = Object.hasOwn(STATES, str("state") ?? "") ? (str("state") as StaffState) : undefined;
+  const everyone = await listStaff();
+  const stateOf = (s: (typeof everyone)[number]): StaffState => (s.deactivated_at ? "off" : s.email_confirmed ? "active" : "pending");
+  const staff = everyone.filter((s) => (!q || matchesQuery(q, `${s.display_name} ${s.email}`)) && (!role || (s.roles as string[]).includes(role)) && (!state || stateOf(s) === state));
   const canInvite = staffAccountsConfigured();
   return (
     <>
-      <PageTitle title="Staff & Operators" description="Accounts are created without passwords: each person sets their own through a one-time link. Passwords are never visible to administrators." />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card title={`${staff.length} account${staff.length === 1 ? "" : "s"}`}>
+      <PageTitle title="Staff & roles" description="Accounts are created without passwords: each person sets their own through a one-time link. Passwords are never visible to administrators." />
+      <div className="grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card>
+          <FilterForm action="/admin/staff" label="Filter staff" values={{ q, role, state }}>
+            <FilterSearch value={q} placeholder="Name or email" />
+            <FilterSelect name="role" value={role} all="Any role" options={ROLES.map((r) => ({ value: r, label: r.charAt(0) + r.slice(1).toLowerCase() }))} />
+            <FilterSelect name="state" value={state} all="Any status" options={Object.entries(STATES).map(([value, label]) => ({ value, label }))} />
+          </FilterForm>
+          <p className="mt-2 mb-1 text-[13px] text-ink-muted">
+            {staff.length} of {everyone.length} account{everyone.length === 1 ? "" : "s"}
+          </p>
           {staff.length === 0 ? (
-            <Empty title="No staff accounts" />
+            <Empty title="No accounts match" />
           ) : (
             <TableWrap label="Staff">
               <table className="w-full min-w-[38rem]">
@@ -34,14 +56,14 @@ export default async function StaffPage() {
                   {staff.map((s) => (
                     <tr key={s.user_id} className="hover:bg-subtle">
                       <td className={td}>
-                        <Link href={`/admin/staff/${s.user_id}`} className="font-bold text-brand-700 hover:underline">
+                        <Link href={`/admin/staff/${s.user_id}`} className="font-bold text-brand-fg hover:underline">
                           {s.display_name}
                         </Link>
                         <span className="block text-xs break-all text-ink-muted">{s.email}</span>
                       </td>
                       <td className={td}>
                         <span className="flex flex-wrap gap-1">
-                          {s.roles.length ? s.roles.map((r) => <Badge key={r} tone={r === "ADMIN" ? "brand" : "neutral"}>{r}</Badge>) : <span className="text-xs text-ink-faint">No role</span>}
+                          {s.roles.length ? s.roles.map((r) => <Badge key={r} tone={r === "ADMIN" ? "brand" : "neutral"}>{r.charAt(0) + r.slice(1).toLowerCase()}</Badge>) : <span className="text-xs text-ink-faint">No role</span>}
                         </span>
                       </td>
                       <td className={td}>

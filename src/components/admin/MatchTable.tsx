@@ -12,8 +12,8 @@ export function OperatorCell({ m }: { m: MatchRow }) {
   }
   return (
     <span className="block min-w-0 text-sm">
-      <span className="block truncate font-semibold">{primary.display_name}</span>
-      {backup && <span className="block truncate text-xs text-ink-muted">Backup: {backup.display_name}</span>}
+      <span className="block font-semibold break-words">{primary.display_name}</span>
+      {backup && <span className="block text-xs break-words text-ink-muted">Backup: {backup.display_name}</span>}
     </span>
   );
 }
@@ -21,18 +21,18 @@ export function OperatorCell({ m }: { m: MatchRow }) {
 const showScore = (m: MatchRow) => m.status !== "SCHEDULED" && m.status !== "POSTPONED" && m.status !== "CANCELLED";
 
 /** Fixture list: table on wide screens, stacked cards on phones. */
-export function MatchTable({ rows }: { rows: MatchRow[] }) {
+export function MatchTable({ rows, sort, compact = false }: { rows: MatchRow[]; sort?: { oldest: boolean; href: string }; /** Inside another record: a short list instead of the full table. */ compact?: boolean }) {
   return (
     <>
-      <ul className="divide-y divide-line md:hidden">
+      <ul className={`-my-2 divide-y divide-line ${compact ? "" : "md:hidden"}`}>
         {rows.map((m) => (
           <li key={m.id}>
-            <Link href={`/admin/matches/${m.id}`} className="block py-3 hover:bg-subtle">
+            <Link href={`/admin/matches/${m.id}`} className={`block hover:bg-subtle ${compact ? "py-2" : "py-3"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ink-muted">{formatWatDateTime(m.scheduled_at)}</span>
                 <StatusBadge status={m.status} />
               </div>
-              <p className="mt-1 font-bold break-words">
+              <p className="mt-1 font-semibold break-words">
                 {m.home.short_name} {showScore(m) ? `${m.home_score}–${m.away_score}` : "v"} {m.away.short_name}
               </p>
               <p className="text-xs break-words text-ink-muted">
@@ -40,22 +40,32 @@ export function MatchTable({ rows }: { rows: MatchRow[] }) {
                 {m.round_label ? ` · ${m.round_label}` : ""}
                 {m.venue ? ` · ${m.venue.short_name}` : ""}
               </p>
-              <div className="mt-1.5">
-                <OperatorCell m={m} />
-              </div>
+              {!compact && (
+                <div className="mt-1.5">
+                  <OperatorCell m={m} />
+                </div>
+              )}
             </Link>
           </li>
         ))}
       </ul>
-      <div className="hidden md:block">
+      {!compact && <div className="hidden md:block">
         <TableWrap label="Fixtures">
           <table className="w-full min-w-[46rem]">
             <thead>
               <tr className="border-b border-line">
-                <th className={th}>Kick-off (WAT)</th>
+                <th className={th} aria-sort={sort ? (sort.oldest ? "ascending" : "descending") : undefined}>
+                  {sort ? (
+                    <Link href={sort.href} className="inline-flex items-center gap-1 hover:text-ink" title={sort.oldest ? "Show newest first" : "Show oldest first"}>
+                      Kick-off (WAT) <span aria-hidden="true">{sort.oldest ? "↑" : "↓"}</span>
+                    </Link>
+                  ) : (
+                    "Kick-off (WAT)"
+                  )}
+                </th>
                 <th className={th}>Match</th>
                 <th className={th}>Competition</th>
-                <th className={th}>Venue</th>
+                <th className={`${th} hidden xl:table-cell`}>Venue</th>
                 <th className={th}>Status</th>
                 <th className={th}>Operators</th>
               </tr>
@@ -63,17 +73,18 @@ export function MatchTable({ rows }: { rows: MatchRow[] }) {
             <tbody className="divide-y divide-line">
               {rows.map((m) => (
                 <tr key={m.id} className="hover:bg-subtle">
-                  <td className={`${td} whitespace-nowrap`}>{formatWatDateTime(m.scheduled_at)}</td>
+                  <td className={`${td} whitespace-nowrap tabular-nums`}>{formatWatDateTime(m.scheduled_at)}</td>
                   <td className={td}>
-                    <Link href={`/admin/matches/${m.id}`} className="font-bold text-brand-700 hover:underline">
+                    <Link href={`/admin/matches/${m.id}`} className="font-semibold text-brand-fg hover:underline">
                       {m.home.short_name} {showScore(m) ? `${m.home_score}–${m.away_score}` : "v"} {m.away.short_name}
                     </Link>
                   </td>
                   <td className={td}>
                     {m.competition.short_name}
                     {m.round_label && <span className="block text-xs text-ink-muted">{m.round_label}</span>}
+                    {m.venue && <span className="block text-xs text-ink-muted xl:hidden">{m.venue.short_name}</span>}
                   </td>
-                  <td className={td}>{m.venue?.short_name ?? <span className="text-ink-faint">TBC</span>}</td>
+                  <td className={`${td} hidden xl:table-cell`}>{m.venue?.short_name ?? <span className="text-ink-faint">TBC</span>}</td>
                   <td className={td}>
                     <StatusBadge status={m.status} />
                   </td>
@@ -85,7 +96,7 @@ export function MatchTable({ rows }: { rows: MatchRow[] }) {
             </tbody>
           </table>
         </TableWrap>
-      </div>
+      </div>}
     </>
   );
 }

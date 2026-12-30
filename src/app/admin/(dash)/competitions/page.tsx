@@ -56,7 +56,7 @@ function Folded({ title, note, rows }: { title: string; note?: string; rows: Row
   return (
     <details className="group rounded-card border border-line bg-surface shadow-card">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-subtle [&::-webkit-details-marker]:hidden">
-        <span className="font-display text-base font-bold tracking-wide uppercase">{title}</span>
+        <span className="font-display text-base font-bold">{title}</span>
         <Badge tone="muted">{rows.length}</Badge>
         {note && <span className="text-xs text-ink-muted">{note}</span>}
         <span className="ml-auto text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true">
@@ -88,7 +88,7 @@ function CompTable({ rows }: { rows: Row[] }) {
           {rows.map((c) => (
             <tr key={c.id} className="hover:bg-subtle">
               <td className={td}>
-                <Link href={`/admin/competitions/${c.id}`} className="font-bold text-brand-700 hover:underline">
+                <Link href={`/admin/competitions/${c.id}`} className="font-bold text-brand-fg hover:underline">
                   {c.name}
                 </Link>
                 <span className="block text-xs text-ink-muted">
@@ -98,7 +98,7 @@ function CompTable({ rows }: { rows: Row[] }) {
               <td className={td}>{c.season.name}</td>
               <td className={td}>{FORMAT_LABEL[c.format]}</td>
               <td className={td}>
-                <Badge tone={STATUS_TONE[c.status]}>{c.status.toLowerCase()}</Badge>
+                <Badge tone={STATUS_TONE[c.status]}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge>
               </td>
               <td className={`${td} text-right tabular-nums`}>{c.entry_count}</td>
               <td className={`${td} text-right tabular-nums`}>{c.match_count}</td>

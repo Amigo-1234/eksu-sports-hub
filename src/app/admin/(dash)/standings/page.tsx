@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
-import { btn, Card, Empty, Field, PageTitle, selectCls, TableWrap, td, th } from "@/components/admin/ui";
+import { btn, Card, Empty, PageTitle } from "@/components/admin/ui";
 import { recomputeStandings } from "@/lib/admin/actions/competitions";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { getStandings } from "@/lib/admin/data/standings";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { FilterForm } from "@/components/admin/FilterForm";
+import { FilterSelect } from "@/components/admin/ListTools";
+import { StandingsTable } from "@/components/admin/StandingsTable";
 
 export const metadata: Metadata = { title: "Standings" };
 
@@ -16,7 +19,7 @@ export default async function StandingsPage({ searchParams }: PageProps<"/admin/
   const comp = competitions.find((c) => c.id === compId);
   const rows = compId ? await getStandings(compId) : [];
   const groups = comp?.stages.flatMap((s) => s.groups.map((g) => ({ ...g, stage: s.name }))) ?? [];
-  const groupFilter = typeof sp.group === "string" ? sp.group : "";
+  const groupFilter = groups.some((g) => g.id === sp.group) ? String(sp.group) : "";
   const tables = groups.length
     ? groups.filter((g) => !groupFilter || g.id === groupFilter).map((g) => ({ title: `${g.stage} — ${g.name}`, rows: rows.filter((r) => r.group_id === g.id) }))
     : [{ title: "League table", rows }];
@@ -27,35 +30,15 @@ export default async function StandingsPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <PageTitle title="Standings" description="Computed from full-time results using the competition's points and tie-breaker settings. Cells are not editable: fix results through event corrections." />
-      <Card className="mb-6">
-        <form className="flex flex-wrap items-end gap-3">
-          <Field label="Competition" className="w-72 max-w-full">
-            <select name="competition" defaultValue={compId} className={selectCls}>
-              {competitions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.season})
-                </option>
-              ))}
-            </select>
-          </Field>
-          {groups.length > 0 && (
-            <Field label="Stage / group" className="w-56 max-w-full">
-              <select name="group" defaultValue={groupFilter} className={selectCls}>
-                <option value="">All groups</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.stage} — {g.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-          <button className={btn.secondary}>Show</button>
-        </form>
+      <Card className="mb-4">
+        <FilterForm action="/admin/standings" label="Choose a table" values={{ competition: compId, group: groupFilter }}>
+          <FilterSelect name="competition" value={compId} all="Choose a competition" options={competitions.map((c) => ({ value: c.id, label: `${c.name} (${c.season})` }))} className="w-full sm:w-80" />
+          {groups.length > 0 && <FilterSelect name="group" value={groupFilter} all="All groups" options={groups.map((g) => ({ value: g.id, label: `${g.stage}, ${g.name}` }))} className="w-full sm:w-56" />}
+        </FilterForm>
         {comp && (
-          <ActionForm action={recomputeStandings} className="mt-4 flex flex-wrap items-center gap-3">
+          <ActionForm action={recomputeStandings} className="mt-3 flex flex-wrap items-center gap-3">
             <input type="hidden" name="competition_id" value={comp.id} />
-            <Submit className={btn.primary} pendingLabel="Recomputing…">
+            <Submit className={btn.secondary} pendingLabel="Recomputing…">
               Recompute standings
             </Submit>
             <span className="text-xs text-ink-muted">Last computed: {formatWatDateTime(updated)}</span>
@@ -67,56 +50,13 @@ export default async function StandingsPage({ searchParams }: PageProps<"/admin/
           <Empty title="No competitions yet" />
         </Card>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {tables.map((t) => (
             <Card key={t.title} title={t.title}>
               {t.rows.length === 0 ? (
                 <Empty title="No results yet">Rows appear once matches reach full-time.</Empty>
               ) : (
-                <TableWrap label={t.title}>
-                  <table className="w-full min-w-[34rem] tabular-nums">
-                    <thead>
-                      <tr className="border-b border-line">
-                        <th className={th} scope="col">
-                          <abbr title="Rank">#</abbr>
-                        </th>
-                        <th className={th} scope="col">Team</th>
-                        {[
-                          ["P", "Played"],
-                          ["W", "Won"],
-                          ["D", "Drawn"],
-                          ["L", "Lost"],
-                          ["GF", "Goals for"],
-                          ["GA", "Goals against"],
-                          ["GD", "Goal difference"],
-                          ["Pts", "Points"],
-                        ].map(([a, full]) => (
-                          <th key={a} scope="col" className={`${th} text-right`}>
-                            <abbr title={full}>{a}</abbr>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {t.rows.map((r) => (
-                        <tr key={r.team.id}>
-                          <td className={`${td} font-bold`}>{r.rank}</td>
-                          <th scope="row" className={`${td} text-left font-semibold`}>
-                            {r.team.name}
-                          </th>
-                          <td className={`${td} text-right`}>{r.played}</td>
-                          <td className={`${td} text-right`}>{r.wins}</td>
-                          <td className={`${td} text-right`}>{r.draws}</td>
-                          <td className={`${td} text-right`}>{r.losses}</td>
-                          <td className={`${td} text-right`}>{r.goals_for}</td>
-                          <td className={`${td} text-right`}>{r.goals_against}</td>
-                          <td className={`${td} text-right`}>{r.goal_difference > 0 ? `+${r.goal_difference}` : r.goal_difference}</td>
-                          <td className={`${td} text-right font-extrabold`}>{r.points}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableWrap>
+                <StandingsTable label={t.title} rows={t.rows} />
               )}
             </Card>
           ))}

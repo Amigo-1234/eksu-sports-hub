@@ -142,6 +142,37 @@ export async function assignOperators(_: ActionState, fd: FormData): Promise<Act
   });
 }
 
+/**
+ * One primary operator for several fixtures. Goes through the same database
+ * function as a single assignment, once per match, so roles, audit records and
+ * operator access behave the same. Fixtures that have a primary or are no
+ * longer scheduled are left alone; an existing backup is kept.
+ */
+export async function assignSeveral(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const primary = id(fd, "primary", "Operator");
+    const ids = [...new Set(fd.getAll("match_ids").map(String))].filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+    if (!ids.length) throw new Invalid("Tick at least one match.");
+    if (ids.length > 40) throw new Invalid("Choose up to 40 matches at a time.");
+    type Row = { id: string; status: string; scheduled_at: string; operator_assignments: { user_id: string; role: string; active: boolean }[] | null };
+    const rows = check(await db.from("matches").select("id, status, scheduled_at, operator_assignments(user_id, role, active)").in("id", ids)) as unknown as Row[];
+    const open = rows.filter((m) => m.status === "SCHEDULED" && !(m.operator_assignments ?? []).some((a) => a.active && a.role === "PRIMARY"));
+    let done_ = 0;
+    const errors = new Set<string>();
+    for (const m of open) {
+      const backup = (m.operator_assignments ?? []).find((a) => a.active && a.role === "BACKUP" && a.user_id !== primary)?.user_id ?? null;
+      const r = await db.rpc("admin_assign_operators", { p_match_id: m.id, p_primary: primary, p_backup: backup });
+      if (r.error) errors.add(describeDbError(r.error));
+      else done_ += 1;
+    }
+    if (!done_) throw new Invalid([...errors][0] ?? "These matches already have a primary operator.");
+    const times = open.map((m) => Date.parse(m.scheduled_at)).sort((a, b) => a - b);
+    const close = times.some((t, i) => i > 0 && t - times[i - 1] < 2 * 3600_000);
+    const left = ids.length - done_;
+    return done([`Assigned to ${done_} match${done_ === 1 ? "" : "es"}.`, left && `${left} left unchanged${errors.size ? `: ${[...errors][0]}` : " (already covered or no longer scheduled)."}`, close && "Some of these start less than 2 hours apart: check one person can do them."].filter(Boolean).join(" "));
+  });
+}
+
 export async function clearAssignments(_: ActionState, fd: FormData): Promise<ActionState> {
   return adminAction(async ({ db }) => {
     check(await db.rpc("admin_clear_assignments", { p_match_id: id(fd, "match_id", "Match") }));

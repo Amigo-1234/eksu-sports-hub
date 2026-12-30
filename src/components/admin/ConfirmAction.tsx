@@ -82,7 +82,7 @@ export function ConfirmAction({
       >
         {open && (
           <ActionForm action={action} onDone={onDone} className="p-5">
-            <h2 id={titleId} className="font-display text-xl font-extrabold uppercase">
+            <h2 id={titleId} className="font-display text-xl font-bold">
               {title}
             </h2>
             {body && <div className="mt-2 text-sm text-ink-muted">{body}</div>}

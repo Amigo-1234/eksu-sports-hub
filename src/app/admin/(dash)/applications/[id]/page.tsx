@@ -50,8 +50,8 @@ export default async function ApplicationPage({ params }: PageProps<"/admin/appl
         <div className="space-y-4">
           <Card title="Contact & availability">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div><dt className="font-bold">Email</dt><dd className="break-all"><a href={`mailto:${a.email}`} className="text-brand-700 underline">{a.email}</a></dd></div>
-              <div><dt className="font-bold">Phone / WhatsApp</dt><dd>{a.phone ? <a href={`https://wa.me/${a.phone.replace(/^\+?0/, "234").replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">{a.phone}</a> : "—"}</dd></div>
+              <div><dt className="font-bold">Email</dt><dd className="break-all"><a href={`mailto:${a.email}`} className="text-brand-fg underline">{a.email}</a></dd></div>
+              <div><dt className="font-bold">Phone / WhatsApp</dt><dd>{a.phone ? <a href={`https://wa.me/${a.phone.replace(/^\+?0/, "234").replace(/^\+/, "")}`} target="_blank" rel="noopener noreferrer" className="text-brand-fg underline">{a.phone}</a> : "—"}</dd></div>
               <div><dt className="font-bold">Department / level</dt><dd>{[a.department, a.level].filter(Boolean).join(" · ") || "—"}</dd></div>
               <div><dt className="font-bold">Attends matches in person</dt><dd>{a.can_attend ? "Yes" : <span className="font-bold text-warn">No</span>}</dd></div>
               <div><dt className="font-bold">Days</dt><dd>{a.available_days.map(dayLabel).join(", ")}</dd></div>
@@ -100,7 +100,7 @@ export default async function ApplicationPage({ params }: PageProps<"/admin/appl
             <Card title="Invited">
               <p className="text-sm">
                 Invited {a.invited_at ? formatWatDateTime(a.invited_at) : ""}. Manage their account, roles and access under{" "}
-                <Link href="/admin/staff" className="font-semibold text-brand-700 underline">Staff &amp; Operators</Link>.
+                <Link href="/admin/staff" className="font-semibold text-brand-fg underline">Staff &amp; Operators</Link>.
               </p>
             </Card>
           )}

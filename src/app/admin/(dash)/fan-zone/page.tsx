@@ -1,4 +1,3 @@
-import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmAction } from "@/components/admin/ConfirmAction";
@@ -6,6 +5,8 @@ import { btn, Card, Empty, inputCls, PageTitle } from "@/components/admin/ui";
 import { moderateFanComment } from "@/lib/admin/actions/fan-zone";
 import { listFanComments, type FanFilter } from "@/lib/admin/data/fan-zone";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { FAN_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Fan Zone" };
 
@@ -31,12 +32,8 @@ export default async function FanZoneAdmin({ searchParams }: PageProps<"/admin/f
       <PageTitle
         title="Fan Zone"
         description="Comments fans leave on matches, news and media posts. A comment is hidden automatically after three reports from different devices; you can hide or restore any comment here."
-        actions={
-          <Link href="/admin/fan-zone/league" className={btn.primary}>
-            Polls &amp; Prediction League<GoArrow />
-          </Link>
-        }
       />
+      <Tabs label="Pages" current="/admin/fan-zone" items={FAN_TABS} />
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {FILTERS.map((f) => (

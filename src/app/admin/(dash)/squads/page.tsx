@@ -1,15 +1,16 @@
-import { GoArrow } from "@/components/ui/GoArrow";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { SquadPaste } from "@/components/admin/SquadPaste";
 import { SquadEditor } from "@/components/admin/SquadEditor";
-import { btn, Card, Empty, Field, PageTitle, selectCls } from "@/components/admin/ui";
+import { btn, Card, Empty, PageTitle } from "@/components/admin/ui";
 import { createSquad } from "@/lib/admin/actions/teams";
 import { getSquad } from "@/lib/admin/data/players";
 import { listSeasons } from "@/lib/admin/data/reference";
 import { personalDataAllowed } from "@/lib/ai/gemini";
 import { listTeamRefs } from "@/lib/admin/data/teams";
+import { FilterForm } from "@/components/admin/FilterForm";
+import { FilterSelect } from "@/components/admin/ListTools";
 
 export const metadata: Metadata = { title: "Squads" };
 
@@ -28,33 +29,11 @@ export default async function SquadsPage({ searchParams }: PageProps<"/admin/squ
   return (
     <>
       <PageTitle title="Squads" description="Choose a team and season. Shirt numbers are unique within a squad; one captain per squad." />
-      <Card className="mb-6">
-        <form className="flex flex-wrap items-end gap-3">
-          <Field label="Team" className="w-64 max-w-full">
-            <select name="team" defaultValue={teamId} className={selectCls} required>
-              <option value="" disabled>
-                Choose a team
-              </option>
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                  {t.active ? "" : " (inactive)"}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Season" className="w-48 max-w-full">
-            <select name="season" defaultValue={seasonId} className={selectCls}>
-              {seasons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                  {s.is_current ? " (current)" : ""}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <button className={btn.secondary}>Show squad</button>
-        </form>
+      <Card className="mb-4">
+        <FilterForm action="/admin/squads" label="Choose a squad" values={{ team: teamId, season: seasonId }}>
+          <FilterSelect name="team" value={teamId} all="Choose a team" options={teams.map((t) => ({ value: t.id, label: `${t.name}${t.active ? "" : " (inactive)"}` }))} className="w-full sm:w-80" />
+          <FilterSelect name="season" value={seasonId} all="Season" options={seasons.map((x) => ({ value: x.id, label: `${x.name}${x.is_current ? " (current)" : ""}` }))} className="w-full sm:w-56" />
+        </FilterForm>
       </Card>
       {!team || !season ? (
         <Card>
@@ -65,9 +44,14 @@ export default async function SquadsPage({ searchParams }: PageProps<"/admin/squ
           title={`${team.name} — ${season.name}`}
           description={`${data.members.filter((m) => m.active).length} active players`}
           actions={
-            <Link href={`/admin/teams/${team.id}`} className={btn.ghost}>
-              Team page<GoArrow />
-            </Link>
+            <>
+              <Link href={`/admin/players/new?team=${team.id}&season=${season.id}`} className={btn.small}>
+                Register a new player
+              </Link>
+              <Link href={`/admin/teams/${team.id}`} className={btn.ghost}>
+                Team page
+              </Link>
+            </>
           }
         >
           <div className="mb-4">

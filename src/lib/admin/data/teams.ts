@@ -1,5 +1,6 @@
 import "server-only";
 import type { Squad, Team, TeamRef } from "../types";
+import { searchTerm } from "../search";
 import { adminDb, must, TEAM_REF } from "./db";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
@@ -7,12 +8,17 @@ import { adminDb, must, TEAM_REF } from "./db";
 const TEAM_COLS = `id, name, short_name, code, slug, kind, category, active, faculty_id, department_id, sport_id,
   color_primary, color_secondary, faculty:faculties(id, name), department:departments(id, name)`;
 
-export async function listTeams(q?: string): Promise<Team[]> {
+/** One page of teams, filtered and counted by the database. */
+export async function pageTeams(f: { q?: string; faculty?: string; state?: "active" | "inactive" }, page: number, size: number): Promise<{ rows: Team[]; total: number }> {
   const { db } = await adminDb();
-  let query = db.from("teams").select(TEAM_COLS).order("name");
-  const term = q?.trim().replace(/[%,()]/g, "");
+  let query = db.from("teams").select(TEAM_COLS, { count: "exact" }).order("name").order("id").range((page - 1) * size, page * size - 1);
+  const term = searchTerm(f.q);
   if (term) query = query.or(`name.ilike.%${term}%,short_name.ilike.%${term}%,code.ilike.%${term}%,slug.ilike.%${term}%`);
-  return must(await query, "teams") as unknown as Team[];
+  if (f.faculty) query = query.eq("faculty_id", f.faculty);
+  if (f.state) query = query.eq("active", f.state === "active");
+  const res = await query;
+  if (res.error && (res.error as { code?: string }).code === "PGRST103") return { rows: [], total: 0 };
+  return { rows: must(res, "teams") as unknown as Team[], total: res.count ?? 0 };
 }
 
 export async function listTeamRefs(): Promise<(TeamRef & { active: boolean })[]> {

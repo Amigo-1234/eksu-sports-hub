@@ -55,18 +55,18 @@ export function SquadEditor({
       ) : (
         <ul className="divide-y divide-line">
           {active.map((m) => (
-            <li key={m.id} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 gap-y-1 py-2.5 sm:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:items-start">
-              <span className="font-display text-2xl leading-none font-extrabold tabular-nums">{m.shirt_number}</span>
-              <div className="min-w-0">
-                <Link href={`/admin/players/${m.player_id}`} className="font-semibold text-brand-700 hover:underline">
+            <li key={m.id} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 gap-y-1 py-2 sm:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:items-start">
+              <span className="pt-0.5 text-lg leading-tight font-bold tabular-nums">{m.shirt_number}</span>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <Link href={`/admin/players/${m.player_id}`} className="font-semibold text-brand-fg hover:underline">
                   {m.name ?? `No. ${m.shirt_number}`}
                 </Link>
-                <span className="mt-1 flex flex-wrap gap-1">
+                <span className="flex flex-wrap gap-1">
                   {m.position === "GK" ? <Badge tone="brand">GK</Badge> : m.position ? <Badge tone="muted">{m.position}</Badge> : null}
                   {m.captain && <Badge tone="warn">Captain</Badge>}
                   <EligibilityBadge status={m.eligibility} />
                 </span>
-                <Disclosure summary="Edit">
+                <Disclosure summary="Edit" className="open:basis-full">
                   <ActionForm action={updateSquadPlayer}>
                     <input type="hidden" name="id" value={m.id} />
                     <div className="grid gap-3 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
@@ -99,7 +99,7 @@ export function SquadEditor({
 
       {active.length >= 2 && (
         <details className="mt-4 rounded-lg border border-line bg-canvas p-3">
-          <summary className="cursor-pointer text-sm font-extrabold uppercase">Swap shirt numbers</summary>
+          <summary className="cursor-pointer text-sm font-bold">Swap shirt numbers</summary>
           <p className="mt-1 text-xs text-ink-muted">Two players swap numbers in one step (no temporary number needed). Audited.</p>
           <ActionForm action={swapShirts} className="mt-3">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
@@ -134,11 +134,11 @@ export function SquadEditor({
       )}
 
       <div className="mt-4 rounded-lg border border-line bg-canvas p-3">
-        <h3 className="mb-2 text-sm font-extrabold uppercase">Add a registered player</h3>
+        <h3 className="mb-2 text-sm font-bold">Add a registered player</h3>
         {candidates.length === 0 ? (
           <p className="text-sm text-ink-muted">
             No registered players are waiting for this squad. Register players for {scopeLabel} first on the{" "}
-            <Link href="/admin/players" className="font-semibold text-brand-700 underline">
+            <Link href="/admin/players" className="font-semibold text-brand-fg underline">
               Players
             </Link>{" "}
             page. Teams without players can still play using provisional players from the line-up editor.
@@ -178,7 +178,7 @@ export function SquadEditor({
             {inactive.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-2 py-2">
                 <span className="w-8 font-bold tabular-nums">{m.shirt_number}</span>
-                <Link href={`/admin/players/${m.player_id}`} className="min-w-0 flex-1 text-brand-700 hover:underline">
+                <Link href={`/admin/players/${m.player_id}`} className="min-w-0 flex-1 text-brand-fg hover:underline">
                   {m.name ?? "Unnamed player"}
                 </Link>
                 <span className="text-xs text-ink-muted">{m.left_reason}</span>

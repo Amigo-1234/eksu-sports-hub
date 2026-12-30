@@ -91,7 +91,7 @@ export function BreakDesk({ rows, booked, now }: { rows: BreakMatch[]; booked: B
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div aria-live="polite" className="space-y-3 empty:hidden">
         {error && <p className="rounded-lg border border-loss/30 bg-live-soft/30 p-3 text-sm font-semibold text-loss">{error}</p>}
         {log.length > 0 && (
@@ -122,13 +122,13 @@ export function BreakDesk({ rows, booked, now }: { rows: BreakMatch[]; booked: B
                     Choose
                   </button>
                 </div>
-                <h3 className="mt-5 text-sm font-extrabold">Still to come · {ahead.length}</h3>
+                <h3 className="mt-5 text-sm font-bold">Still to come · {ahead.length}</h3>
                 <ul className="divide-y divide-line">{ahead.map(pick)}</ul>
               </>
             )}
             {overdue.length > 0 && (
               <details className="mt-4 rounded-lg border border-line px-3">
-                <summary className="min-h-11 cursor-pointer content-center text-sm font-extrabold">Date has passed, no result · {overdue.length}</summary>
+                <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">Date has passed, no result · {overdue.length}</summary>
                 <p className="text-sm text-ink-muted">Choose one only if you know it was not played. If it was played, enter the result instead.</p>
                 <ul className="divide-y divide-line">{overdue.map(pick)}</ul>
               </details>

@@ -1,5 +1,6 @@
 import "server-only";
 import { aiMode, GEMINI_MODEL, personalDataAllowed, PER_DAY_ADMIN, PER_DAY_SITE, startOfWatDay } from "@/lib/ai/gemini";
+import { searchTerm } from "../search";
 import { adminDb, must } from "./db";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
@@ -34,12 +35,36 @@ export interface NewsMatchOption {
 
 const COLS = "id, slug, title, summary, body, status, published_at, pinned, category, kind, match_id, updated_at, images, team_ids, competition_id, seo_title, seo_description, player_ids, created_by";
 
-export async function listNewsPosts(): Promise<AdminNewsPost[]> {
+export type NewsView = "draft" | "auto" | "scheduled" | "published";
+export type NewsListRow = Pick<AdminNewsPost, "id" | "slug" | "title" | "status" | "published_at" | "pinned" | "category" | "created_by" | "updated_at" | "match_id">;
+
+/** One page of stories without their text, plus how many wait in each view. */
+export async function pageNews(f: { view?: NewsView; category?: string; q?: string }, page: number, size: number): Promise<{ rows: NewsListRow[]; total: number; counts: Record<NewsView | "all", number> }> {
   const { db } = await adminDb();
-  return must(
-    await db.from("news_posts").select(COLS).order("published_at", { ascending: false, nullsFirst: true }).order("updated_at", { ascending: false }),
-    "news",
-  ) as AdminNewsPost[];
+  const now = new Date().toISOString();
+  const pick = <T,>(query: T, view?: NewsView): T => {
+    const q = query as any;
+    if (view === "draft") return q.eq("status", "DRAFT");
+    if (view === "auto") return q.eq("status", "DRAFT").is("created_by", null).eq("category", "MATCH_REPORT");
+    if (view === "scheduled") return q.eq("status", "PUBLISHED").gt("published_at", now);
+    if (view === "published") return q.eq("status", "PUBLISHED").lte("published_at", now);
+    return q;
+  };
+  const count = async (view?: NewsView) => {
+    const r = await pick(db.from("news_posts").select("id", { count: "exact", head: true }), view);
+    return r.error ? 0 : (r.count ?? 0);
+  };
+  let q = pick(db.from("news_posts").select("id, slug, title, status, published_at, pinned, category, created_by, updated_at, match_id", { count: "exact" }), f.view)
+    .order("published_at", { ascending: false, nullsFirst: true })
+    .order("updated_at", { ascending: false })
+    .range((page - 1) * size, page * size - 1);
+  if (f.category) q = q.eq("category", f.category);
+  const term = searchTerm(f.q);
+  if (term) q = q.ilike("title", `%${term}%`);
+  const [res, all, draft, auto, scheduled, published] = await Promise.all([q, count(), count("draft"), count("auto"), count("scheduled"), count("published")]);
+  const counts = { all, draft, auto, scheduled, published };
+  if (res.error && (res.error as { code?: string }).code === "PGRST103") return { rows: [], total: 0, counts };
+  return { rows: must(res, "news") as unknown as NewsListRow[], total: res.count ?? 0, counts };
 }
 
 export async function getNewsPost(id: string): Promise<AdminNewsPost | null> {

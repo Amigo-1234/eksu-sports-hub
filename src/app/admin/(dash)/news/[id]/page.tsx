@@ -22,15 +22,15 @@ export default async function EditNewsPage({ params, searchParams }: PageProps<"
     <>
       <PageTitle
         title={post.title}
-        back={{ href: "/admin/news", label: "News" }}
+        back={{ href: "/admin/news", label: "Newsroom" }}
         description={
           <span className="flex flex-wrap items-center gap-2">
             {post.status === "DRAFT" ? <Badge tone="muted">Draft</Badge> : live ? <Badge tone="ok">Published</Badge> : <Badge tone="warn">Scheduled</Badge>}
-            <Link href={`/admin/news/${post.id}/preview`} className="font-semibold text-brand-700 underline">
+            <Link href={`/admin/news/${post.id}/preview`} className="font-semibold text-brand-fg underline">
               Preview
             </Link>
             {live && (
-              <Link href={`/news/${post.slug}`} target="_blank" className="font-semibold text-brand-700 underline">
+              <Link href={`/news/${post.slug}`} target="_blank" className="font-semibold text-brand-fg underline">
                 View on site
               </Link>
             )}
@@ -39,7 +39,7 @@ export default async function EditNewsPage({ params, searchParams }: PageProps<"
       />
       {saved && <p className="mb-4 rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold text-win">Saved.</p>}
       <Card>
-        <ActionForm action={updateNews}>
+        <ActionForm action={updateNews} guard>
           <NewsFields post={post} matches={matches} refs={refs} ai={ai} />
           <div className="mt-5 flex flex-wrap gap-2">
             <Submit className={btn.primary} name="intent" value="publish" pendingLabel="Saving…">

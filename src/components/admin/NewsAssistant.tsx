@@ -285,7 +285,7 @@ export function NewsAssistantPanel({ matchField, players = [], playerId = "" }: 
   return (
     <section aria-labelledby="ai-newsroom" className="rounded-xl border-2 border-brand-700/25 bg-brand-50/50 p-3 sm:p-4">
       <div className="flex items-center gap-2">
-        <h2 id="ai-newsroom" className="font-display text-xl font-extrabold uppercase">✦ Write with AI</h2>
+        <h2 id="ai-newsroom" className="font-display text-xl font-bold">✦ Write with AI</h2>
         {status.mode === "mock" && <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-bold text-white">TEST MODE</span>}
         {!off && <span className="ml-auto text-xs font-semibold text-ink-muted">{usedToday}/{status.adminDailyLimit} today</span>}
       </div>
@@ -467,7 +467,7 @@ function QuickPreview({ data: { title, summary, paragraphs }, onClose }: { data:
             <Image src={newsImageUrl(photos[0].path)} alt={photos[0].alt} fill sizes="640px" className="object-cover" />
           </div>
         )}
-        <h1 className="font-display text-3xl leading-tight font-extrabold">{title || "(No headline yet)"}</h1>
+        <h1 className="font-display text-3xl leading-tight font-bold">{title || "(No headline yet)"}</h1>
         {summary && <p className="mt-2 text-lg text-ink-muted">{summary}</p>}
         <div className="mt-4 space-y-4 text-[17px] leading-[1.75]">
           {paragraphs.length ? paragraphs.map((p, i) => <p key={i}>{p}</p>) : <p className="text-ink-muted">(No story text yet)</p>}

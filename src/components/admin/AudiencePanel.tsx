@@ -31,7 +31,7 @@ export function AudiencePanel({ matchId, initial, live }: { matchId: string; ini
         {rows.map(([label, value, key]) => (
           <div key={key} className="min-w-0 rounded-lg bg-subtle px-3 py-2">
             <dt className="truncate text-xs font-semibold text-ink-muted">{label}</dt>
-            <dd className="font-display text-2xl leading-tight font-extrabold tabular-nums" data-testid={`audience-${key}`}>
+            <dd className="font-display text-2xl leading-tight font-bold tabular-nums" data-testid={`audience-${key}`}>
               {value.toLocaleString("en-NG")}
             </dd>
           </div>

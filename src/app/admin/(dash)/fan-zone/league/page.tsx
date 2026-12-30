@@ -11,6 +11,8 @@ import { adminDb } from "@/lib/admin/data/db";
 import { listFaculties } from "@/lib/admin/data/reference";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { percentages, type FanPoll } from "@/lib/fan/league";
+import { FAN_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Fan league" };
 
@@ -57,13 +59,14 @@ export default async function FanLeagueAdmin({ searchParams }: PageProps<"/admin
         back={{ href: "/admin/fan-zone", label: "Fan Zone" }}
         description="Fan polls, faculty supporters and Prediction League participation. Points come only from official full-time results; nobody can edit predictions, votes or points."
       />
+      <Tabs label="Pages" current="/admin/fan-zone/league" items={FAN_TABS} />
       {!data ? (
         <Card>
           <Empty title="Not available yet — the fan league database update has not been applied." />
         </Card>
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="min-w-0 space-y-6">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="min-w-0 space-y-4">
             <Card title="New poll" description="Opinion only — kept separate from predictions and results. One vote per fan; votes are final.">
               <ActionForm action={createFanPoll} resetOnSuccess className="grid gap-4">
                 <Field label="Question">
@@ -126,7 +129,7 @@ export default async function FanLeagueAdmin({ searchParams }: PageProps<"/admin
               )}
             </Card>
           </div>
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-4">
             <Card title="Prediction League">
               <dl className="grid grid-cols-3 gap-3 text-center">
                 {[
@@ -136,12 +139,12 @@ export default async function FanLeagueAdmin({ searchParams }: PageProps<"/admin
                 ].map(([l, v]) => (
                   <div key={l} className="rounded-lg bg-subtle p-3">
                     <dt className="text-xs text-ink-muted">{l}</dt>
-                    <dd className="font-display text-2xl font-extrabold tabular-nums">{v}</dd>
+                    <dd className="font-display text-2xl font-bold tabular-nums">{v}</dd>
                   </div>
                 ))}
               </dl>
               <p className="mt-3 text-sm">
-                <Link href="/predictions" className="font-bold text-brand-700 hover:underline">
+                <Link href="/predictions" className="font-bold text-brand-fg hover:underline">
                   Open the public Prediction League<GoArrow />
                 </Link>
               </p>
@@ -165,8 +168,8 @@ export default async function FanLeagueAdmin({ searchParams }: PageProps<"/admin
       )}
 
       {mod && (
-        <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="min-w-0 space-y-6">
+        <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="min-w-0 space-y-4">
             <Card title="Prediction controls" description="Pause stops new and changed predictions for a competition. Saved picks and points are kept; every change is logged.">
               {mod.competitions.length === 0 ? (
                 <Empty title="No public competitions yet" />
@@ -221,7 +224,7 @@ export default async function FanLeagueAdmin({ searchParams }: PageProps<"/admin
             </Card>
           </div>
 
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-4">
             <Card title="Checks" description="Things worth a look. Nothing here changes points automatically.">
               <ul className="space-y-3 text-sm">
                 <li>

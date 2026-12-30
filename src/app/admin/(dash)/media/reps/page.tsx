@@ -6,6 +6,8 @@ import { mediaReps } from "@/lib/admin/data/media";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { MEDIA_STATUS_LABEL, type MediaStatus } from "@/lib/media/core";
+import { MEDIA_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Media representatives" };
 
@@ -20,7 +22,8 @@ export default async function MediaRepsPage() {
         title="Media representatives"
         description="Team media accounts can submit photos, videos and story proposals for their assigned teams only. They cannot publish, see other teams' submissions or use the admin dashboard."
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <Tabs label="Pages" current="/admin/media/reps" items={MEDIA_TABS} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title={`${reps.length} representative${reps.length === 1 ? "" : "s"}`}>
           {reps.length === 0 ? (
             <Empty title="No media representatives yet">Invite one with the form.</Empty>

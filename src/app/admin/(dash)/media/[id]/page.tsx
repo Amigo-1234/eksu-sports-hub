@@ -42,7 +42,7 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
             </Badge>
             {MEDIA_KIND_LABEL[item.kind]} · {categoryLabel(item.category)}
             {item.status === "PUBLISHED" && item.slug && (
-              <Link href={`/media/${item.slug}`} className="font-bold text-brand-700 underline">
+              <Link href={`/media/${item.slug}`} className="font-bold text-brand-fg underline">
                 View live
               </Link>
             )}
@@ -50,8 +50,8 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
         }
       />
       {own ? <PostComposer key={item.id} ctx={ctx} userId={admin.id} item={item} previews={urls} videoUrl={videoUrl} /> : (
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="space-y-6">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="space-y-4">
           <Card title="Preview">
             {videoUrl && item.video_file ? (
               <FileVideo video={{ src: videoUrl, width: item.video_file.width, height: item.video_file.height }} poster={item.photos[0] ? { src: urls[item.photos[0].path], alt: "" } : null} title={item.title} />
@@ -75,7 +75,7 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
             {item.description && <p className="mt-4 text-sm whitespace-pre-line">{item.description}</p>}
             {item.body && (
               <div className="mt-4 rounded-lg border border-line bg-subtle p-3">
-                <p className="mb-1 text-xs font-bold text-ink-muted uppercase">Contributor&apos;s notes (not public)</p>
+                <p className="mb-1 text-xs font-bold text-ink-muted">Contributor&apos;s notes (not public)</p>
                 <p className="text-sm whitespace-pre-line">{item.body}</p>
               </div>
             )}
@@ -84,14 +84,14 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
             <MediaEditor kind={item.kind} ctx={ctx} userId={admin.id} isAdmin item={item} previews={urls} backHref="/admin/media" />
           </Card>
         </div>
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Card title="Decision">
             <div className="space-y-5">
               <ReviewForm id={item.id} actions={actions} />
               {actions.includes("PUBLISH") && <PublishForm id={item.id} kind={item.kind} />}
               {!item.news_post_id && !["DRAFT", "REJECTED", "REMOVED"].includes(item.status) && (item.kind === "STORY" || item.photos.length > 0) && <ToNewsForm id={item.id} />}
               {item.news_post_id && (
-                <Link href={`/admin/news/${item.news_post_id}`} className="block text-sm font-bold text-brand-700 underline">
+                <Link href={`/admin/news/${item.news_post_id}`} className="block text-sm font-bold text-brand-fg underline">
                   Open the news draft
                 </Link>
               )}
@@ -106,52 +106,52 @@ export default async function ReviewMedia({ params }: PageProps<"/admin/media/[i
           <Card title="Checks">
             <dl className="space-y-2 text-sm">
               <div>
-                <dt className="text-xs font-bold text-ink-muted uppercase">Submitted by</dt>
+                <dt className="text-xs font-bold text-ink-muted">Submitted by</dt>
                 <dd>{item.created_by_name ?? "Unknown"}{item.team_name ? ` · ${item.team_name}` : ""}</dd>
               </div>
               <div>
-                <dt className="text-xs font-bold text-ink-muted uppercase">Rights confirmed</dt>
+                <dt className="text-xs font-bold text-ink-muted">Rights confirmed</dt>
                 <dd>{item.rights_confirmed_at ? formatWatDateTime(item.rights_confirmed_at) : <span className="text-loss">No</span>}</dd>
               </div>
               {item.kind !== "STORY" && (
                 <div>
-                  <dt className="text-xs font-bold text-ink-muted uppercase">People shown</dt>
+                  <dt className="text-xs font-bold text-ink-muted">People shown</dt>
                   <dd className={minors ? "font-semibold text-warn" : ""}>{consent ?? <span className="text-loss">Not stated</span>}</dd>
                 </div>
               )}
               {item.credit && (
                 <div>
-                  <dt className="text-xs font-bold text-ink-muted uppercase">Credit</dt>
+                  <dt className="text-xs font-bold text-ink-muted">Credit</dt>
                   <dd>{item.credit}</dd>
                 </div>
               )}
               {item.match_label && (
                 <div>
-                  <dt className="text-xs font-bold text-ink-muted uppercase">Match</dt>
+                  <dt className="text-xs font-bold text-ink-muted">Match</dt>
                   <dd>{item.match_label}</dd>
                 </div>
               )}
               {item.competition_name && (
                 <div>
-                  <dt className="text-xs font-bold text-ink-muted uppercase">Competition</dt>
+                  <dt className="text-xs font-bold text-ink-muted">Competition</dt>
                   <dd>{item.competition_name}</dd>
                 </div>
               )}
               {item.players.length > 0 && (
                 <div>
-                  <dt className="text-xs font-bold text-ink-muted uppercase">Players</dt>
+                  <dt className="text-xs font-bold text-ink-muted">Players</dt>
                   <dd>{item.players.map((p) => p.name).join(", ")}</dd>
                 </div>
               )}
               {item.approved_by_name && (
                 <div>
-                  <dt className="text-xs font-bold text-ink-muted uppercase">Approved by</dt>
+                  <dt className="text-xs font-bold text-ink-muted">Approved by</dt>
                   <dd>{item.approved_by_name}</dd>
                 </div>
               )}
               {item.published_by_name && (
                 <div>
-                  <dt className="text-xs font-bold text-ink-muted uppercase">Published by</dt>
+                  <dt className="text-xs font-bold text-ink-muted">Published by</dt>
                   <dd>{item.published_by_name}{item.published_at ? ` · ${formatWatDateTime(item.published_at)}` : ""}</dd>
                 </div>
               )}

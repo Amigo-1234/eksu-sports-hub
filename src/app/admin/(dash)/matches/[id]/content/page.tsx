@@ -50,13 +50,13 @@ export default async function MatchContentPage({ params, searchParams }: PagePro
   return (
     <>
       <PageTitle title="Prepare matchday content" back={back} description="Everything below is filled from the official record. Nothing is published until you do it yourself." />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <Card title={scoreLine(f)} description={`${c.name}${c.round ? ` · ${c.round}` : ""} · ${f.date}, ${f.kickoff}${f.venue ? ` · ${f.venue}` : ""}`}>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <Badge>{f.walkover ? "Walkover" : STATE[f.status]}</Badge>
             {f.status === "HALF_TIME" && f.halfTime && <span className="font-semibold">Half-time score {f.halfTime.home}–{f.halfTime.away}</span>}
             {scorers.map((s) => <span key={s}>{s}</span>)}
-            <Link href={`/admin/matches/${id}`} className="font-semibold text-brand-700 underline">
+            <Link href={`/admin/matches/${id}`} className="font-semibold text-brand-fg underline">
               Correct the match
             </Link>
           </div>
@@ -66,7 +66,7 @@ export default async function MatchContentPage({ params, searchParams }: PagePro
           <LazyMatchStudio initial={record} start={wanted === "home" || wanted === "away" || (wanted === "potm" && f.status === "FULL_TIME") ? wanted : "match"} />
         </Card>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <Card title="2. Caption" description="For WhatsApp, Instagram, X and Facebook. Copy it and post it yourself.">
             <CaptionButton source={{ type: "match", id }} className={btn.primary} />
           </Card>

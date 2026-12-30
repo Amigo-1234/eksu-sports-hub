@@ -3,6 +3,22 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Admin workspace redesign (30 Dec 2026)
+
+The whole of `/admin` rebuilt for a PC. Plan, audit and before/after figures:
+[ADMIN-REDESIGN.md](ADMIN-REDESIGN.md). How it works: [ADMIN.md](ADMIN.md).
+
+- New menu, toolbar, search across records and pages, Create menu, tabs, shorter
+  dashboard, record pages in sections, lists with filters in the address and page links.
+- No database change, no new way to write, no address removed.
+- Checked: 20 test suites, types, lint, build, 53 of the 57 kinds of admin page in a
+  practice copy, and 17 interaction tests in Chromium and WebKit.
+- Not checked: one application, registration, registration window and announcement card
+  (only small style changes there), a real signed-in administrator session, a real Windows PC, saving on
+  production. `test:backend` and `test:db` need a private test database and were not run.
+
+Next, if wanted: drafts and submitted media in search; sorting by more columns.
+
 ## Phase 14 — Postpone and reschedule several matches (30 Dec 2026)
 
 ### Shipped

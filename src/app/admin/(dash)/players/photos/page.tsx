@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PhotoRequest } from "@/components/admin/PhotoRequest";
-import { Badge, btn, Card, Empty, Field, PageTitle, selectCls } from "@/components/admin/ui";
+import { Badge, btn, Card, Empty, PageTitle } from "@/components/admin/ui";
 import { listPhotoTeams } from "@/lib/admin/data/photos";
 import { photoRequest } from "@/lib/admin/photo-request";
 import { formatDateOnly } from "@/lib/admin/time";
+import { PLAYER_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
+import { FilterForm } from "@/components/admin/FilterForm";
+import { FilterSelect } from "@/components/admin/ListTools";
 
 export const metadata: Metadata = { title: "Player photos" };
 
@@ -17,25 +21,17 @@ export default async function PlayerPhotosPage({ searchParams }: PageProps<"/adm
   return (
     <>
       <PageTitle title="Player photos" back={{ href: "/admin/players", label: "Players" }} description="Photos for graphics, by team. A photo is saved only with the player's permission, or a parent's or guardian's for anyone under 18." />
+      <Tabs label="Player pages" current="/admin/players/photos" items={PLAYER_TABS} />
       {!team ? (
         <Card>
           <Empty title="No squad has named players this season" />
         </Card>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Card>
-            <form className="flex flex-wrap items-end gap-3">
-              <Field label="Team" className="min-w-0 flex-1 basis-60">
-                <select name="team" defaultValue={team.id} className={selectCls}>
-                  {teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({have(t)} of {t.players.length})
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button className={btn.primary}>Show</button>
-            </form>
+            <FilterForm action="/admin/players/photos" label="Choose a team" values={{ team: team.id }}>
+              <FilterSelect name="team" value={team.id} all="Choose a team" options={teams.map((t) => ({ value: t.id, label: `${t.name} (${have(t)} of ${t.players.length})` }))} className="w-full sm:w-96" />
+            </FilterForm>
           </Card>
           <Card title="Ask for permission" description="Send this to each player, or to the team group. Keep the replies: they are your proof.">
             <p className="mb-3 rounded-lg border border-line bg-subtle p-3 text-sm whitespace-pre-line">{photoRequest(null, team.name)}</p>

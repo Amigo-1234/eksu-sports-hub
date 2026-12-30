@@ -20,7 +20,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
         title="Operator Applications"
         description={
           <>
-            Applications from <Link href="/apply/operator" target="_blank" className="font-semibold text-brand-700 underline">/apply/operator</Link>.
+            Applications from <Link href="/apply/operator" target="_blank" className="font-semibold text-brand-fg underline">/apply/operator</Link>.
             Approving never grants access: invite approved applicants as a separate step.
           </>
         }
@@ -33,8 +33,8 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
               href={s === "ALL" ? "/admin/applications" : `/admin/applications?status=${s}`}
               className={`block rounded-lg border px-3 py-2 hover:bg-subtle ${(filters.status || "ALL") === s ? "border-brand-700 bg-brand-50" : "border-line bg-surface"}`}
             >
-              <span className="block text-[11px] font-extrabold tracking-wide text-ink-muted uppercase">{s === "ALL" ? "All" : STATUS_LABEL[s]}</span>
-              <span className="block text-2xl font-extrabold tabular-nums">{counts[s]}</span>
+              <span className="block text-[11px] font-bold text-ink-muted">{s === "ALL" ? "All" : STATUS_LABEL[s]}</span>
+              <span className="block text-2xl font-bold tabular-nums">{counts[s]}</span>
             </Link>
           </li>
         ))}

@@ -1,3 +1,5 @@
+import { fieldWords } from "@/lib/admin/audit-words";
+
 /** Human-readable before/after diff of audit snapshots (read-only). */
 
 function fmt(v: unknown): string {
@@ -41,8 +43,8 @@ export function JsonDiff({ before, after, showUnchanged = false }: { before: unk
         <tbody className="divide-y divide-line">
           {rows.map((r) => (
             <tr key={r.key} className={r.changed ? "" : "text-ink-faint"}>
-              <th scope="row" className="py-1 pr-2 text-left align-top font-mono font-semibold whitespace-nowrap">
-                {r.key}
+              <th scope="row" className="py-1 pr-2 text-left align-top font-semibold whitespace-nowrap">
+                <span title={r.key}>{fieldWords(r.key)}</span>
               </th>
               {hasBefore && <td className={`max-w-64 py-1 pr-2 align-top font-mono break-all ${r.changed ? "bg-live-soft/60" : ""}`}>{r.before}</td>}
               {hasAfter && <td className={`max-w-64 py-1 align-top font-mono break-all ${r.changed ? "bg-win/10" : ""}`}>{r.after}</td>}

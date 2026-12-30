@@ -10,6 +10,8 @@ import { formatWatDateTime } from "@/lib/admin/time";
 import { VC_CUP_2026_2027_ID } from "@/lib/competition-brands";
 import { publicRegistrationEnabled } from "@/lib/registration/flag";
 import { REGISTRATION_STATUSES, STATUS_LABEL, type RegistrationStatus, type RegistrationType } from "@/lib/registration/rules";
+import { REGISTRATION_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Registrations" };
 
@@ -68,17 +70,15 @@ export default async function RegistrationsPage({ searchParams }: PageProps<"/ad
         actions={
           <>
             <Link href="/admin/registrations/new?type=player" className={btn.primary}>
-              + Register player
+              Register a player
             </Link>
             <Link href="/admin/registrations/new?type=team" className={btn.secondary}>
-              + Register team / roster
-            </Link>
-            <Link href="/admin/registrations/windows" className={btn.ghost}>
-              Windows
+              Register a team
             </Link>
           </>
         }
       />
+      <Tabs label="Pages" current="/admin/registrations" items={REGISTRATION_TABS} />
 
       {!publicEnabled ? (
         <p className="mb-4 rounded-lg border border-line bg-subtle px-3 py-2 text-sm">
@@ -212,7 +212,7 @@ export default async function RegistrationsPage({ searchParams }: PageProps<"/ad
             {rows.map((r) => (
               <li key={r.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] md:items-center">
                 <div className="min-w-0">
-                  <Link href={`/admin/registrations/${r.id}`} className="font-mono text-sm font-bold text-brand-700 hover:underline">
+                  <Link href={`/admin/registrations/${r.id}`} className="font-mono text-sm font-bold text-brand-fg hover:underline">
                     {r.reference}
                   </Link>
                   <p className="truncate text-sm font-semibold">

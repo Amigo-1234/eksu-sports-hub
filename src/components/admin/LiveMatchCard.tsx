@@ -40,7 +40,7 @@ export function LiveMatchCard({ m, now, audience }: { m: LiveMatch; now: number;
       className="block min-w-0 rounded-card border border-line bg-surface p-4 hover:border-brand-300 focus-visible:border-brand-500"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="truncate text-xs font-bold tracking-wide text-ink-muted uppercase">
+        <span className="truncate text-xs font-bold text-ink-muted">
           {m.competition}
           {m.round_label ? ` · ${m.round_label}` : ""}
         </span>
@@ -48,7 +48,7 @@ export function LiveMatchCard({ m, now, audience }: { m: LiveMatch; now: number;
       </div>
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <span className="truncate text-right font-bold">{m.home}</span>
-        <span className="rounded-md bg-ink px-2.5 py-1 font-display text-2xl leading-none font-extrabold text-white tabular-nums">
+        <span className="rounded-md bg-ink px-2.5 py-1 font-display text-2xl leading-none font-bold text-white tabular-nums">
           {s.home_score}–{s.away_score}
         </span>
         <span className="truncate font-bold">{m.away}</span>
@@ -84,8 +84,8 @@ export function LiveMatchCard({ m, now, audience }: { m: LiveMatch; now: number;
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="min-w-0">
-              <dt className="truncate text-[10px] font-bold tracking-wide text-ink-faint uppercase">{label}</dt>
-              <dd className="font-display text-lg leading-tight font-extrabold tabular-nums">{value}</dd>
+              <dt className="truncate text-[10px] font-bold text-ink-faint">{label}</dt>
+              <dd className="font-display text-lg leading-tight font-bold tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>

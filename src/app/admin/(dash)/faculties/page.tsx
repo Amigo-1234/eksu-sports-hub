@@ -16,7 +16,7 @@ export default async function FacultiesPage() {
         title="Faculties & Departments"
         description="Teams represent a faculty or department. Anything still used by a team cannot be deleted."
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-4">
           {faculties.length === 0 && (
             <Card>
@@ -54,7 +54,7 @@ export default async function FacultiesPage() {
                   <Submit className={btn.primary}>Save</Submit>
                 </ActionForm>
               </Disclosure>
-              <h3 className="mt-4 mb-2 text-xs font-extrabold tracking-wide text-ink-muted uppercase">Departments</h3>
+              <h3 className="mt-4 mb-2 text-xs font-bold text-ink-muted">Departments</h3>
               {f.departments.length === 0 ? (
                 <p className="text-sm text-ink-muted">No departments.</p>
               ) : (
@@ -105,7 +105,7 @@ export default async function FacultiesPage() {
             </Card>
           ))}
         </div>
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Card title="New faculty">
             <ActionForm action={saveFaculty} resetOnSuccess className="space-y-3">
               <Field scope="new-faculty" label="Name">

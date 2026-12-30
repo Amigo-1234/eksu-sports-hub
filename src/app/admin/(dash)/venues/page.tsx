@@ -32,7 +32,7 @@ export default async function VenuesPage() {
   return (
     <>
       <PageTitle title="Venues" description="Where fixtures are played. A venue with fixtures cannot be deleted." />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title="All venues">
           {venues.length === 0 ? (
             <Empty title="No venues yet" />

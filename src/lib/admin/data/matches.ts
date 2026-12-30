@@ -4,6 +4,7 @@ import { dateKey } from "@/lib/format";
 import type { ExistingFixture } from "../fixture-import";
 import { watDayRange } from "../time";
 import type { LiveMatch, MatchFilters, MatchRow, MatchStatus } from "../types";
+import { searchTerm } from "../search";
 import { adminDb, must, TEAM_REF } from "./db";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- PostgREST rows are mapped explicitly below. */
@@ -54,6 +55,47 @@ export async function listMatches(f: MatchFilters, limit = 200): Promise<{ rows:
   else if (f.operator) rows = rows.filter((m) => m.assignments.some((a) => a.user_id === f.operator));
   const truncated = rows.length > limit;
   return { rows: rows.slice(0, limit), truncated };
+}
+
+/** One page of fixtures, filtered, ordered and counted by the database. */
+export async function pageMatches(f: MatchFilters & { statuses?: MatchStatus[]; q?: string }, o: { page: number; size: number; ascending: boolean }): Promise<{ rows: MatchRow[]; total: number }> {
+  const { db } = await adminDb();
+  const uncovered = f.operator === "no-primary";
+  const someone = f.operator && !uncovered ? f.operator : null;
+  // Extra joins only decide which fixtures are listed; the operators shown come from MATCH_ROW.
+  const join = uncovered ? ", main:operator_assignments(user_id)" : someone ? ", mine:operator_assignments!inner(user_id)" : "";
+  let q = db
+    .from("matches")
+    .select(`${MATCH_ROW}${join}`, { count: "exact" })
+    .order("scheduled_at", { ascending: o.ascending })
+    .order("id")
+    .range((o.page - 1) * o.size, o.page * o.size - 1);
+  if (uncovered) q = q.eq("main.role", "PRIMARY").eq("main.active", true).is("main", null);
+  if (someone) q = q.eq("mine.user_id", someone).eq("mine.active", true);
+  const from = f.from ? watDayRange(f.from) : null;
+  const to = f.to ? watDayRange(f.to) : null;
+  if (from) q = q.gte("scheduled_at", from.from);
+  if (to) q = q.lt("scheduled_at", to.to);
+  if (f.statuses) q = q.in("status", f.statuses);
+  if (f.competition) q = q.eq("competition_id", f.competition);
+  if (f.venue) q = q.eq("venue_id", f.venue);
+  if (f.team) q = q.or(`home_team_id.eq.${f.team},away_team_id.eq.${f.team}`);
+  const term = searchTerm(f.q);
+  if (term) {
+    const [teams, comps] = await Promise.all([
+      db.from("teams").select("id").or(`name.ilike.%${term}%,short_name.ilike.%${term}%,code.ilike.${term}%`).limit(60),
+      db.from("competitions").select("id").or(`name.ilike.%${term}%,short_name.ilike.%${term}%`).limit(60),
+    ]);
+    const ids = (must(teams, "teams") as { id: string }[]).map((t) => t.id);
+    const inComp = (must(comps, "competitions") as { id: string }[]).map((c) => c.id);
+    const any = [ids.length && `home_team_id.in.(${ids}),away_team_id.in.(${ids})`, inComp.length && `competition_id.in.(${inComp})`].filter(Boolean).join(",");
+    if (!any) return { rows: [], total: 0 };
+    q = q.or(any);
+  }
+  const res = await q;
+  // A page past the end (old link, fewer results now) is empty, not an error.
+  if (res.error && (res.error as { code?: string }).code === "PGRST103") return { rows: [], total: 0 };
+  return { rows: (must(res, "fixtures") as any[]).map(toRow), total: res.count ?? 0 };
 }
 
 export async function getMatchRow(id: string): Promise<(MatchRow & { competition_id: string; stage_id: string | null; group_id: string | null; venue_id: string | null; home_team_id: string; away_team_id: string }) | null> {

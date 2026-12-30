@@ -5,7 +5,7 @@ export function PollFacultyFill({ target, faculties }: { target: string; faculti
   return (
     <button
       type="button"
-      className="justify-self-start text-sm font-bold text-brand-700 hover:underline"
+      className="justify-self-start text-sm font-bold text-brand-fg hover:underline"
       onClick={() => {
         const el = document.getElementById(target) as HTMLTextAreaElement | null;
         if (el) el.value = faculties.join("\n");

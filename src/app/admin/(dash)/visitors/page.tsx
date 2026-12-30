@@ -12,8 +12,8 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" && v.tr
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-card border border-line bg-surface p-4">
-      <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">{label}</p>
-      <p className="mt-1 font-display text-4xl leading-none font-extrabold tabular-nums">{value}</p>
+      <p className="text-xs font-bold text-ink-muted">{label}</p>
+      <p className="mt-1 font-display text-4xl leading-none font-bold tabular-nums">{value}</p>
     </div>
   );
 }

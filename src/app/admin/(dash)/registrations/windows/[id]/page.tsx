@@ -45,7 +45,7 @@ export default async function RegistrationWindowPage({ params, searchParams }: P
               <dt className="inline text-ink-muted">Public link: </dt>
               <dd className="inline font-mono">
                 {w.open_now ? (
-                  <Link href={`/register/${w.slug}`} className="text-brand-700 underline">
+                  <Link href={`/register/${w.slug}`} className="text-brand-fg underline">
                     /register/{w.slug}
                   </Link>
                 ) : (

@@ -7,6 +7,8 @@ import { formatWatDateTime } from "@/lib/admin/time";
 import { categoryLabel, MEDIA_KIND_LABEL, MEDIA_STATUS_LABEL, type MediaStatus } from "@/lib/media/core";
 import { PLATFORM_PUBLISHER } from "@/lib/media/publisher";
 import { signedUrls } from "@/lib/media/desk-data";
+import { MEDIA_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Media Centre" };
 
@@ -44,24 +46,22 @@ export default async function MediaInbox({ searchParams }: PageProps<"/admin/med
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/admin/media/new" className={btn.primary}>
-              Create post
-            </Link>
-            <Link href="/admin/media/reps" className={btn.secondary}>
-              Media representatives
+              New media post
             </Link>
           </div>
         }
       />
-      <nav aria-label="Status" className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {TABS.map((t) => (
+      <Tabs label="Media pages" current="/admin/media" items={MEDIA_TABS} />
+      <nav aria-label="Which posts" className="mb-3 flex flex-wrap items-center gap-1.5">
+        {TABS.filter((t) => t.key === tab || t.key === "INBOX" || t.key === "" || count(t.key) > 0).map((t) => (
           <Link
             key={t.key || "all"}
             href={href(t.key)}
             aria-current={t.key === tab ? "page" : undefined}
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold ${t.key === tab ? "border-brand-700 bg-brand-700 text-white" : "border-line-strong text-ink-muted hover:text-ink"}`}
+            className={`inline-flex h-11 items-center gap-1.5 rounded-md px-2.5 text-[13px] lg:h-8 ${t.key === tab ? "bg-brand-100 font-semibold text-brand-700" : "text-ink-muted hover:bg-line/60 hover:text-ink"}`}
           >
             {t.label}
-            <span className="tabular-nums opacity-80">{count(t.key)}</span>
+            <span className="text-xs tabular-nums">{count(t.key)}</span>
           </Link>
         ))}
       </nav>
@@ -74,8 +74,8 @@ export default async function MediaInbox({ searchParams }: PageProps<"/admin/med
               const cover = i.video_id ? `https://i.ytimg.com/vi/${i.video_id}/mqdefault.jpg` : i.cover ? thumbs[i.cover] : null;
               return (
                 <li key={i.id}>
-                  <Link href={`/admin/media/${i.id}`} className="flex items-center gap-3 py-3 hover:bg-subtle">
-                    <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-subtle text-[10px] font-bold text-ink-faint uppercase">
+                  <Link href={`/admin/media/${i.id}`} className="flex items-center gap-3 py-2 hover:bg-subtle">
+                    <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-subtle text-[10px] font-bold text-ink-faint">
                       {/* eslint-disable-next-line @next/next/no-img-element -- signed preview */}
                       {cover ? <img src={cover} alt="" className="size-full object-cover" /> : MEDIA_KIND_LABEL[i.kind]}
                     </span>

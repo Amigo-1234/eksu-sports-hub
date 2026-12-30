@@ -1,6 +1,6 @@
 import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
 
-type ControlProps = { id?: string; name?: string; defaultValue?: unknown; value?: unknown; "aria-describedby"?: string };
+type ControlProps = { id?: string; name?: string; defaultValue?: unknown; value?: unknown; "aria-describedby"?: string; required?: boolean };
 
 function hash(s: string): string {
   let h = 5381;
@@ -29,15 +29,22 @@ export function Field({
 }) {
   let control = children;
   let id: string | undefined;
+  let required = false;
   if (isValidElement(children) && children.type !== Fragment) {
     const p = (children as ReactElement<ControlProps>).props;
+    required = !!p.required;
     id = p.id ?? `f-${hash(`${scope}|${label}|${p.name ?? ""}|${String(p.defaultValue ?? p.value ?? "")}`)}`;
     control = cloneElement(children as ReactElement<ControlProps>, { id, ...(hint ? { "aria-describedby": `${id}-hint` } : {}) });
   }
   return (
     <div className={`min-w-0 ${className}`}>
-      <label htmlFor={id} className="mb-1 block text-sm font-bold">
+      <label htmlFor={id} className="mb-1 block text-[13px] font-semibold">
         {label}
+        {required && (
+          <span className="text-loss" aria-hidden="true">
+            {" *"}
+          </span>
+        )}
       </label>
       {control}
       {hint && (

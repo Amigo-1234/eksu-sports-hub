@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AssignForm } from "@/components/admin/AssignForm";
-import { Badge, btn, Card, Empty, PageTitle, StatusBadge } from "@/components/admin/ui";
+import { Badge, btn, Card, Empty, PageTitle, selectCls, StatusBadge } from "@/components/admin/ui";
 import { listMatches } from "@/lib/admin/data/matches";
 import { listAssignableOperators } from "@/lib/admin/data/staff";
 import { dateKey } from "@/lib/format";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
+import { ActionForm, Submit } from "@/components/admin/ActionForm";
+import { SelectAll } from "@/components/admin/SelectAll";
+import { Tabs } from "@/components/admin/Tabs";
+import { assignSeveral } from "@/lib/admin/actions/matches";
 
 export const metadata: Metadata = { title: "Assignments" };
 
@@ -20,24 +24,25 @@ export default async function AssignmentsPage({ searchParams }: PageProps<"/admi
   ]);
   const all = [...live.rows, ...scheduled.rows];
   const rows = onlyMissing ? all.filter((m) => !m.assignments.some((a) => a.role === "PRIMARY")) : all;
+  const bulk = operators.length ? rows.filter((m) => m.status === "SCHEDULED" && !m.assignments.some((a) => a.role === "PRIMARY")).map((m) => m.id) : [];
   const load = new Map<string, number>();
   for (const m of all) for (const a of m.assignments) load.set(a.user_id, (load.get(a.user_id) ?? 0) + 1);
 
   return (
     <>
       <PageTitle
-        title="Assignments"
+        title="Operator assignments"
         description="Give every upcoming fixture a primary operator (and optionally a backup). Only the assigned operators see the match in the operator console."
       />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Link href="/admin/assignments" aria-current={onlyMissing ? "page" : undefined} className={onlyMissing ? btn.primary : btn.secondary}>
-          Needs a primary ({all.filter((m) => !m.assignments.some((a) => a.role === "PRIMARY")).length})
-        </Link>
-        <Link href="/admin/assignments?show=all" aria-current={!onlyMissing ? "page" : undefined} className={!onlyMissing ? btn.primary : btn.secondary}>
-          All upcoming & live ({all.length})
-        </Link>
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <Tabs
+        label="Which matches"
+        current={onlyMissing ? "/admin/assignments" : "/admin/assignments?show=all"}
+        items={[
+          { href: "/admin/assignments", label: "Needs an operator", count: all.filter((m) => !m.assignments.some((a) => a.role === "PRIMARY")).length },
+          { href: "/admin/assignments?show=all", label: "All upcoming and live", count: all.length },
+        ]}
+      />
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <Card>
           {operators.length === 0 ? (
             <Empty title="No active operators" action={<Link href="/admin/staff" className={btn.primary}>Invite staff</Link>}>
@@ -46,15 +51,35 @@ export default async function AssignmentsPage({ searchParams }: PageProps<"/admi
           ) : rows.length === 0 ? (
             <Empty title={onlyMissing ? "Every upcoming fixture has a primary operator" : "No upcoming fixtures"} />
           ) : (
+            <>
+              {bulk.length > 1 && (
+                <ActionForm id="bulk" action={assignSeveral} className="-mx-4 -mt-3.5 mb-1 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-subtle px-4 py-2.5">
+                  <SelectAll form="bulk" name="match_ids" label="Tick all" />
+                  <select name="primary" required defaultValue="" aria-label="Operator for the ticked matches" className={`${selectCls} w-56!`}>
+                    <option value="" disabled>
+                      Operator for ticked matches
+                    </option>
+                    {operators.map((o) => (
+                      <option key={o.user_id} value={o.user_id}>
+                        {o.display_name}
+                      </option>
+                    ))}
+                  </select>
+                  <Submit className={btn.secondary} pendingLabel="Assigning…">
+                    Assign to ticked
+                  </Submit>
+                </ActionForm>
+              )}
             <ul className="divide-y divide-line">
               {rows.map((m) => {
                 const primary = m.assignments.find((a) => a.role === "PRIMARY");
                 const backup = m.assignments.find((a) => a.role === "BACKUP");
                 const soon = !primary && Date.parse(m.scheduled_at) - now < 3 * 3600_000;
                 return (
-                  <li key={m.id} className="py-4">
+                  <li key={m.id} className="py-3">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <Link href={`/admin/matches/${m.id}`} className="font-bold text-brand-700 hover:underline">
+                      {bulk.length > 1 && bulk.includes(m.id) && <input type="checkbox" form="bulk" name="match_ids" value={m.id} aria-label={`${m.home.short_name} v ${m.away.short_name}`} className="size-5 accent-brand-700 lg:size-4" />}
+                      <Link href={`/admin/matches/${m.id}`} className="font-semibold text-brand-fg hover:underline">
                         {m.home.short_name} v {m.away.short_name}
                       </Link>
                       <StatusBadge status={m.status} />
@@ -68,6 +93,7 @@ export default async function AssignmentsPage({ searchParams }: PageProps<"/admi
                 );
               })}
             </ul>
+            </>
           )}
         </Card>
         <Card title="Operator load" description="Active assignments on upcoming and live fixtures.">

@@ -7,6 +7,8 @@ import { listScreenings, SCREENING_STATUSES, type ScreeningFilters, type Screeni
 import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { PLAYER_TABS } from "@/components/admin/nav";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Screening" };
 
@@ -57,14 +59,15 @@ export default async function ScreeningPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <PageTitle
-        title="Screening"
-        description="Players must be screened and CLEARED for a team and season before they can join a squad or be picked in a line-up. Student numbers and decisions are private to administrators."
+        title="Past screening"
+        description="Screening is switched off, so new players can join a squad straight away. Earlier decisions stay here. Student numbers and decisions are private to administrators."
         actions={
-          <Link href="/admin/players#register" className={btn.primary}>
+          <Link href="/admin/players/new" className={btn.primary}>
             Register player
           </Link>
         }
       />
+      <Tabs label="Player pages" current="/admin/screening" items={PLAYER_TABS} />
 
       <p role="status" className="empty:hidden">
         {str("notice") && (
@@ -173,7 +176,7 @@ export default async function ScreeningPage({ searchParams }: PageProps<"/admin/
               return (
                 <li key={r.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] md:items-start">
                   <div className="min-w-0">
-                    <Link href={`/admin/players/${r.player_id}`} className="font-bold text-brand-700 hover:underline">
+                    <Link href={`/admin/players/${r.player_id}`} className="font-bold text-brand-fg hover:underline">
                       {r.name ?? "Unnamed player"}
                     </Link>
                     <p className="font-mono text-xs break-all text-ink-muted">{r.student_id ?? "No student number"}</p>

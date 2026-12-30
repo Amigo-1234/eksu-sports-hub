@@ -7,8 +7,14 @@ import { listVenues } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import { serverNow } from "@/lib/admin/time";
 import { aiMode } from "@/lib/ai/gemini";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "Add fixtures from a message or poster" };
+
+const WAYS = [
+  { href: "/admin/matches/new", label: "Fill in one fixture" },
+  { href: "/admin/matches/import", label: "From a message or poster" },
+];
 
 export default async function ImportFixturesPage({ searchParams }: PageProps<"/admin/matches/import">) {
   const sp = await searchParams;
@@ -18,6 +24,7 @@ export default async function ImportFixturesPage({ searchParams }: PageProps<"/a
   return (
     <>
       <PageTitle title="Add fixtures from a message or poster" back={{ href: "/admin/matches", label: "Fixtures" }} description="Paste a WhatsApp message, or use a poster or screenshot. You check every fixture before it is added." />
+      <Tabs label="Ways to add fixtures" current="/admin/matches/import" items={WAYS} />
       <FixtureImport competitions={open} teams={teams} venues={venues} existing={existing} preset={preset} now={serverNow()} pictures={aiMode() !== "off"} />
     </>
   );

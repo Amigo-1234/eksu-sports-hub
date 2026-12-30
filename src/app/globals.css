@@ -201,6 +201,71 @@
   color: var(--color-ink);
 }
 
+/*
+ * Admin workspace: deep navy, quiet neutrals, compact controls. Scoped to the
+ * admin shell, so the public site and the operator console are not affected.
+ * Text contrast (WCAG AA) holds for ink / ink-muted / ink-faint / brand-fg on
+ * canvas, surface and subtle, and for white on brand-500 and darker.
+ */
+.admin-theme {
+  --color-brand-50: #edf2f9;
+  --color-brand-100: #dbe5f2;
+  --color-brand-200: #b8cbe4;
+  --color-brand-300: #86a4cc;
+  --color-brand-500: #2d5a97;
+  --color-brand-600: #22487e;
+  --color-brand-700: #17335e;
+  --color-brand-800: #102648;
+  --color-brand-900: #0a1a33;
+  --color-brand-fg: #1f467c;
+
+  --color-canvas: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-subtle: #eff2f7;
+  --color-line: #e2e7ee;
+  --color-line-strong: #c8d0dc;
+  --color-ink: #141d2c;
+  --color-ink-muted: #46536a;
+  --color-ink-faint: #5d6a80;
+
+  /* One corner family, one heading face. */
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.4375rem;
+  --radius-2xl: 0.5rem;
+  --radius-card: 0.5rem;
+  --shadow-card: none;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+.admin-theme :focus-visible {
+  outline-color: var(--color-brand-500);
+}
+/* Height of buttons and fields: 44px for fingers, 36px beside a mouse. */
+:root {
+  --ctl-h: 2.75rem;
+}
+@media (min-width: 64rem) {
+  .admin-theme {
+    --ctl-h: 2.25rem;
+  }
+}
+/* Reader-facing previews inside the admin keep the site's own colours. */
+.site-colours {
+  --color-brand-50: #fbf2f4;
+  --color-brand-500: #a8284a;
+  --color-brand-700: #761530;
+  --color-brand-fg: #761530;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 0.75rem;
+}
+html:has(.admin-theme),
+html:has(.admin-theme) body {
+  background: #f5f7fa;
+}
+
 /* The page behind the shell (overscroll, safe areas) matches the theme. */
 html:has(.theme-dark),
 html:has(.theme-dark) body {

@@ -1,5 +1,6 @@
 import "server-only";
 import type { LineupEditorState } from "@/lib/lineup";
+import { searchTerm } from "../search";
 import { adminDb, must } from "./db";
 
 /*
@@ -149,7 +150,7 @@ export interface PlayerListRow {
   squads: { team: string; season: string; shirt_number: number }[];
 }
 
-export async function listPlayers(f: { name?: string; student?: string; team?: string; season?: string; faculty?: string }): Promise<PlayerListRow[]> {
+export async function listPlayers(f: { name?: string; student?: string; team?: string; season?: string; faculty?: string }, limit = 200): Promise<PlayerListRow[]> {
   const { db } = await adminDb();
   return must(
     await db.rpc("admin_list_players", {
@@ -158,9 +159,70 @@ export async function listPlayers(f: { name?: string; student?: string; team?: s
       p_team_id: f.team ?? null,
       p_season_id: f.season ?? null,
       p_faculty_id: f.faculty ?? null,
+      p_limit: limit,
     }),
     "players",
   ) as PlayerListRow[];
+}
+
+export type PlayerState = "squad" | "none" | "provisional";
+export interface PlayerPageRow {
+  id: string;
+  name: string | null;
+  provisional: boolean;
+  faculty: string | null;
+  department: string | null;
+  squads: { team: string; season: string; shirt_number: number; position: string | null }[];
+}
+
+/**
+ * One page of the player register, counted by the database. Student numbers are
+ * never part of a list row. Team, season and student-number filters go through
+ * the ADMIN-only function (at most 500 players), which also finds people
+ * registered for a team who have no squad place yet.
+ */
+export async function pagePlayers(
+  f: { name?: string; student?: string; team?: string; season?: string; faculty?: string; state?: PlayerState; newest?: boolean },
+  page: number,
+  size: number,
+): Promise<{ rows: PlayerPageRow[]; total: number }> {
+  if (f.team || f.season || f.student) {
+    const all = (await listPlayers(f, 500)).filter((p) => (f.state === "none" ? !p.squads.length : f.state === "squad" ? p.squads.length > 0 : true));
+    return {
+      total: all.length,
+      rows: all.slice((page - 1) * size, page * size).map((p) => ({ id: p.id, name: p.name, provisional: false, faculty: p.faculty, department: p.department, squads: p.squads.map((s) => ({ ...s, position: null })) })),
+    };
+  }
+  const { db } = await adminDb();
+  const join = f.state === "none" || f.state === "squad" ? `, place:squad_players${f.state === "squad" ? "!inner" : ""}(id)` : "";
+  let q = db
+    .from("players")
+    .select(
+      `id, display_name, is_placeholder, faculty:faculties(name), department:departments(name),
+       squad_players(active, shirt_number, position, squad:squads(team:teams(short_name), season:seasons(name)))${join}`,
+      { count: "exact" },
+    )
+    .range((page - 1) * size, page * size - 1);
+  q = f.newest ? q.order("created_at", { ascending: false }).order("id") : q.order("display_name", { nullsFirst: false }).order("id");
+  const term = searchTerm(f.name);
+  if (term) q = q.ilike("display_name", `%${term}%`);
+  if (f.faculty) q = q.eq("faculty_id", f.faculty);
+  if (f.state === "provisional") q = q.eq("is_placeholder", true);
+  if (f.state === "squad") q = q.eq("place.active", true);
+  if (f.state === "none") q = q.eq("place.active", true).is("place", null).eq("is_placeholder", false);
+  const res = await q;
+  if (res.error && (res.error as { code?: string }).code === "PGRST103") return { rows: [], total: 0 };
+  type Raw = {
+    id: string; display_name: string | null; is_placeholder: boolean; faculty: { name: string } | null; department: { name: string } | null;
+    squad_players: { active: boolean; shirt_number: number; position: string | null; squad: { team: { short_name: string } | null; season: { name: string } | null } | null }[] | null;
+  };
+  return {
+    total: res.count ?? 0,
+    rows: (must(res, "players") as unknown as Raw[]).map((p) => ({
+      id: p.id, name: p.display_name, provisional: p.is_placeholder, faculty: p.faculty?.name ?? null, department: p.department?.name ?? null,
+      squads: (p.squad_players ?? []).filter((s) => s.active).map((s) => ({ team: s.squad?.team?.short_name ?? "Unknown team", season: s.squad?.season?.name ?? "", shirt_number: s.shirt_number, position: s.position })),
+    })),
+  };
 }
 
 export interface SquadMemberRow {

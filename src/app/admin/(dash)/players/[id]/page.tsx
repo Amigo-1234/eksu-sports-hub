@@ -16,6 +16,8 @@ import { getPlayerDetail, getPlayerJerseyName } from "@/lib/admin/data/players";
 import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import { formatWatDateTime, serverNow } from "@/lib/admin/time";
+import { Notice } from "@/components/admin/ListTools";
+import { Sections } from "@/components/admin/Sections";
 
 export const metadata: Metadata = { title: "Player" };
 
@@ -54,36 +56,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
     ["Match line-up player", lineups.length > 0, lineups.length ? `${lineups.length} line-up${lineups.length > 1 ? "s" : ""}` : "Not selected yet"],
   ];
 
-  return (
-    <>
-      <PageTitle
-        title={name}
-        back={{ href: "/admin/players", label: "Players" }}
-        description={[player.department, player.faculty].filter(Boolean).join(" · ") || "Faculty not recorded"}
-      />
-      <p role="status" className="empty:hidden">
-        {notice && <span className="mb-4 block rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold text-win">{notice}</span>}
-      </p>
-      {registered && (
-        <p className="mb-4 rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold text-win">
-          Player registered. Screening is pending: record the decision below.
-        </p>
-      )}
-
-      <ol className="mb-6 grid gap-2 sm:grid-cols-4" aria-label="Player status">
-        {stages.map(([label, done, detailText]) => (
-          <li key={label} className={`rounded-lg border px-3 py-2 ${done ? "border-win/40 bg-win/10" : "border-line bg-surface"}`}>
-            <p className="text-sm font-extrabold uppercase">
-              <span aria-hidden="true">{done ? "✓ " : "○ "}</span>
-              {label}
-            </p>
-            <p className="text-xs text-ink-muted">{detailText}</p>
-          </li>
-        ))}
-      </ol>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="min-w-0 space-y-6">
+  const names = (
           <Card title="Names" id="names" description="Full name is the player name (profile heading, squad lists, search). The jersey name is what is printed on the shirt: it shows on the line-up pitch and on the profile's shirt.">
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div>
@@ -106,6 +79,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               <p className="mt-1.5 text-xs text-ink-muted">Leave empty and save to clear it. Change the full name under Private details → Edit details.</p>
             </ActionForm>
           </Card>
+  );
+  const publicCard = (
           <Card title="Public profile" id="public-profile" description="Searchable profile page: name, team, position, shirt number and recorded match stats. Never matric numbers, phone numbers or screening details.">
             {publicProfile ? (
               <p className="text-sm">
@@ -138,9 +113,13 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               </ActionForm>
             </div>
           </Card>
+  );
+  const photo = (
           <Card title="Photo for graphics" id="photo" description="Private. Used only in pictures an admin makes, and only with permission. Registration photos are never used.">
             {saved.ready ? <PlayerPhoto playerId={id} name={name} photo={saved.photo} today={dateKey(serverNow())} /> : <p className="text-sm text-ink-muted">A database update is needed first: run 20261230230000_player_photos_quiet_results.sql in Supabase.</p>}
           </Card>
+  );
+  const screening = (
           <Card title="Screening" id="screening" description="One decision per team and season (optionally one competition). History is never overwritten.">
             {screenings.length === 0 ? (
               <Empty title="No screening yet" />
@@ -248,12 +227,13 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               </ActionForm>
             </Disclosure>
           </Card>
-
+  );
+  const squadCard = (
           <Card title="Squad membership" description="Memberships are deactivated, never deleted, so history stays reproducible.">
             {squads.length === 0 ? (
               <Empty title="Not in any squad">
                 Once cleared, add the player from the{" "}
-                <Link href="/admin/squads" className="font-semibold text-brand-700 underline">
+                <Link href="/admin/squads" className="font-semibold text-brand-fg underline">
                   squad page
                 </Link>
                 .
@@ -262,8 +242,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               <ul className="divide-y divide-line">
                 {squads.map((q) => (
                   <li key={q.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                    <span className="w-10 font-display text-xl font-extrabold tabular-nums">{q.shirt_number}</span>
-                    <Link href={`/admin/squads?team=${q.team.id}&season=${q.season.id}`} className="min-w-0 flex-1 font-semibold text-brand-700 hover:underline">
+                    <span className="w-10 font-display text-xl font-bold tabular-nums">{q.shirt_number}</span>
+                    <Link href={`/admin/squads?team=${q.team.id}&season=${q.season.id}`} className="min-w-0 flex-1 font-semibold text-brand-fg hover:underline">
                       {q.team.name} · {q.season.name}
                     </Link>
                     {q.position && <Badge tone="muted">{q.position}</Badge>}
@@ -275,7 +255,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               </ul>
             )}
           </Card>
-
+  );
+  const lineupCard = (
           <Card title="Match line-ups">
             {lineups.length === 0 ? (
               <Empty title="Not selected for a match yet" />
@@ -283,7 +264,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               <ul className="divide-y divide-line">
                 {lineups.map((l) => (
                   <li key={l.match_id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                    <Link href={`/admin/matches/${l.match_id}`} className="min-w-0 flex-1 font-semibold text-brand-700 hover:underline">
+                    <Link href={`/admin/matches/${l.match_id}`} className="min-w-0 flex-1 font-semibold text-brand-fg hover:underline">
                       {l.team} v {l.opponent} · {formatWatDateTime(l.scheduled_at)}
                     </Link>
                     <Badge tone="muted">
@@ -297,9 +278,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               </ul>
             )}
           </Card>
-        </div>
-
-        <div className="min-w-0 space-y-6">
+  );
+  const privateCard = (
           <Card title="Private details" description="Visible to administrators only. Never shown publicly or to operators.">
             <dl className="space-y-2 text-sm">
               <div>
@@ -353,6 +333,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               </ActionForm>
             </Disclosure>
           </Card>
+  );
+  const eligibility = (
           <Card title="Match eligibility">
             <p className="text-sm text-ink-muted">A player can be picked for a match only when all of these hold:</p>
             <ul className="mt-2 space-y-1 text-sm">
@@ -361,8 +343,97 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
               <li>• No pending/rejected/suspended screening for the match&apos;s competition</li>
             </ul>
           </Card>
-        </div>
-      </div>
+  );
+
+  const squadHref = activeSquad ? `/admin/squads?team=${activeSquad.team.id}&season=${activeSquad.season.id}` : screenings[0] ? `/admin/squads?team=${screenings[0].team.id}&season=${screenings[0].season.id}` : "/admin/squads";
+  return (
+    <>
+      <PageTitle
+        title={name}
+        back={{ href: "/admin/players", label: "Players" }}
+        description={
+          [activeSquad ? `${activeSquad.team.name}, No. ${activeSquad.shirt_number}` : "Not in a squad", player.faculty, player.department].filter(Boolean).join(" · ")
+        }
+        actions={
+          <>
+            <Link href={squadHref} className={registered || !activeSquad ? btn.primary : btn.secondary}>
+              {activeSquad ? "Open squad" : "Add to a squad"}
+            </Link>
+            {publicProfile && (
+              <Link href={publicProfile.path} target="_blank" className={btn.secondary}>
+                Public profile ↗
+              </Link>
+            )}
+          </>
+        }
+      />
+      {notice && <Notice>{notice}</Notice>}
+      {registered && (
+        <Notice
+          action={
+            <>
+              <Link href={squadHref} className={btn.small}>
+                Give a shirt number
+              </Link>
+              <Link href={`/admin/players/new${screenings[0] ? `?team=${screenings[0].team.id}&season=${screenings[0].season.id}` : ""}`} className={btn.small}>
+                Add another player
+              </Link>
+            </>
+          }
+        >
+          Player saved. Next: add them to the squad.
+        </Notice>
+      )}
+      <Sections
+        label="Player sections"
+        initial="overview"
+        sections={[
+          {
+            id: "overview",
+            label: "Overview",
+            content: (
+              <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <div className="min-w-0 space-y-4">
+                  {squadCard}
+                  {lineupCard}
+                </div>
+                <div className="min-w-0 space-y-4">
+                  <Card title="Progress">
+                    <ol className="space-y-2" aria-label="Player status">
+                      {stages.map(([label, done, detailText]) => (
+                        <li key={label} className="flex items-baseline gap-2.5 text-sm">
+                          <span aria-hidden="true" className={done ? "font-bold text-win" : "text-ink-faint"}>
+                            {done ? "✓" : "○"}
+                          </span>
+                          <span className="min-w-0 flex-1 font-medium">
+                            {label}
+                            <span className="sr-only">{done ? " (done)" : " (not yet)"}</span>
+                          </span>
+                          <span className="text-right text-[13px] text-ink-muted">{detailText}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </Card>
+                  {eligibility}
+                </div>
+              </div>
+            ),
+          },
+          { id: "details-tab", label: "Private details", content: <div className="max-w-3xl">{privateCard}</div> },
+          {
+            id: "profile-tab",
+            label: "Names & public profile",
+            content: (
+              <div className="grid items-start gap-4 xl:grid-cols-2">
+                {names}
+                {publicCard}
+              </div>
+            ),
+          },
+          { id: "photo-tab", label: "Photo & consent", note: saved.photo ? undefined : "None", content: <div className="max-w-3xl">{photo}</div> },
+          { id: "screening-tab", label: "Screening history", note: String(screenings.length), content: screening },
+        ]}
+      />
     </>
   );
 }

@@ -54,7 +54,7 @@ export function ApplicationSettings({ windowId, a }: { windowId: string; a: Wind
       <p className="mt-3 text-sm text-ink-muted">
         {a.approved} approved application{a.approved === 1 ? "" : "s"} · {a.entries} team{a.entries === 1 ? "" : "s"} entered in the competition.{" "}
         {a.approved > 0 && (
-          <a href={`/admin/registrations/windows/${windowId}/export`} className="font-semibold text-brand-700 underline">
+          <a href={`/admin/registrations/windows/${windowId}/export`} className="font-semibold text-brand-fg underline">
             Export approved teams (CSV)
           </a>
         )}

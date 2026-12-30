@@ -23,6 +23,15 @@ import { getCompetition } from "@/lib/admin/data/competitions";
 import { listSeasons, listSports } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import type { CompetitionDetail } from "@/lib/admin/types";
+import { Notice } from "@/components/admin/ListTools";
+import { Sections } from "@/components/admin/Sections";
+import { MatchTable } from "@/components/admin/MatchTable";
+import { Menu } from "@/components/admin/Menu";
+import { StandingsTable } from "@/components/admin/StandingsTable";
+import { pageMatches } from "@/lib/admin/data/matches";
+import { getStandings } from "@/lib/admin/data/standings";
+import { serverNow } from "@/lib/admin/time";
+import { dateKey } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Competition" };
 
@@ -47,48 +56,23 @@ function PlacementSelect({ c, value, name = "placement" }: { c: CompetitionDetai
 export default async function CompetitionPage({ params, searchParams }: PageProps<"/admin/competitions/[id]">) {
   const { id } = await params;
   const created = (await searchParams).created === "1";
-  const [c, seasons, sports, teams] = await Promise.all([getCompetition(id), listSeasons(), listSports(), listTeamRefs()]);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const [c, seasons, sports, teams, standings, next, latest] = await Promise.all([
+    getCompetition(id),
+    listSeasons(),
+    listSports(),
+    listTeamRefs(),
+    getStandings(id),
+    pageMatches({ competition: id, statuses: ["SCHEDULED", "1H", "HT", "2H"], from: dateKey(serverNow()) }, { page: 1, size: 6, ascending: true }),
+    pageMatches({ competition: id, statuses: ["FT"] }, { page: 1, size: 6, ascending: false }),
+  ]);
   if (!c) notFound();
   const entered = new Set(c.entries.map((e) => e.team.id));
   const available = teams.filter((t) => t.active && !entered.has(t.id));
   const nextOrder = Math.max(0, ...c.stages.map((s) => s.stage_order)) + 1;
   const statusTone = { DRAFT: "warn", ACTIVE: "ok", ARCHIVED: "muted" } as const;
 
-  return (
-    <>
-      <PageTitle
-        title={c.name}
-        back={{ href: "/admin/competitions", label: "Competitions" }}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <Badge tone={statusTone[c.status]}>{c.status.toLowerCase()}</Badge>
-            {FORMAT_LABEL[c.format]} · {c.entries.length} teams · {c.match_count} fixtures
-          </span>
-        }
-        actions={
-          <>
-            <Link href={`/admin/matches?competition=${c.id}`} className={btn.secondary}>
-              Fixtures
-            </Link>
-            <Link href={`/admin/matches/new?competition=${c.id}`} className={btn.secondary}>
-              New fixture
-            </Link>
-            <Link href={`/admin/standings?competition=${c.id}`} className={btn.secondary}>
-              Standings
-            </Link>
-            <Link href={`/admin/competitions/${c.id}/graphics`} className={btn.secondary}>
-              Create table graphic
-            </Link>
-            <Link href={`/admin/competitions/${c.id}/graphics?show=scorers`} className={btn.secondary}>
-              Create top scorers graphic
-            </Link>
-          </>
-        }
-      />
-      {created && <p className="mb-4 rounded-lg border border-win/40 bg-win/10 px-3 py-2 text-sm font-semibold text-win">Competition created as a draft. Enter teams, then activate it.</p>}
-
-      <div className="grid gap-6 xl:grid-cols-2">
-        <div className="min-w-0 space-y-6">
+  const statusCard = (
           <Card title="Status" description="Only active competitions appear in match-day warnings. Archived competitions accept no new fixtures.">
             <div className="flex flex-wrap gap-2">
               {c.status !== "ACTIVE" && (
@@ -119,7 +103,8 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
               )}
             </div>
           </Card>
-
+  );
+  const entriesCard = (
           <Card title="Teams entered" id="entries">
             {c.entries.length === 0 ? (
               <Empty title="No teams entered" />
@@ -176,7 +161,8 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
               )}
             </Disclosure>
           </Card>
-
+  );
+  const stagesCard = (
           <Card title="Stages & groups" id="stages" description="A stage with fixtures, teams or groups cannot be removed.">
             <ul className="space-y-3">
               {c.stages.map((s) => (
@@ -242,9 +228,8 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
               </ActionForm>
             </Disclosure>
           </Card>
-        </div>
-
-        <div className="min-w-0 space-y-6">
+  );
+  const lengthCard = (
         <Card
           title="Match length"
           id="match-length"
@@ -259,6 +244,8 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
             halftimeSeconds={typeof c.special_rules?.halftime_seconds === "number" ? c.special_rules.halftime_seconds : null}
           />
         </Card>
+  );
+  const rulesCard = (
         <Card
           title="Special rules"
           id="special-rules"
@@ -266,14 +253,115 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         >
           <SpecialRulesForm competitionId={c.id} rules={c.special_rules} />
         </Card>
+  );
+  const settingsCard = (
         <Card title="Settings" id="settings">
-          <ActionForm action={updateCompetition}>
+          <ActionForm action={updateCompetition} guard>
             <CompetitionFields c={c} seasons={seasons} sports={sports} />
             <Submit className={`${btn.primary} mt-4`}>Save settings</Submit>
           </ActionForm>
         </Card>
-        </div>
-      </div>
+  );
+
+  const groups = c.stages.flatMap((x) => x.groups.map((g) => ({ id: g.id, title: `${x.name}, ${g.name}` })));
+  const tables = groups.length ? [...groups.map((g) => ({ title: g.title, rows: standings.filter((r) => r.group_id === g.id) })), { title: "Not in a group", rows: standings.filter((r) => !r.group_id) }] : [{ title: "League table", rows: standings }];
+  const setup = [c.entries.length < 2 && "enter at least two teams", c.stages.length === 0 && "add a stage", c.status === "DRAFT" && "activate it"].filter(Boolean) as string[];
+  const all = `/admin/matches?competition=${c.id}`;
+
+  return (
+    <>
+      <PageTitle
+        title={c.name}
+        back={{ href: "/admin/competitions", label: "Competitions" }}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge tone={statusTone[c.status]}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge>
+            <span>{seasons.find((x) => x.id === c.season_id)?.name}</span>
+            <span>{FORMAT_LABEL[c.format]}</span>
+          </span>
+        }
+        actions={
+          <>
+            <Menu
+              trigger="Graphics"
+              triggerClass={btn.secondary}
+              items={[
+                { href: `/admin/competitions/${c.id}/graphics`, label: "League table graphic", icon: "table" },
+                { href: `/admin/competitions/${c.id}/graphics?show=scorers`, label: "Top scorers graphic", icon: "chart" },
+              ]}
+            />
+            <Menu
+              trigger="Add fixtures"
+              triggerClass={btn.primary}
+              items={[
+                { href: `/admin/matches/new?competition=${c.id}`, label: "Fill in one fixture", icon: "calendar" },
+                { href: `/admin/matches/import?competition=${c.id}`, label: "From a message or poster", icon: "clipboard" },
+              ]}
+            />
+          </>
+        }
+      />
+      {created && <Notice action={<a href="#entries" className={btn.small}>Enter teams</a>}>Competition created as a draft. Next: enter teams, then activate it.</Notice>}
+      {!created && c.status !== "ARCHIVED" && setup.length > 0 && <Notice tone="warn">To finish setting up: {setup.join(", ")}.</Notice>}
+      <Sections
+        label="Competition sections"
+        initial="overview"
+        sections={[
+          {
+            id: "overview",
+            label: "Overview",
+            content: (
+              <>
+                <div className="grid items-start gap-4 xl:grid-cols-2">
+                  <Card title="Next fixtures" actions={<Link href={`${all}&view=upcoming`} className={btn.ghost}>All {next.total}</Link>}>
+                    {next.rows.length === 0 ? <Empty title="No upcoming fixtures" /> : <MatchTable rows={next.rows} compact />}
+                  </Card>
+                  <Card title="Latest results" actions={<Link href={`${all}&view=results`} className={btn.ghost}>All {latest.total}</Link>}>
+                    {latest.rows.length === 0 ? <Empty title="No results yet" /> : <MatchTable rows={latest.rows} compact />}
+                  </Card>
+                </div>
+                {statusCard}
+              </>
+            ),
+          },
+          { id: "teams-tab", label: "Teams", note: String(c.entries.length), content: entriesCard },
+          { id: "stages-tab", label: "Stages & groups", note: groups.length ? `${groups.length} groups` : String(c.stages.length), content: stagesCard },
+          {
+            id: "standings-tab",
+            label: "Standings",
+            content: (
+              <>
+                <p className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-muted">
+                  Worked out by the database from full-time results. To change a table, correct the match.
+                  <Link href={`/admin/standings?competition=${c.id}`} className={btn.small}>
+                    Open to recompute
+                  </Link>
+                </p>
+                <div className="grid items-start gap-4 2xl:grid-cols-2">
+                  {tables
+                    .filter((t) => t.rows.length > 0 || !groups.length)
+                    .map((t) => (
+                      <Card key={t.title} title={t.title}>
+                        {t.rows.length === 0 ? <Empty title="No results yet">Rows appear once matches reach full-time.</Empty> : <StandingsTable label={t.title} rows={t.rows} />}
+                      </Card>
+                    ))}
+                </div>
+              </>
+            ),
+          },
+          {
+            id: "rules-tab",
+            label: "Match rules",
+            content: (
+              <div className="grid items-start gap-4 xl:grid-cols-2">
+                {lengthCard}
+                {rulesCard}
+              </div>
+            ),
+          },
+          { id: "settings-tab", label: "Settings", content: <div className="max-w-4xl">{settingsCard}</div> },
+        ]}
+      />
     </>
   );
 }

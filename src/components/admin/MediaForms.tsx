@@ -74,7 +74,7 @@ export function PublishForm({ id, kind }: { id: string; kind: string }) {
           </Submit>
           {state?.ok && state.data?.slug && (
             <p className="text-sm">
-              <Link href={`/media/${state.data.slug}`} className="font-bold text-brand-700 underline">
+              <Link href={`/media/${state.data.slug}`} className="font-bold text-brand-fg underline">
                 View on the site
               </Link>
             </p>
@@ -97,7 +97,7 @@ export function ToNewsForm({ id }: { id: string }) {
           </Submit>
           <p className="text-xs text-ink-muted">Copies the notes and up to 12 photos into a newsroom draft, credited to the contributor. Nothing is published.</p>
           {state?.ok && state.data?.postId && (
-            <Link href={`/admin/news/${state.data.postId}`} className="text-sm font-bold text-brand-700 underline">
+            <Link href={`/admin/news/${state.data.postId}`} className="text-sm font-bold text-brand-fg underline">
               Open the draft
             </Link>
           )}

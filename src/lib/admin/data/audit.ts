@@ -1,4 +1,5 @@
 import "server-only";
+import { summariseActivity, type Activity } from "../audit-words";
 import { watDayRange } from "../time";
 import type { AuditEntry, AuditFilters } from "../types";
 import { adminDb, must } from "./db";
@@ -37,4 +38,30 @@ export async function auditFacets(): Promise<{ actions: string[]; entities: stri
     actions: [...new Set(rows.map((r) => r.action))].sort(),
     entities: [...new Set(rows.map((r) => r.entity_type))].sort(),
   };
+}
+
+/** Latest changes for the dashboard: who did what, never the changed values. Empty when it cannot be read. */
+export async function recentActivity(max = 8): Promise<Activity[]> {
+  try {
+    const { db } = await adminDb();
+    const res = await db
+      .from("audit_log")
+      .select(
+        "id, created_at, action, entity_type, entity_id, match_id, actor:profiles!audit_log_actor_id_fkey(display_name), match:matches!audit_log_match_id_fkey(home:teams!matches_home_team_id_fkey(short_name), away:teams!matches_away_team_id_fkey(short_name))",
+      )
+      .order("created_at", { ascending: false })
+      .limit(120);
+    if (res.error) return [];
+    type Row = { id: string; created_at: string; action: string; entity_type: string; entity_id: string | null; match_id: string | null; actor: { display_name: string } | null; match: { home: { short_name: string }; away: { short_name: string } } | null };
+    return summariseActivity(
+      ((res.data ?? []) as unknown as Row[]).map((r) => ({
+        id: r.id, at: r.created_at, action: r.action, entity: r.entity_type, entityId: r.entity_id, matchId: r.match_id,
+        match: r.match?.home && r.match.away ? `${r.match.home.short_name} v ${r.match.away.short_name}` : null,
+        actor: r.actor?.display_name ?? null,
+      })),
+      max,
+    );
+  } catch {
+    return [];
+  }
 }

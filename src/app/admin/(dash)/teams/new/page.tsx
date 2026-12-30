@@ -11,9 +11,9 @@ export default async function NewTeamPage() {
   const [faculties, sports] = await Promise.all([listFaculties(), listSports()]);
   return (
     <>
-      <PageTitle title="New team" back={{ href: "/admin/teams", label: "Teams" }} />
-      <Card>
-        <ActionForm action={createTeam}>
+      <PageTitle title="Add team" back={{ href: "/admin/teams", label: "Teams" }} />
+      <Card className="max-w-4xl">
+        <ActionForm action={createTeam} guard>
           <TeamFields faculties={faculties} sports={sports} />
           <Submit className={`${btn.primary} mt-4`}>Create team</Submit>
         </ActionForm>

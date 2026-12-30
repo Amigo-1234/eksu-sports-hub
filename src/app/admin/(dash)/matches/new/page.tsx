@@ -10,8 +10,14 @@ import { getMatchRow } from "@/lib/admin/data/matches";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 import type { FixtureValues } from "@/components/admin/FixtureFields";
 import { toWatInput } from "@/lib/admin/time";
+import { Tabs } from "@/components/admin/Tabs";
 
 export const metadata: Metadata = { title: "New fixture" };
+
+const WAYS = [
+  { href: "/admin/matches/new", label: "Fill in one fixture" },
+  { href: "/admin/matches/import", label: "From a message or poster" },
+];
 
 export default async function NewFixturePage({ searchParams }: PageProps<"/admin/matches/new">) {
   const sp = await searchParams;
@@ -38,11 +44,12 @@ export default async function NewFixturePage({ searchParams }: PageProps<"/admin
         back={{ href: "/admin/matches", label: "Fixtures" }}
         description={copy ? `Copied from ${copy.home.short_name} v ${copy.away.short_name}: competition, stage, group, round, venue and kick-off. Choose the teams and check the time.` : undefined}
       />
-      <Card>
+      <Tabs label="Ways to add fixtures" current="/admin/matches/new" items={WAYS} />
+      <Card className="max-w-4xl">
         {open.length === 0 ? (
           <Empty title="Create a competition first" action={<Link href="/admin/competitions/new" className={btn.primary}>New competition</Link>} />
         ) : (
-          <ActionForm action={createFixture}>
+          <ActionForm action={createFixture} guard>
             <FixtureFields competitions={open} teams={teams} venues={venues} initial={initial} />
             <div className="mt-5 flex flex-wrap gap-2">
               <Submit className={btn.primary} name="another" value="0">
