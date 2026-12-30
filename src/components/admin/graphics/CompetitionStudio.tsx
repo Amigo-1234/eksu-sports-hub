@@ -90,7 +90,7 @@ function ScorersEditor({ record, refresh, onRecord }: Props) {
         <>
           <Choices<ScorerTemplateId> legend="Design" value={template} options={(Object.keys(SCORER_TEMPLATES) as ScorerTemplateId[]).map((id) => ({ id, label: SCORER_TEMPLATES[id].label }))} onChange={setTemplate} hint={SCORER_TEMPLATES[template].hint} />
           <Choices legend="Players" value={count} options={SCORER_COUNTS.filter((n, i) => i === 0 || s.rows.length > SCORER_COUNTS[i - 1]).map((n) => ({ id: String(n), label: `Top ${n}` }))} onChange={setCount} hint="Covers the whole competition. The official list is not split by stage. Premium shows up to eight, or five on Square." />
-          <PhotoPicker players={shown.map((r) => ({ key: photoKey(r.team.id, r.name), label: `${r.name}, ${r.team.name}` }))} photos={photos} onChange={setPhotos} />
+          <PhotoPicker players={shown.map((r) => ({ key: photoKey(r.team.id, r.name), saved: r.photo, label: `${r.name}, ${r.team.name}` }))} photos={photos} onChange={setPhotos} />
         </>
       }
       toggles={[{ label: "Season", has: Boolean(s.season), on: season, set: setSeason }]}

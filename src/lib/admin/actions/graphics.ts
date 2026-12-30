@@ -1,6 +1,7 @@
 "use server";
 
-import { competitionRecord, matchRecord, type CompetitionRecord, type MatchRecord } from "@/lib/graphics/server";
+import { competitionRecord, matchRecord, roundUpRecord, type CompetitionRecord, type MatchRecord } from "@/lib/graphics/server";
+import { PERIODS, type PeriodId, type RoundUp } from "@/lib/graphics/round-up";
 import { assertAdmin } from "../permissions";
 
 /* Read the record again just before an image is made, so an old score, line-up or table is never exported. Reads only. */
@@ -23,4 +24,7 @@ export async function freshMatchRecord(id: string): Promise<Fresh<MatchRecord>> 
 }
 export async function freshCompetitionRecord(id: string): Promise<Fresh<CompetitionRecord>> {
   return fresh(id, competitionRecord, "This competition was not found.");
+}
+export async function freshRoundUp(period: PeriodId): Promise<Fresh<RoundUp>> {
+  return fresh(period, async (p) => (Object.hasOwn(PERIODS, p) ? roundUpRecord(p as PeriodId) : null), "Choose a period.");
 }

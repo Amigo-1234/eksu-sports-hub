@@ -3,6 +3,39 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 10 — Missing results, photos with permission, new graphics (30 Dec 2026)
+
+### Shipped
+* **Enter missing results** (`/admin/matches/results`): every fixture that should be
+  over, on one screen. A pasted message can fill in scores; each result is checked
+  and saved on its own through `admin_record_result`. Scorers are added afterwards.
+* **Player photo library** (player page → *Photo for graphics*): one photo per
+  player, with who gave permission, when and how. Private bucket, admin-only route,
+  audited, deleted when permission is withdrawn. Hidden photo details are removed.
+* **Player of the match graphic** (match page → graphics): the winner of the fans'
+  vote after it closes. Open votes, ties and stand-in names are refused.
+* **Round-up graphics** (`/admin/matches/round-up`): results or fixtures of a weekend
+  or seven days, split into several pictures when needed.
+
+### Waiting for the owner
+* Run `supabase/migrations/20261230230000_player_photos_quiet_results.sql`. It stores
+  the photos and stops "Full time" alerts for fixtures due over 12 hours ago. Until
+  then, older results cannot be saved on the new screen and photos cannot be saved.
+
+### Rules to keep
+* A photo is linked by player record, never by face. In line-ups it follows the shirt
+  number on the confirmed sheet; for scorers, only when one scorer has that name.
+* Pasted results fill in a form. Nothing is saved without a check for each match.
+
+### Not tested
+* A signed-in admin session (saving a result or a photo), a real iPhone. The SQL was
+  run against a small stand-in database, not a copy of the real one.
+
+### Next
+1. Enter the missing results and scorers; then the round-ups and tables are complete.
+2. Collect photo permissions, starting with the Galacticos squad.
+3. Top scorers by stage, if organisers ask for it.
+
 ## Phase 9 — Line-up, table and scorer graphics; record quality (30 Dec 2026)
 
 ### Shipped
@@ -22,14 +55,12 @@ Supabase. Deploys go out by pushing to `main`.
   gaps, emergency overrides, walkovers and replayed fixtures are no longer errors.
 
 ### Rules to keep
-* Registration photos are identity checks and never go in a graphic. An admin may
-  add a photo from their own device, with permission; it is not uploaded or saved.
+* Registration photos are identity checks and never go in a graphic.
 * Nothing in the graphics code ranks a team or a player.
 
 ### Waiting for the owner
-* Run `supabase/migrations/20261230220000_standings_table_stages.sql` before
-  entering the ENS Unity Cup semi-final results. Until then a knockout result
-  would be added to the group tables.
+* Done on 30 Dec: `20261230220000_standings_table_stages.sql` (knockout results no
+  longer count in group tables).
 
 ### Not tested
 * A signed-in admin session, a real iPhone (Safari's engine was tested on a Mac),

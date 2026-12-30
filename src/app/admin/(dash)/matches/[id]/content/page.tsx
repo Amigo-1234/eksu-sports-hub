@@ -63,7 +63,7 @@ export default async function MatchContentPage({ params, searchParams }: PagePro
         </Card>
 
         <Card title="1. Graphics" id="graphic">
-          <LazyMatchStudio initial={record} start={wanted === "home" || wanted === "away" ? wanted : "match"} />
+          <LazyMatchStudio initial={record} start={wanted === "home" || wanted === "away" || (wanted === "potm" && f.status === "FULL_TIME") ? wanted : "match"} />
         </Card>
 
         <div className="grid gap-6 lg:grid-cols-2">

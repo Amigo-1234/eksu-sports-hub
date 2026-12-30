@@ -22,6 +22,8 @@ export interface LineupPlayer {
   y: number | null;
   captain: boolean;
   goalkeeper: boolean;
+  /** Player id when a photo with permission is saved. */
+  photo?: string | null;
 }
 export interface GraphicLineup {
   matchId: string;
@@ -201,6 +203,8 @@ export interface ScorerRow {
   name: string;
   team: GraphicTeam & { id: string };
   goals: number;
+  /** Player id when a photo with permission is saved. */
+  photo?: string | null;
 }
 export interface GraphicScorers {
   competitionId: string;
@@ -239,3 +243,44 @@ export const competitionTitle = shortCompetition;
 
 /** What a picture shows: if this changes, the preview is out of date. The reading time does not count. */
 export const contentKey = (x: object) => JSON.stringify({ ...x, asOf: "" });
+
+/* ---------------------------- player of the match ---------------------------- */
+
+/** The fans' vote on the site. Nobody else's choice is recorded, so nothing else is claimed. */
+export interface GraphicPotm {
+  matchId: string;
+  facts: MatchFacts;
+  home: GraphicTeam;
+  away: GraphicTeam;
+  /** Null: no vote for this match (not finished, or no players recorded). */
+  vote: {
+    open: boolean;
+    closesAt: string;
+    total: number;
+    /** Everyone level at the top; empty without votes. */
+    leaders: { name: string; side: "home" | "away"; shirt: number | null; votes: number; photo: string | null }[];
+  } | null;
+}
+export const POTM_TITLE = "Fans' player of the match";
+export const FEW_VOTES = 10;
+
+/** Why no player-of-the-match graphic can be made, or null. */
+export function potmBlock(p: GraphicPotm): { why: string; href: string; action: string } | null {
+  const page = { href: `/admin/matches/${p.matchId}`, action: "Open the match" };
+  const v = p.vote;
+  if (p.facts.status !== "FULL_TIME") return { why: "Fans vote after full time, so there is no winner yet.", ...page };
+  if (p.facts.walkover) return { why: "This result was awarded without playing.", ...page };
+  if (!v) return { why: "No fan vote is recorded for this match.", ...page };
+  if (v.open) return { why: `Fans can still vote, until ${v.closesAt}. The leader may change.`, href: `/matches/${p.matchId}`, action: "See the vote" };
+  if (!v.leaders.length) return { why: "No fan voted for a player in this match.", ...page };
+  if (v.leaders.length > 1) return { why: `The vote ended level between ${v.leaders.map((l) => l.name).join(" and ")}, so there is no single winner.`, ...page };
+  if (isPlaceholderName(v.leaders[0].name) || /^No\. \d+$/.test(v.leaders[0].name)) return { why: "The winner has no real name in the line-up. Add the player's name first.", href: `/admin/matches/${p.matchId}/lineup/${v.leaders[0].side}`, action: "Name the player" };
+  return null;
+}
+export const votesText = (n: number) => `${n} vote${n === 1 ? "" : "s"}`;
+export const share = (votes: number, total: number) => (total ? Math.round((votes / total) * 100) : 0);
+/** The winner's own goals in the official record. */
+export const potmGoals = (p: GraphicPotm) => {
+  const w = p.vote?.leaders[0];
+  return w ? p.facts.goals.filter((g) => !g.own && g.player === w.name && g.team === p.facts[w.side]).length : 0;
+};

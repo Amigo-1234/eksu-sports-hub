@@ -4,15 +4,18 @@ import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { CaptionButton } from "@/components/admin/CaptionStudio";
 import { Disclosure } from "@/components/admin/Disclosure";
+import { PlayerPhoto } from "@/components/admin/PlayerPhoto";
 import { EligibilityBadge, ScreeningActions, ScreeningBadge } from "@/components/admin/Screening";
 import { Badge, btn, Card, Empty, Field, inputCls, PageTitle, selectCls } from "@/components/admin/ui";
 import { openScreening, setPlayerJerseyName, setPlayerPublicProfile, updatePlayer } from "@/lib/admin/actions/players";
 import { getPlayerLinks } from "@/lib/data";
+import { getPlayerPhoto } from "@/lib/admin/data/photos";
+import { dateKey } from "@/lib/format";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { getPlayerDetail, getPlayerJerseyName } from "@/lib/admin/data/players";
 import { listFaculties, listSeasons } from "@/lib/admin/data/reference";
 import { listTeamRefs } from "@/lib/admin/data/teams";
-import { formatWatDateTime } from "@/lib/admin/time";
+import { formatWatDateTime, serverNow } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "Player" };
 
@@ -29,13 +32,14 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
   const sp = await searchParams;
   const registered = sp.registered === "1";
   const notice = typeof sp.notice === "string" ? sp.notice.slice(0, 200) : "";
-  const [detail, teams, seasons, faculties, competitions, jerseyName] = await Promise.all([
+  const [detail, teams, seasons, faculties, competitions, jerseyName, saved] = await Promise.all([
     getPlayerDetail(id),
     listTeamRefs(),
     listSeasons(),
     listFaculties(),
     listCompetitionOptions(),
     getPlayerJerseyName(id),
+    getPlayerPhoto(id),
   ]);
   if (!detail) notFound();
   const publicProfile = (await getPlayerLinks()).byId.get(id) ?? null;
@@ -133,6 +137,9 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/a
                 <Submit className={btn.secondary}>Allow public profile</Submit>
               </ActionForm>
             </div>
+          </Card>
+          <Card title="Photo for graphics" id="photo" description="Private. Used only in pictures an admin makes, and only with permission. Registration photos are never used.">
+            {saved.ready ? <PlayerPhoto playerId={id} name={name} photo={saved.photo} today={dateKey(serverNow())} /> : <p className="text-sm text-ink-muted">A database update is needed first: run 20261230230000_player_photos_quiet_results.sql in Supabase.</p>}
           </Card>
           <Card title="Screening" id="screening" description="One decision per team and season (optionally one competition). History is never overwritten.">
             {screenings.length === 0 ? (

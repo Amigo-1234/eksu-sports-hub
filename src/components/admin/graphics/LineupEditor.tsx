@@ -44,7 +44,7 @@ export function LineupEditor({ lineup, arrangements, refresh, onRecord }: { line
           {!placed && usable === "formation" && arrangement && (
             <Choices legend="Arrangement, for this picture only" value={arrangement.code} options={shapes.map((a) => ({ id: a.code, label: a.code }))} onChange={setShape} hint="The team sheet has no positions. Check that every player stands in the right place. The official line-up is not changed." />
           )}
-          {usable !== "formation" && <PhotoPicker players={lineup.starters.map((p, i) => ({ key: keyOf(i), label: `${p.number ?? "–"} ${playerText(p)}` }))} photos={photos} onChange={setPhotos} />}
+          {usable !== "formation" && <PhotoPicker players={lineup.starters.map((p, i) => ({ key: keyOf(i), saved: p.photo, label: `${p.number ?? "–"} ${playerText(p)}` }))} photos={photos} onChange={setPhotos} />}
         </>
       }
       toggles={[toggle("showCompetition", "Competition"), toggle("showDate", "Date and kick-off"), ...(usable === "formation" ? [] : [toggle("showSubs", lineup.subs.length ? "Substitutes (not on Square)" : "Substitutes", lineup.subs.length > 0)])]}

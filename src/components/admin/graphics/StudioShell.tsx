@@ -89,7 +89,7 @@ async function draw(node: HTMLElement, width: number, height: number, ratio: 1 |
 }
 
 export function StudioShell<T>({
-  label, assets, controls, toggles, notes, official, render, refresh, changed, onRecord, fileName, subtitleHint = "e.g. Come and support",
+  label, assets, controls, toggles, notes, official, render, refresh, changed, onRecord, fileName, onSize, subtitleHint = "e.g. Come and support",
 }: {
   /** Describes the picture for screen readers. */
   label: string;
@@ -105,6 +105,8 @@ export function StudioShell<T>({
   changed: (fresh: T) => boolean;
   onRecord: (fresh: T) => void;
   fileName: (size: SizeId, scale: number) => string;
+  /** For designs whose content depends on the size. */
+  onSize?: (size: SizeId) => void;
   subtitleHint?: string;
 }) {
   const [size, setSize] = useState<SizeId>("portrait");
@@ -212,7 +214,7 @@ export function StudioShell<T>({
 
       <section aria-label="Design" className="min-w-0 space-y-5 lg:order-1">
         {controls}
-        <Choices<SizeId> legend="Size" value={size} options={(Object.keys(SIZES) as SizeId[]).map((id) => ({ id, label: SIZES[id].label }))} onChange={setSize} hint={`${SIZES[size].hint} · ${width} × ${height}`} />
+        <Choices<SizeId> legend="Size" value={size} options={(Object.keys(SIZES) as SizeId[]).map((id) => ({ id, label: SIZES[id].label }))} onChange={(id) => { setSize(id); onSize?.(id); }} hint={`${SIZES[size].hint} · ${width} × ${height}`} />
         <Choices<ThemeId> legend="Colour" value={theme} options={(Object.keys(THEMES) as ThemeId[]).map((id) => ({ id, label: THEMES[id].label, dot: THEMES[id].base }))} onChange={setTheme} />
         <div>
           <label htmlFor="g-sub" className="mb-1.5 block text-sm font-bold">

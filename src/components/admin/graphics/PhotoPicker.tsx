@@ -28,7 +28,15 @@ async function small(file: File): Promise<string> {
   }
 }
 
-export function PhotoPicker({ players, photos, onChange }: { players: { key: string; label: string }[]; photos: Record<string, string>; onChange: (p: Record<string, string>) => void }) {
+/** A saved photo, read through the admin-only route. */
+async function saved(id: string): Promise<string> {
+  const res = await fetch(`/api/admin/player-photo?player=${id}`);
+  if (!res.ok) throw new Error("missing");
+  const blob = await res.blob();
+  return small(new File([blob], "photo.jpg", { type: blob.type }));
+}
+
+export function PhotoPicker({ players, photos, onChange }: { players: { key: string; label: string; saved?: string | null }[]; photos: Record<string, string>; onChange: (p: Record<string, string>) => void }) {
   const [allowed, setAllowed] = useState(false);
   const [error, setError] = useState("");
   const chosen = players.filter((p) => photos[p.key]).length;
@@ -43,11 +51,32 @@ export function PhotoPicker({ players, photos, onChange }: { players: { key: str
     }
   }
 
+  const library = players.filter((p) => p.saved);
+  async function addSaved() {
+    setError("");
+    const got = await Promise.all(library.map(async (p) => [p.key, await saved(p.saved!).catch(() => "")] as const));
+    onChange({ ...photos, ...Object.fromEntries(got.filter(([, d]) => d)) });
+    const lost = got.filter(([, d]) => !d).length;
+    if (lost) setError(`${lost} saved photo${lost === 1 ? "" : "s"} could not be loaded.`);
+  }
+
   return (
     <details className="rounded-xl border border-line">
       <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-bold">Player photos (optional){chosen > 0 && ` · ${chosen} added`}</summary>
       <div className="border-t border-line p-3">
-        <p className="text-sm text-ink-muted">Registration photos are private and are never used. Add photos from this device; they are not uploaded or saved.</p>
+        <p className="text-sm text-ink-muted">Registration photos are private and are never used. To keep a photo for next time, save it on the player&apos;s page. Photos added below stay on this device.</p>
+        {library.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className={btn.secondary} onClick={() => void addSaved()}>
+              Use saved photos ({library.length})
+            </button>
+            {library.some((p) => photos[p.key]) && (
+              <button type="button" className={btn.ghost} onClick={() => onChange({})}>
+                Remove all
+              </button>
+            )}
+          </div>
+        )}
         <label className="mt-2 flex min-h-11 items-center gap-3 text-sm">
           <input
             type="checkbox"
