@@ -3,6 +3,28 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 12 — Ask and collect missing records (30 Dec 2026)
+
+### Shipped
+* **Ask someone for these** (on *Enter missing results* and *Name missing scorers*):
+  a ready message with the matches on the screen, up to 20, to copy or send on
+  WhatsApp. It has teams, dates and scores only, never player names.
+* **Results replies**: a date line in the message now tells two meetings of the same
+  teams apart. Walkovers and matches not played are listed for the admin to handle.
+* **Scorers replies**: a filled-in message fills in the names on the scorers screen.
+
+### Rules to keep
+* A name is used only when it fits exactly one player of that team for that match.
+  Misspelt, shared or doubtful names are listed, never matched to the closest one.
+* A reply only fills in the form. Every match is still confirmed and audited.
+
+### Not tested
+* A signed-in admin session, a real reply from an organiser, a real iPhone.
+
+### Next
+1. Send the messages: MSSN League first (18 results), then ENS Unity Cup.
+2. Send the photo message, starting with the Galacticos squad.
+
 ## Phase 11 — Missing scorers and photo permissions (30 Dec 2026)
 
 ### Shipped

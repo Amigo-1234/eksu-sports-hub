@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { assignEventPlayer } from "@/lib/admin/actions/matches";
+import { ASK_MAX, readScorers, SCORERS_TEXT_MAX, scorersRequest, type ReadScorers } from "@/lib/admin/ask-text";
 import type { OpenGoal, OpenMatch } from "@/lib/admin/scorers";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { AskOrganisers } from "./SendMessage";
 import { btn, Card, Empty, Field, inputCls, selectCls } from "./ui";
 
 const KIND: Record<OpenGoal["kind"], string> = { GOAL: "Goal", PENALTY_GOAL: "Penalty", OWN_GOAL: "Own goal" };
@@ -14,6 +16,8 @@ export function ScorersDesk({ matches }: { matches: OpenMatch[] }) {
   const [source, setSource] = useState("");
   const [view, setView] = useState<"open" | "unknown">(matches.some((m) => !m.unknown) ? "open" : "unknown");
   const [competition, setCompetition] = useState("");
+  const [text, setText] = useState("");
+  const [read, setRead] = useState<ReadScorers | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [checking, setChecking] = useState<string | null>(null);
   const [done, setDone] = useState<Record<string, string>>({});
@@ -27,6 +31,21 @@ export function ScorersDesk({ matches }: { matches: OpenMatch[] }) {
   const shown = inView.filter((m) => !competitions.includes(competition) || m.competition === competition);
   const count = (unknown: boolean) => left.filter((m) => m.unknown === unknown).reduce((n, m) => n + m.goals.length, 0);
   const nameOf = (m: OpenMatch, g: OpenGoal) => m.players[g.side].find((p) => p.id === picked[g.id])?.name ?? "";
+
+  const filled = read ? Object.keys(read.picks).length : 0;
+  const inReply = (m: OpenMatch) => m.goals.some((g) => read?.picks[g.id]);
+  // Matches named in the reply come first, so they are easy to check.
+  const order = read ? [...shown].sort((a, b) => Number(inReply(b)) - Number(inReply(a))) : shown;
+
+  function fill() {
+    const r = readScorers(text, left);
+    setRead(r);
+    setPicked((p) => ({ ...p, ...r.picks }));
+    setChecking(null);
+    setCompetition("");
+    const hit = left.filter((m) => m.goals.some((g) => r.picks[g.id]));
+    if (hit.length) setView(hit.some((m) => !m.unknown) ? "open" : "unknown");
+  }
 
   function save(m: OpenMatch, goals: OpenGoal[]) {
     start(async () => {
@@ -71,7 +90,32 @@ export function ScorersDesk({ matches }: { matches: OpenMatch[] }) {
               <input className={`${inputCls} text-[16px]`} maxLength={300} value={source} onChange={(e) => setSource(e.target.value)} />
             </Field>
           </Card>
-          <Card title="2. Choose and save" description="Leave a goal empty when you are not sure. The score never changes here. If a goal was really an own goal, correct it on the match page.">
+          <Card title="2. Paste a reply (optional)" description="The message from “Ask someone for these” below, filled in and sent back. It only fills in the names.">
+            <textarea aria-label="Scorers reply" className={`${inputCls} min-h-28 text-[16px]`} maxLength={SCORERS_TEXT_MAX} value={text} onChange={(e) => setText(e.target.value)} />
+            <button type="button" className={`${btn.secondary} mt-3`} disabled={busy || !text.trim()} onClick={fill}>
+              Fill in the names
+            </button>
+            <div aria-live="polite" className="mt-3 text-sm empty:hidden">
+              {read && (
+                <>
+                  <p className="font-semibold">
+                    {filled ? `${filled} scorer${filled === 1 ? "" : "s"} filled in below. Check each one, then save it.` : "No name could be matched to a goal."}
+                    {new Set(left.filter(inReply).map((m) => m.unknown)).size > 1 ? " Some are under “Reported as unknown”." : ""}
+                  </p>
+                  {read.unread.length > 0 && (
+                    <ul className="mt-1.5 list-disc pl-5 text-ink-muted">
+                      {read.unread.map((u, i) => (
+                        <li key={i} className="break-words">
+                          “{u.line}”: {u.why}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          </Card>
+          <Card title="3. Choose and save" description="Leave a goal empty when you are not sure. The score never changes here. If a goal was really an own goal, correct it on the match page.">
             <nav aria-label="Which goals" className="flex flex-wrap gap-2">
               {(["open", "unknown"] as const).map((v) => (
                 <button key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); setCompetition(""); }} className={view === v ? `${btn.small} border-brand-700! bg-brand-700! text-white!` : btn.small}>
@@ -91,9 +135,10 @@ export function ScorersDesk({ matches }: { matches: OpenMatch[] }) {
                 </Field>
               </div>
             )}
+            {shown.length > 0 && <AskOrganisers text={scorersRequest(shown)} count={shown.length} max={ASK_MAX} />}
             {!shown.length && <div className="mt-4"><Empty title="Nothing here" /></div>}
             <ul className="mt-2 divide-y divide-line">
-              {shown.map((m) => {
+              {order.map((m) => {
                 const ready = m.goals.filter((g) => picked[g.id]);
                 const empty = [...new Set(m.goals.map((g) => g.side))].filter((s) => !m.players[s].length);
                 return (

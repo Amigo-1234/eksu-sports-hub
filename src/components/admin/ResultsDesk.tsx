@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { recordResult } from "@/lib/admin/actions/matches";
+import { ASK_MAX, resultsRequest } from "@/lib/admin/ask-text";
 import { readResults, RESULTS_TEXT_MAX, type PendingResult, type ReadResults } from "@/lib/admin/results-text";
 import { formatWatDateTime } from "@/lib/admin/time";
+import { AskOrganisers } from "./SendMessage";
 import { btn, Card, Empty, Field, inputCls, selectCls } from "./ui";
 
 type Entry = { home: string; away: string; walkover: boolean };
@@ -26,7 +28,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
   const done = new Set(saved.map((s) => s.id));
   const waiting = rows.filter((r) => !done.has(r.id));
   const competitions = [...new Set(waiting.map((r) => r.competition))].sort();
-  const shown = waiting.filter((r) => !competition || r.competition === competition);
+  const shown = waiting.filter((r) => !competitions.includes(competition) || r.competition === competition);
   const set = (id: string, patch: Partial<Entry>) => {
     setEntries((all) => ({ ...all, [id]: { ...(all[id] ?? EMPTY), ...patch } }));
     setChecking(null);
@@ -124,6 +126,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
                 </select>
               </Field>
             )}
+            <AskOrganisers text={resultsRequest(shown)} count={shown.length} max={ASK_MAX} />
             {!source.trim() && <p className="mt-3 text-sm font-semibold text-warn">Fill in the source above before saving.</p>}
             <ul className="mt-2 divide-y divide-line">
               {order.map((m) => {
