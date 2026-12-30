@@ -6,7 +6,8 @@ import {
   type GraphicMatch,
 } from "../src/lib/graphics/match-graphic.ts";
 import type { MatchFacts } from "../src/lib/ai/content.ts";
-import { recordIssues, reviewRecords, type RecordMatch } from "../src/lib/admin/record-issues.ts";
+import { completion, recordIssues, reviewRecords, type RecordMatch } from "../src/lib/admin/record-issues.ts";
+import { readNote } from "../src/lib/match-note.ts";
 
 const goal = (team: string, player: string | null, minute: string, x = {}) => ({ team, player, minute, own: false, penalty: false, ...x });
 const ft: MatchFacts = {
@@ -87,15 +88,15 @@ test("dates, winner, file name and sizes", () => {
 const NOW = Date.parse("2026-12-30T12:00:00Z");
 const rec: RecordMatch = {
   id: "m1", label: "A v B", home: "A", away: "B", competition: "Cup", at: "2026-12-28T15:00:00Z", status: "FT", statusNote: null, score: { home: 1, away: 1 },
-  goals: [{ side: "home", named: true }, { side: "away", named: true }], lineups: { home: true, away: true }, venueConfirmed: true, round: "Final", report: "PUBLISHED",
+  goals: [{ side: "home", scorer: "NAMED" }, { side: "away", scorer: "NAMED" }], lineups: { home: true, away: true }, override: false, replaced: false, venueConfirmed: true, round: "Final", report: "PUBLISHED",
 };
 const kinds = (x: Partial<RecordMatch>) => recordIssues({ ...rec, ...x }, NOW).map((i) => i.kind);
 
 test("complete records raise nothing; each gap is named and linked", () => {
   assert.deepEqual(kinds({}), []);
   assert.deepEqual(kinds({ goals: [rec.goals[0]] }), ["score"]);
-  assert.deepEqual(kinds({ goals: [...rec.goals, { side: "away", named: true }] }), ["score"]);
-  assert.deepEqual(kinds({ goals: [rec.goals[0], { side: "away", named: false }] }), ["scorer"]);
+  assert.deepEqual(kinds({ goals: [...rec.goals, { side: "away", scorer: "NAMED" }] }), ["score"]);
+  assert.deepEqual(kinds({ goals: [rec.goals[0], { side: "away", scorer: "NONE" }] }), ["scorer"]);
   assert.deepEqual(kinds({ lineups: { home: false, away: false } }), ["lineup", "lineup"]);
   assert.deepEqual(kinds({ report: null }), ["report"]);
   assert.deepEqual(kinds({ report: "DRAFT" }), ["report"]);
@@ -130,5 +131,49 @@ test("the review is newest first, most serious first, and counts matches", () =>
   assert.deepEqual(reviewRecords([{ ...soon, id: "later", at: "2027-01-09T15:00:00Z" }, { ...soon, id: "soon", at: "2027-01-02T15:00:00Z" }, old], NOW).rows.map((x) => x.match.id), ["old", "soon", "later"]);
   assert.equal(r.counts.report, 2);
   assert.equal(r.counts.score, 1);
-  assert.deepEqual(reviewRecords([old, { ...rec, id: "new", report: null }], NOW, "score").rows.map((x) => x.match.id), ["old"]);
+  assert.deepEqual(reviewRecords([old, { ...rec, id: "new", report: null }], NOW, { kind: "score" }).rows.map((x) => x.match.id), ["old"]);
+});
+
+test("notes are read sentence by sentence", () => {
+  assert.equal(readNote(null).walkover, false);
+  assert.equal(readNote("Walkover. B did not appear").walkover, true);
+  const n = readNote("Final score reported by the organisers. Scorers and times were not reported.");
+  assert.deepEqual([n.reported, n.scorersUnknown, n.minutesUnknown], [true, true, true]);
+  assert.equal(readNote("Scorers: Ade, Bola. Substitutions not recorded.").scorersUnknown, false);
+});
+
+test("a gap the note explains is a known gap, not an error", () => {
+  const m = { ...rec, goals: [], statusNote: "Final score reported by the organisers. Scorers were not reported." };
+  assert.deepEqual(recordIssues(m, NOW).map((i) => [i.kind, i.severity]), [["scorer", "low"], ["scorer", "low"]]);
+  assert.equal(recordIssues({ ...m, statusNote: null }, NOW)[0].severity, "high");
+  // More goals than the score is always an error.
+  assert.equal(recordIssues({ ...m, goals: [rec.goals[0], rec.goals[0], rec.goals[1]] }, NOW)[0].severity, "high");
+});
+
+test("stand-in scorers, overrides and replaced fixtures", () => {
+  assert.deepEqual(kinds({ goals: [rec.goals[0], { side: "away", scorer: "PLACEHOLDER" }] }), ["attribution"]);
+  assert.deepEqual(kinds({ lineups: { home: false, away: false }, override: true }), []);
+  const off = { goals: [], report: null, score: { home: 0, away: 0 } };
+  assert.deepEqual(kinds({ ...off, status: "POSTPONED", replaced: true }), []);
+  assert.deepEqual(kinds({ ...off, status: "ABANDONED" }), ["decision"]);
+  assert.deepEqual(kinds({ ...off, status: "ABANDONED", replaced: true }), []);
+});
+
+test("completion counts only what is expected", () => {
+  const of = (x: Partial<RecordMatch>) => completion({ ...rec, ...x }, NOW);
+  assert.deepEqual([of({})!.done, of({})!.total], [5, 5]);
+  const gap = of({ goals: [], statusNote: "Final score reported. Scorers were not reported." })!;
+  assert.deepEqual([gap.done, gap.total], [3, 3]);
+  assert.equal(gap.fields.find((f) => f.label === "Scorers")!.state, "gap");
+  assert.equal(of({ lineups: { home: true, away: false } })!.done, 4);
+  assert.equal(of({ status: "CANCELLED" }), null);
+  const next = of({ status: "SCHEDULED", at: "2027-01-02T15:00:00Z", venueConfirmed: false, goals: [] })!;
+  assert.deepEqual([next.done, next.total], [1, 2]);
+  assert.deepEqual(of({ status: "SCHEDULED", goals: [] })!.fields.at(-1), { label: "Result", state: "missing" });
+});
+
+test("severity filter keeps matching points only", () => {
+  const r = reviewRecords([{ ...rec, goals: [], report: null }], NOW, { severity: "low" });
+  assert.deepEqual(r.rows[0].issues.map((i) => i.kind), ["report"]);
+  assert.deepEqual(r.severities, { high: 1, medium: 0, low: 1 });
 });

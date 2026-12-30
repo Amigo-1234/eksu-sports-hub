@@ -76,6 +76,12 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
             <Link href={`/admin/standings?competition=${c.id}`} className={btn.secondary}>
               Standings
             </Link>
+            <Link href={`/admin/competitions/${c.id}/graphics`} className={btn.secondary}>
+              Create table graphic
+            </Link>
+            <Link href={`/admin/competitions/${c.id}/graphics?show=scorers`} className={btn.secondary}>
+              Create top scorers graphic
+            </Link>
           </>
         }
       />

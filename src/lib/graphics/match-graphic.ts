@@ -190,9 +190,13 @@ export function panelColour(team: string, base: string): string {
 }
 
 export function graphicFileName(g: GraphicMatch, o: GraphicOptions, scale = 1): string {
-  const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36);
-  const { width, height } = SIZES[o.size];
-  return `${slug(g.home.name) || "home"}-v-${slug(g.away.name) || "away"}-${o.template}-${width * scale}x${height * scale}.png`;
+  return pngName([`${slug(g.home.name) || "home"}-v-${slug(g.away.name) || "away"}`, o.template], o.size, scale);
+}
+
+const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36).replace(/-$/, "");
+export function pngName(parts: string[], size: SizeId, scale = 1): string {
+  const { width, height } = SIZES[size];
+  return `${parts.map((p) => (p.includes("-v-") ? p : slug(p))).filter(Boolean).join("-")}-${width * scale}x${height * scale}.png`;
 }
 
 /** The parts of a record a graphic shows: if this changes, the preview is out of date. */

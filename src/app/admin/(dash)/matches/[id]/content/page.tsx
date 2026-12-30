@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/admin/ActionForm";
 import { CaptionButton } from "@/components/admin/CaptionStudio";
-import { LazyGraphicEditor } from "@/components/admin/graphics/LazyGraphicEditor";
+import { LazyMatchStudio } from "@/components/admin/graphics/LazyStudio";
 import { Badge, btn, Card, Empty, PageTitle } from "@/components/admin/ui";
 import { createMatchAnnouncement } from "@/lib/admin/actions/announcements";
 import { createMatchDraft } from "@/lib/admin/actions/news";
 import { adminDb } from "@/lib/admin/data/db";
 import { competitionLine } from "@/lib/graphics/match-graphic";
-import { graphicMatch } from "@/lib/graphics/server";
+import { matchRecord } from "@/lib/graphics/server";
 import { scoreLine, scorerLines } from "@/lib/ai/content";
 
 export const metadata: Metadata = { title: "Prepare matchday content" };
@@ -21,16 +21,17 @@ const STATE = { SCHEDULED: "Scheduled", NO_RESULT: "No result yet", LIVE: "Being
  * post, all from the same record. Each opens its existing editor; nothing on
  * this page publishes.
  */
-export default async function MatchContentPage({ params }: PageProps<"/admin/matches/[id]/content">) {
+export default async function MatchContentPage({ params, searchParams }: PageProps<"/admin/matches/[id]/content">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { db } = await adminDb();
-  const [match, posts] = await Promise.all([
-    graphicMatch(id),
+  const wanted = (await searchParams).graphic;
+  const [record, posts] = await Promise.all([
+    matchRecord(id),
     db.from("news_posts").select("id, title, status").eq("match_id", id).neq("status", "ARCHIVED").order("updated_at", { ascending: false }).limit(5),
   ]);
   const back = { href: `/admin/matches/${id}`, label: "Match" };
-  if (!match) {
+  if (!record) {
     return (
       <>
         <PageTitle title="Prepare matchday content" back={back} />
@@ -40,7 +41,7 @@ export default async function MatchContentPage({ params }: PageProps<"/admin/mat
       </>
     );
   }
-  const f = match.facts;
+  const f = record.match.facts;
   const c = competitionLine(f);
   const stories = (posts.data ?? []) as { id: string; title: string; status: string }[];
   const kind = f.status === "FULL_TIME" ? "report" : f.status === "SCHEDULED" ? "preview" : null;
@@ -61,8 +62,8 @@ export default async function MatchContentPage({ params }: PageProps<"/admin/mat
           </div>
         </Card>
 
-        <Card title="1. Match graphic" id="graphic">
-          <LazyGraphicEditor initial={match} />
+        <Card title="1. Graphics" id="graphic">
+          <LazyMatchStudio initial={record} start={wanted === "home" || wanted === "away" ? wanted : "match"} />
         </Card>
 
         <div className="grid gap-6 lg:grid-cols-2">

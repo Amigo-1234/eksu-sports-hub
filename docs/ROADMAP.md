@@ -3,6 +3,44 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 9 — Line-up, table and scorer graphics; record quality (30 Dec 2026)
+
+### Shipped
+* **One Graphics Studio.** Match, line-up, table and top-scorer graphics share one
+  editor (`StudioShell.tsx`): preview, sizes, colours, export, download, sharing.
+* **Line-up graphics** (match page → *Create lineup graphic*): formation on a pitch,
+  starting list, premium. Confirmed line-ups only; a draft never reaches the page.
+  A sheet without positions gets a list, or an arrangement for that picture only.
+* **League table graphics** (competition page → *Create table graphic*): compact or
+  full, one stage and group at a time, with the reading time and "Provisional",
+  "Final" or "Before the first match" printed on it. Ranks come from `standings`.
+* **Top-scorer graphics** (competition page → *Create top scorers graphic*):
+  leaderboard or premium. Ties, players cut by the limit and goals without a named
+  scorer are said on the picture. Stand-in players are left out.
+* **Records needing attention**: three levels (urgent, should be fixed, known gap),
+  filters, and "4 of 5 complete" for each match, also on the match page. Explained
+  gaps, emergency overrides, walkovers and replayed fixtures are no longer errors.
+
+### Rules to keep
+* Registration photos are identity checks and never go in a graphic. An admin may
+  add a photo from their own device, with permission; it is not uploaded or saved.
+* Nothing in the graphics code ranks a team or a player.
+
+### Waiting for the owner
+* Run `supabase/migrations/20261230220000_standings_table_stages.sql` before
+  entering the ENS Unity Cup semi-final results. Until then a knockout result
+  would be added to the group tables.
+
+### Not tested
+* A signed-in admin session, a real iPhone (Safari's engine was tested on a Mac),
+  and the migration (no local database).
+
+### Recommended for Phase 10
+1. Enter the missing results, then the missing scorers.
+2. A photo library with written consent, chosen per player.
+3. Player-of-the-match and weekend round-up graphics on the same editor.
+4. Top scorers by stage, if organisers ask for it.
+
 ## Phase 8 — Matchday graphics and records (30 Dec 2026)
 
 ### Shipped
@@ -29,8 +67,6 @@ Supabase. Deploys go out by pushing to `main`.
 ### Not tested
 * A signed-in admin session, a real Gemini answer, iPhone Safari.
 * The admin area has one (light) theme, so there is no dark version to check.
-* A match started with an emergency override is listed as missing a line-up,
-  because that column cannot be read in bulk. The page says so.
 
 ### Recommended for Phase 9
 1. Clear the missing results and unnamed scorers: every output depends on them.

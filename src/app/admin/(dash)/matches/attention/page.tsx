@@ -5,7 +5,7 @@ import { btn, Card, Empty, Field, PageTitle, selectCls } from "@/components/admi
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { listRecordMatches } from "@/lib/admin/data/records";
 import { listTeamRefs } from "@/lib/admin/data/teams";
-import { ISSUE_KINDS, reviewRecords, type IssueKind } from "@/lib/admin/record-issues";
+import { ISSUE_KINDS, reviewRecords, SEVERITIES, type IssueKind, type Severity } from "@/lib/admin/record-issues";
 import { serverNow } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "Match records needing attention" };
@@ -24,9 +24,12 @@ export default async function AttentionPage({ searchParams }: PageProps<"/admin/
   const team = uuid(one(sp.team));
   const wanted = one(sp.kind);
   const kind = wanted && Object.hasOwn(ISSUE_KINDS, wanted) ? (wanted as IssueKind) : undefined;
+  const level = one(sp.severity);
+  const severity = level && Object.hasOwn(SEVERITIES, level) ? (level as Severity) : undefined;
+  const now = serverNow();
   const [{ matches, truncated }, competitions, teams] = await Promise.all([listRecordMatches({ days: Number(days), competition, team }), listCompetitionOptions(), listTeamRefs()]);
-  const { counts, rows } = reviewRecords(matches, serverNow(), kind);
-  const link = (k?: IssueKind) => `/admin/matches/attention?${new URLSearchParams({ period: days, ...(competition ? { competition } : {}), ...(team ? { team } : {}), ...(k ? { kind: k } : {}) })}`;
+  const { counts, severities, rows } = reviewRecords(matches, now, { kind, severity });
+  const link = (k: IssueKind | undefined, s: Severity | undefined) => `/admin/matches/attention?${new URLSearchParams({ period: days, ...(competition ? { competition } : {}), ...(team ? { team } : {}), ...(k ? { kind: k } : {}), ...(s ? { severity: s } : {}) })}`;
   const chip = (on: boolean) => (on ? `${btn.small} border-brand-700! bg-brand-700! text-white!` : btn.small);
 
   return (
@@ -35,6 +38,7 @@ export default async function AttentionPage({ searchParams }: PageProps<"/admin/
       <Card className="mb-6">
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {kind && <input type="hidden" name="kind" value={kind} />}
+          {severity && <input type="hidden" name="severity" value={severity} />}
           <Field label="Period">
             <select name="period" defaultValue={days} className={selectCls}>
               {Object.entries(PERIODS).map(([v, l]) => (
@@ -68,24 +72,35 @@ export default async function AttentionPage({ searchParams }: PageProps<"/admin/
             <button className={btn.primary}>Show</button>
           </div>
         </form>
-        <nav aria-label="Kind of problem" className="mt-4 flex flex-wrap gap-2">
-          <Link href={link()} aria-current={kind ? undefined : "page"} className={chip(!kind)}>
-            All
+        <nav aria-label="How serious" className="mt-4 flex flex-wrap gap-2">
+          <Link href={link(kind, undefined)} aria-current={severity ? undefined : "page"} className={chip(!severity)}>
+            Everything
+          </Link>
+          {(Object.keys(SEVERITIES) as Severity[]).map((s) => (
+            <Link key={s} href={link(kind, s)} aria-current={severity === s ? "page" : undefined} className={chip(severity === s)}>
+              {SEVERITIES[s].label} · {severities[s]}
+            </Link>
+          ))}
+        </nav>
+        {severity && <p className="mt-1.5 text-xs text-ink-muted">{SEVERITIES[severity].hint}.</p>}
+        <nav aria-label="Kind of problem" className="mt-3 flex flex-wrap gap-2">
+          <Link href={link(undefined, severity)} aria-current={kind ? undefined : "page"} className={chip(!kind)}>
+            All kinds
           </Link>
           {(Object.keys(ISSUE_KINDS) as IssueKind[])
             .filter((k) => counts[k] || k === kind)
             .map((k) => (
-              <Link key={k} href={link(k)} aria-current={kind === k ? "page" : undefined} className={chip(kind === k)}>
-                {ISSUE_KINDS[k].label} · {counts[k]}
+              <Link key={k} href={link(k, severity)} aria-current={kind === k ? "page" : undefined} className={chip(kind === k)}>
+                {ISSUE_KINDS[k]} · {counts[k]}
               </Link>
             ))}
         </nav>
       </Card>
       <Card
         title={`${rows.length} match${rows.length === 1 ? "" : "es"}`}
-        description={`${matches.length} checked.${truncated ? " Only the newest 400 were checked: choose a competition or a shorter period." : ""}${counts.lineup ? " A match started with an emergency override has no line-up; that is allowed." : ""}`}
+        description={`${matches.length} checked.${truncated ? " Only the newest 400 were checked: choose a competition or a shorter period." : ""}`}
       >
-        {rows.length === 0 ? <Empty title="Nothing needs attention" /> : <RecordIssueList rows={rows} />}
+        {rows.length === 0 ? <Empty title="Nothing needs attention" /> : <RecordIssueList rows={rows} now={now} />}
       </Card>
     </>
   );

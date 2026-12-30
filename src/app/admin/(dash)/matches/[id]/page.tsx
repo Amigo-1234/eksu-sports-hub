@@ -19,6 +19,9 @@ import { setLineupOverride } from "@/lib/admin/actions/lineups";
 import { recomputeStandings } from "@/lib/admin/actions/competitions";
 import { listCompetitionOptions } from "@/lib/admin/data/competitions";
 import { getMatchAudience, getMatchRow, inspectMatch, listEventTypes, type TeamLineupSummary } from "@/lib/admin/data/matches";
+import { getRecordMatch } from "@/lib/admin/data/records";
+import { completion, recordIssues } from "@/lib/admin/record-issues";
+import { RecordCompletion, RecordIssueList } from "@/components/admin/RecordIssueList";
 import { AudiencePanel } from "@/components/admin/AudiencePanel";
 import { listVenues } from "@/lib/admin/data/reference";
 import { getFeaturedSetting } from "@/lib/admin/data/site";
@@ -42,7 +45,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
   const created = (await searchParams).created === "1";
   const row = await getMatchRow(id);
   if (!row) notFound();
-  const [detail, operators, eventTypes, squads, competitions, teams, venues, audience, featuredState] = await Promise.all([
+  const [record, detail, operators, eventTypes, squads, competitions, teams, venues, audience, featuredState] = await Promise.all([
+    // Best effort: these checks must never take the match page down.
+    getRecordMatch(id).catch(() => null),
     inspectMatch(id),
     listAssignableOperators(),
     listEventTypes(),
@@ -267,7 +272,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
             <Card title="News and social media" description="Start a story or a caption from this match's official record. A story is saved as a draft for you to check, add photos and publish.">
               <div className="mb-3 flex flex-wrap gap-2">
                 <Link href={`/admin/matches/${id}/content#graphic`} className={btn.primary}>
-                  Create match graphic
+                  Create graphic
                 </Link>
                 <CaptionButton source={{ type: "match", id }} />
               </div>
@@ -405,6 +410,15 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ad
         </div>
 
         <div className="min-w-0 space-y-6">
+          {record && completion(record, now) && (
+            <Card title="Record check" id="record">
+              {recordIssues(record, now).length ? (
+                <RecordIssueList rows={[{ match: record, issues: recordIssues(record, now) }]} now={now} heading={false} />
+              ) : (
+                <RecordCompletion match={record} now={now} />
+              )}
+            </Card>
+          )}
           {featuredState.ready && (
             <Card
               title="Homepage countdown"
@@ -642,9 +656,16 @@ function LineupSummary({
           ))}
         </ul>
       )}
-      <Link href={href} className={`${btn.small} mt-2`}>
-        {scheduled ? (lineup ? "Edit line-up" : "Prepare line-up") : "View / correct"}
-      </Link>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Link href={href} className={btn.small}>
+          {scheduled ? (lineup ? "Edit line-up" : "Prepare line-up") : "View / correct"}
+        </Link>
+        {lineup?.status === "CONFIRMED" && (
+          <Link href={`${href.replace(/\/lineup\/.*$/, "")}/content?graphic=${side}#graphic`} className={btn.small}>
+            Create lineup graphic
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

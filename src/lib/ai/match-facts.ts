@@ -1,4 +1,5 @@
 import { halfTimeScore } from "@/lib/events";
+import { readNote } from "@/lib/match-note";
 import type { MatchDetail } from "@/lib/types";
 import { goalsMissing, minutesUnreliable, type MatchFacts } from "./content";
 
@@ -11,9 +12,7 @@ export function matchFactsOf(m: MatchDetail, now: number): MatchFacts {
   const s = m.status;
   const name = (id: string) => (id === m.homeTeamId ? m.homeTeam.name : m.awayTeam.name);
   const status: MatchFacts["status"] = s === "SCHEDULED" && at.getTime() < now - 60 * 60_000 ? "NO_RESULT" : s === "SCHEDULED" || s === "FULL_TIME" || s === "POSTPONED" || s === "CANCELLED" || s === "ABANDONED" || s === "HALF_TIME" ? s : "LIVE";
-  // admin_record_result writes these notes: a walkover has no goals, a typed-in result has stand-in minutes.
-  const walkover = /^walkover\b/i.test(m.statusNote ?? "");
-  const enteredLater = /^result entered by admin/i.test(m.statusNote ?? "");
+  const { walkover, minutesUnknown: enteredLater } = readNote(m.statusNote);
   const facts: MatchFacts = {
     home: m.homeTeam.name,
     away: m.awayTeam.name,

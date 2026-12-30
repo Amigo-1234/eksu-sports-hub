@@ -115,7 +115,9 @@ A manual draft that names the wrong winner, or a score that is not in the record
 gets a warning under "Check before publishing". An automatic report with the wrong
 winner is thrown away.
 
-## Match facts and graphics (Phase 8)
+## Match facts and graphics (Phases 8 and 9)
+
+Line-up, table and top-scorer graphics use no AI (docs/ROADMAP.md, Phase 9).
 
 `matchFactsOf()` (`src/lib/ai/match-facts.ts`) is the one source for captions,
 drafts, announcement cards and graphics. It separates scheduled, no result yet,
