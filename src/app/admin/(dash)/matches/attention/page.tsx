@@ -36,9 +36,14 @@ export default async function AttentionPage({ searchParams }: PageProps<"/admin/
     <>
       <PageTitle title="Match records needing attention" back={{ href: "/admin/matches", label: "Fixtures" }} description="Gaps in the official record, newest first, then fixtures in the next 14 days. Nothing is corrected automatically."
         actions={
-          <Link href="/admin/matches/results" className={btn.secondary}>
-            Enter missing results
-          </Link>
+          <>
+            <Link href="/admin/matches/results" className={btn.secondary}>
+              Enter missing results
+            </Link>
+            <Link href="/admin/matches/scorers" className={btn.secondary}>
+              Name missing scorers
+            </Link>
+          </>
         }
       />
       <Card className="mb-6">

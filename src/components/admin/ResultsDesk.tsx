@@ -60,13 +60,20 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
   return (
     <div className="space-y-6">
       {saved.length > 0 && (
-        <Card title={`Saved now · ${saved.length}`}>
+        <Card
+          title={`Saved now · ${saved.length}`}
+          actions={
+            <Link href="/admin/matches/scorers" className={btn.secondary}>
+              Name the scorers
+            </Link>
+          }
+        >
           <ul className="space-y-1.5 text-sm">
             {saved.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{s.text}</span>
-                <Link href={`/admin/matches/${s.id}#events`} className={btn.small}>
-                  Add scorers
+                <Link href={`/admin/matches/${s.id}`} className={btn.small}>
+                  Open match
                 </Link>
               </li>
             ))}
@@ -106,7 +113,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
               )}
             </div>
           </Card>
-          <Card title={`3. Check and save · ${shown.length}`} description="Goals are saved without a scorer. Add the scorers afterwards on the match page.">
+          <Card title={`3. Check and save · ${shown.length}`} description="Goals are saved without a scorer. Name the scorers afterwards.">
             {competitions.length > 1 && (
               <Field label="Competition">
                 <select className={selectCls} value={competition} onChange={(e) => setCompetition(e.target.value)}>

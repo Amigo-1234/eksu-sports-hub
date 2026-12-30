@@ -67,6 +67,9 @@ export default async function MatchesPage({ searchParams }: PageProps<"/admin/ma
             <Link href="/admin/matches/results" className={btn.secondary}>
               Enter missing results
             </Link>
+            <Link href="/admin/matches/scorers" className={btn.secondary}>
+              Name missing scorers
+            </Link>
             <Link href="/admin/matches/round-up" className={btn.secondary}>
               Round-up graphic
             </Link>

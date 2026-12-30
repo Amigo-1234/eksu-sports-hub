@@ -3,6 +3,28 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 11 — Missing scorers and photo permissions (30 Dec 2026)
+
+### Shipped
+* **Name missing scorers** (`/admin/matches/scorers`): every finished match with a goal
+  that has no real name, on one screen. Choices come from the confirmed line-up, or
+  the squad when there is none. Saved through `admin_assign_event_player`, with the
+  source in the audit log. The score never changes here.
+* **Player photos** (`/admin/players/photos`): who in a squad has a photo with
+  recorded permission, and a ready message to ask for one (copy or WhatsApp).
+
+### Rules to keep
+* A scorer is never suggested or guessed. "Not known" stays empty.
+* Goals reported as unknown are kept in their own tab, not treated as mistakes.
+* Players under 18 need a parent or guardian to agree to a photo.
+
+### Not tested
+* A signed-in admin session (saving a scorer, the real squad lists), a real iPhone.
+
+### Next
+1. Enter the missing results and scorers from a real source.
+2. Send the photo message, starting with the Galacticos squad.
+
 ## Phase 10 — Missing results, photos with permission, new graphics (30 Dec 2026)
 
 ### Shipped
@@ -17,10 +39,10 @@ Supabase. Deploys go out by pushing to `main`.
 * **Round-up graphics** (`/admin/matches/round-up`): results or fixtures of a weekend
   or seven days, split into several pictures when needed.
 
-### Waiting for the owner
-* Run `supabase/migrations/20261230230000_player_photos_quiet_results.sql`. It stores
-  the photos and stops "Full time" alerts for fixtures due over 12 hours ago. Until
-  then, older results cannot be saved on the new screen and photos cannot be saved.
+### Database
+* `supabase/migrations/20261230230000_player_photos_quiet_results.sql` was run by the
+  owner on 30 Dec. It stores the photos and stops "Full time" alerts for fixtures due
+  over 12 hours ago.
 
 ### Rules to keep
 * A photo is linked by player record, never by face. In line-ups it follows the shirt

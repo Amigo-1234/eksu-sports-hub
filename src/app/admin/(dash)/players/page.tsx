@@ -32,6 +32,11 @@ export default async function PlayersPage({ searchParams }: PageProps<"/admin/pl
       <PageTitle
         title="Players"
         description="Registered players. Once registered, a player can join their team's squad and be picked for matches straight away (screening is currently switched off)."
+        actions={
+          <Link href="/admin/players/photos" className={btn.secondary}>
+            Player photos
+          </Link>
+        }
       />
 
       <div className="mb-4 grid gap-2 text-sm sm:grid-cols-3" aria-label="From registration to the pitch">
