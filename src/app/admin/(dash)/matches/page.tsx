@@ -63,9 +63,14 @@ export default async function MatchesPage({ searchParams }: PageProps<"/admin/ma
         title="Fixtures / Matches"
         description="All times in campus time (WAT)."
         actions={
-          <Link href="/admin/matches/new" className={btn.primary}>
-            New fixture
-          </Link>
+          <>
+            <Link href="/admin/matches/import" className={btn.secondary}>
+              Add from a message or poster
+            </Link>
+            <Link href="/admin/matches/new" className={btn.primary}>
+              New fixture
+            </Link>
+          </>
         }
       />
       <Card className="mb-6">

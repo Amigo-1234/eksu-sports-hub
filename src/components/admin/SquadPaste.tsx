@@ -2,9 +2,11 @@
 
 import { ClipboardIcon, WandIcon } from "@/components/ui/icons";
 import { useState } from "react";
-import { importSquadList } from "@/lib/admin/actions/players";
+import type { ReadPlayer } from "@/lib/ai/extract";
+import { findRegisteredNames, importSquadList } from "@/lib/admin/actions/players";
 import { parseSquadPaste, squadPasteIssues, type PastedPlayer, type SquadPosition } from "@/lib/admin/squad-paste";
 import { ActionForm, Submit } from "./ActionForm";
+import { PictureReader } from "./PictureReader";
 import { btn, inputCls, selectCls } from "./ui";
 
 const POS: { v: SquadPosition | ""; l: string }[] = [
@@ -19,13 +21,32 @@ const POS_LABEL: Record<string, string> = { GK: "Goalkeepers", DF: "Defenders", 
 /**
  * "Paste a team list": paste anything (WhatsApp list, notes, spreadsheet),
  * get a tidy, ordered table to check and fix, then add everyone in one go.
+ * A photo of a list (when `photos` is on) is read into the same table.
  */
-export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId: string; teamId: string; seasonId: string; takenShirts: number[] }) {
+export function SquadPaste({ squadId, teamId, seasonId, takenShirts, photos }: { squadId: string; teamId: string; seasonId: string; takenShirts: number[]; photos: boolean }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [rows, setRows] = useState<PastedPlayer[] | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
 
+  const [unsure, setUnsure] = useState<string[]>([]);
+  const [registered, setRegistered] = useState<Record<string, string[]>>({});
+  const [note, setNote] = useState<string | null>(null);
+
+  /** Names already on the player register, shown as a possible duplicate. */
+  function lookUp(players: PastedPlayer[]) {
+    setRegistered({});
+    findRegisteredNames(players.map((p) => p.name)).then(setRegistered, () => {});
+  }
+  function fromPhoto(d: { players: ReadPlayer[]; mock: boolean }) {
+    if (!d.players.length) return setNote("No players could be read. Try a clearer or closer photo, or type the list.");
+    // Unlike a pasted list, missing shirt numbers stay empty: a photo may simply have been misread.
+    setRows(d.players.map(({ name, shirt, position, captain, matric }) => ({ name, shirt, position, captain, matric })));
+    setUnsure(d.players.filter((p) => p.unsure).map((p) => p.name));
+    setSkipped([]);
+    setNote(d.mock ? "Mock mode: these are test rows, not your photo." : "Read from a photo: compare every row with the list.");
+    lookUp(d.players);
+  }
   const free = (used: Set<number>) => {
     for (let n = 1; n <= 99; n++) if (!used.has(n)) return n;
     return null;
@@ -42,9 +63,16 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId
     });
     setRows(filled);
     setSkipped(out.skipped);
+    setUnsure([]);
+    setNote(null);
+    lookUp(filled);
   }
   const set = (i: number, patch: Partial<PastedPlayer>) =>
     setRows((r) => r!.map((x, j) => (j === i ? { ...x, ...patch } : patch.captain ? { ...x, captain: false } : x)));
+  const known = (name: string) => {
+    const teams = registered[name.trim().toLowerCase()];
+    return teams ? `A player with this name is already registered${teams.length ? ` (${teams.join(", ")})` : ""}. Same person? Add them from the squad list instead.` : "";
+  };
   const issues = rows ? squadPasteIssues(rows, takenShirts) : [];
 
   if (!open) {
@@ -77,9 +105,13 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId
             className={`${inputCls} mt-3 h-auto py-2 font-mono text-sm`}
             placeholder={"GK: Emmanuel Johnson 1\nDefenders: Taiwo Adetunji 4, Desmond Ogungbemi (C) 5\n7. Ade Bola MF\nTunde Ojo #9 ST EKSU/21/1234"}
           />
-          <button type="button" className={`${btn.primary} mt-3`} disabled={!text.trim()} onClick={tidy}>
-            <WandIcon size={16} className="-mt-0.5 mr-1.5 inline" />Tidy the list
-          </button>
+          <div className="mt-3 flex flex-wrap items-start gap-2">
+            <button type="button" className={btn.primary} disabled={!text.trim()} onClick={tidy}>
+              <WandIcon size={16} className="-mt-0.5 mr-1.5 inline" />Tidy the list
+            </button>
+            {photos && <PictureReader<{ players: ReadPlayer[] }> kind="squad" label="Read a photo of a list" onRead={fromPhoto} />}
+          </div>
+          {note && <p role="status" className="mt-2 text-sm font-semibold text-warn">{note}</p>}
         </>
       ) : (
         <ActionForm action={importSquadList} onDone={(s) => s.ok && (setRows(null), setText(""), setOpen(false))}>
@@ -90,6 +122,7 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId
           <p className="mt-3 text-sm font-semibold">
             {rows.length} player{rows.length === 1 ? "" : "s"} found. Check names, numbers and positions, then add them.
           </p>
+          {note && <p role="status" className="mt-1 text-sm font-semibold text-warn">{note}</p>}
           <div className="mt-2 overflow-x-auto rounded-lg border border-line bg-surface">
             <table className="w-full min-w-[40rem] text-sm">
               <thead className="bg-subtle text-left text-xs text-ink-muted uppercase">
@@ -104,7 +137,7 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId
               </thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <Row key={i} r={r} i={i} set={set} heading={i === 0 || (rows[i - 1].position ?? "") !== (r.position ?? "") ? POS_LABEL[r.position ?? ""] : null} remove={() => setRows(rows.filter((_, j) => j !== i))} />
+                  <Row key={i} r={r} i={i} set={set} flag={[unsure.includes(r.name) ? "Hard to read: check this row." : "", known(r.name)].filter(Boolean).join(" ")} heading={i === 0 || (rows[i - 1].position ?? "") !== (r.position ?? "") ? POS_LABEL[r.position ?? ""] : null} remove={() => setRows(rows.filter((_, j) => j !== i))} />
                 ))}
               </tbody>
             </table>
@@ -132,7 +165,7 @@ export function SquadPaste({ squadId, teamId, seasonId, takenShirts }: { squadId
   );
 }
 
-function Row({ r, i, set, heading, remove }: { r: PastedPlayer; i: number; set: (i: number, p: Partial<PastedPlayer>) => void; heading: string | null; remove: () => void }) {
+function Row({ r, i, set, heading, remove, flag }: { flag: string; r: PastedPlayer; i: number; set: (i: number, p: Partial<PastedPlayer>) => void; heading: string | null; remove: () => void }) {
   const cell = "h-9 px-2 text-sm";
   return (
     <>
@@ -171,6 +204,14 @@ function Row({ r, i, set, heading, remove }: { r: PastedPlayer; i: number; set: 
           </button>
         </td>
       </tr>
+      {flag && (
+        <tr>
+          <td />
+          <td colSpan={5} className="px-2 pb-2 text-xs font-semibold text-warn">
+            {flag}
+          </td>
+        </tr>
+      )}
     </>
   );
 }

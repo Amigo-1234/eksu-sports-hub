@@ -1,7 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { clip, DRAFT_SCHEMA, generatePrompt, mockDraft, parseDraft, slugify, SYSTEM_INSTRUCTION, type AiDraft, type AiRequest } from "./ai/core";
-import { aiMode, callGemini, loadCandidates, loadFacts, logUsage, PER_DAY_SITE, startOfWatDay } from "./ai/server";
+import { aiMode, callGemini, logUsage, PER_DAY_SITE, startOfWatDay } from "@/lib/ai/gemini";
+import { loadCandidates, loadFacts } from "./ai/server";
 
 /*
  * Automatic full-time match reports.

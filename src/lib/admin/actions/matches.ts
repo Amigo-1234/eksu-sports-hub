@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
 import { PUBLIC_DATA_TAG } from "@/lib/data/cacheTags";
 import { redirect } from "next/navigation";
+import { describeDbError } from "../errors";
+import { checkRows, kickoffIso, readSubmittedRows, type ExistingFixture } from "../fixture-import";
 import { fromWatInput } from "../time";
 import type { ActionState } from "../types";
 import { adminAction, check, id, int, Invalid, ok, oneOf, optionalId, text } from "./util";
@@ -53,6 +55,51 @@ export async function createFixture(_: ActionState, fd: FormData): Promise<Actio
   });
   if (res?.ok && newId && !another) redirect(`/admin/matches/${newId}?created=1`);
   return res;
+}
+
+/**
+ * Saves fixtures the admin confirmed on the import page. Each one goes through
+ * admin_create_match like the single form (ADMIN check, entry rules, audit).
+ * Rows are checked again here against what is on the site now, so a double tap
+ * or a second admin cannot create the same fixture twice.
+ */
+export async function importFixtures(_: ActionState, fd: FormData): Promise<ActionState> {
+  return adminAction(async ({ db }) => {
+    const competition = id(fd, "competition_id", "Competition");
+    const stage = optionalId(fd, "stage_id");
+    const rows = readSubmittedRows(String(fd.get("rows") ?? ""));
+    if (typeof rows === "string") throw new Invalid(rows);
+
+    const teamIds = [...new Set(rows.flatMap((r) => [r.homeId, r.awayId]))];
+    const [existing, entries] = await Promise.all([
+      db.from("matches").select("id, competition_id, home_team_id, away_team_id, scheduled_at, status").eq("competition_id", competition).in("home_team_id", teamIds),
+      db.from("competition_entries").select("team_id, stage_id, group_id").eq("competition_id", competition).in("team_id", teamIds),
+    ]);
+    const checks = checkRows(rows, competition, check(existing) as ExistingFixture[]);
+    const bad = checks.findIndex((c) => c.stop.length);
+    if (bad >= 0) throw new Invalid(`Fixture ${bad + 1}: ${checks[bad].stop[0]}`);
+    const groupOf = new Map((check(entries) as { team_id: string; stage_id: string | null; group_id: string | null }[]).filter((e) => e.stage_id === stage).map((e) => [e.team_id, e.group_id]));
+
+    let added = 0;
+    const failed: string[] = [];
+    for (const [i, r] of rows.entries()) {
+      const g = groupOf.get(r.homeId);
+      const res = await db.rpc("admin_create_match", {
+        p_competition_id: competition,
+        p_stage_id: stage,
+        p_group_id: stage && g && g === groupOf.get(r.awayId) ? g : null,
+        p_round_label: r.round,
+        p_home_team_id: r.homeId,
+        p_away_team_id: r.awayId,
+        p_venue_id: r.venueId || null,
+        p_scheduled_at: kickoffIso(r),
+      });
+      if (res.error) failed.push(`fixture ${i + 1} (${describeDbError(res.error)})`);
+      else added++;
+    }
+    if (!added) throw new Invalid(`No fixtures were added: ${failed.slice(0, 3).join("; ")}`);
+    return done(`${added} fixture${added === 1 ? "" : "s"} added.${failed.length ? ` Not added: ${failed.join("; ")}.` : ""}`);
+  });
 }
 
 export async function updateFixture(_: ActionState, fd: FormData): Promise<ActionState> {

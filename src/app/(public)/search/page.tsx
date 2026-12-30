@@ -4,6 +4,8 @@ import Link from "next/link";
 import { CompetitionBadge, competitionMeta } from "@/components/competition/CompetitionLinkList";
 import { MyTeamStar } from "@/components/myteams/MyTeamStar";
 import { SearchBox } from "@/components/search/SearchBox";
+import { AskAnswer } from "@/components/search/AskAnswer";
+import { readQuestion } from "@/lib/ask";
 import { TeamCrest } from "@/components/team/TeamCrest";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ChevronRightIcon, ShirtIcon } from "@/components/ui/icons";
@@ -18,6 +20,8 @@ export const metadata: Metadata = {
   // Result pages are endless variations of the same content: keep them out of search engines.
   robots: { index: false, follow: true },
 };
+
+const EXAMPLES = ["When do Galacticos play next?", "What matches are on today?", "Who is leading the MSSN league?", "Show me the VC Cup groups"];
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -36,7 +40,7 @@ async function publicTeams(): Promise<Team[]> {
 }
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
-  const q = (param((await searchParams).q) ?? "").slice(0, 60);
+  const q = (param((await searchParams).q) ?? "").slice(0, 100);
   const term = norm(q);
   const [teams, competitions] = await Promise.all([publicTeams(), getCompetitions()]);
 
@@ -47,6 +51,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     if (h.split(" ").some((w) => w.startsWith(term))) return 2;
     return h.includes(term) ? 1 : 0;
   };
+  const question = readQuestion(q, teams, competitions);
   const teamHits = term
     ? teams
         .map((t) => ({ t, s: Math.max(score(t.name), score(t.shortName), score(t.code)) }))
@@ -56,10 +61,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         .map((x) => x.t)
     : [];
   const leagueHits = term ? competitions.filter((c) => score(`${c.name} ${c.shortName}`) > 0).slice(0, 8) : [];
-  const [players, playerDir] = term.length >= 2 ? await Promise.all([searchPlayers(q), getPlayerLinks()]) : [[], null];
+  const [players, playerDir] = term.length >= 2 && (!question || question.kind === "player") ? await Promise.all([searchPlayers(question?.kind === "player" ? question.name : q), getPlayerLinks()]) : [[], null];
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const playerHits = players.filter((p) => teamById.has(p.teamId));
-  const nothing = term && !teamHits.length && !leagueHits.length && !playerHits.length;
+  const nothing = term && !(question && question.kind !== "player") && !teamHits.length && !leagueHits.length && !playerHits.length;
 
   const heading = "mb-2 text-xs font-bold tracking-wide text-ink-muted uppercase";
   const list = "divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card";
@@ -70,8 +75,21 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       <SearchBox initial={q} />
 
       <div className="mt-5 space-y-6">
+        {question && question.kind !== "player" && <AskAnswer question={question} teams={teams} competitions={competitions} />}
         {!term && (
           <>
+            <div>
+              <p className="px-1 text-sm text-ink-muted">You can also ask:</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {EXAMPLES.map((x) => (
+                  <li key={x}>
+                    <Link href={`/search?q=${encodeURIComponent(x)}`} className="inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold hover:bg-subtle">
+                      {x}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <p className="px-1 text-sm text-ink-muted">Search for a team, a player or a league. Popular teams:</p>
             <ul className="flex flex-wrap gap-2">
               {teams.slice(0, 16).map((t) => (

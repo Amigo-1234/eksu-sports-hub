@@ -11,6 +11,14 @@ export function SearchBox({ initial }: { initial: string }) {
   const [q, setQ] = useState(initial);
   const [pending, start] = useTransition();
   const first = useRef(true);
+  // A question tapped on the page changes ?q= from outside: show it in the box.
+  // Values this box sent itself are ignored, so typing is never overwritten.
+  const [seen, setSeen] = useState(initial);
+  const [sent, setSent] = useState<string[]>([]);
+  if (initial !== seen) {
+    setSeen(initial);
+    if (!sent.includes(initial)) setQ(initial);
+  }
 
   useEffect(() => {
     if (first.current) {
@@ -19,6 +27,7 @@ export function SearchBox({ initial }: { initial: string }) {
     }
     const t = setTimeout(() => {
       const v = q.trim();
+      setSent((x) => [...x.slice(-20), v]);
       start(() => router.replace(v ? `${pathname}?q=${encodeURIComponent(v)}` : pathname, { scroll: false }));
     }, 250);
     return () => clearTimeout(t);
@@ -30,10 +39,10 @@ export function SearchBox({ initial }: { initial: string }) {
       <input
         type="search"
         value={q}
-        onChange={(e) => setQ(e.target.value.slice(0, 60))}
+        onChange={(e) => setQ(e.target.value.slice(0, 100))}
         autoFocus
         enterKeyHint="search"
-        placeholder="Teams, players, leagues…"
+        placeholder="Search, or ask a question"
         aria-label="Search teams, players and leagues"
         className="h-12 w-full rounded-2xl border border-line bg-surface pr-10 pl-11 text-[16px] shadow-card outline-none ring-brand-500/30 focus:border-brand-500 focus:ring-2"
       />

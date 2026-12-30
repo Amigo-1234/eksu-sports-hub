@@ -3,6 +3,37 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 6 — AI where it helps (30 Dec 2026)
+
+Design, costs, limits, privacy and the full ranked list: **docs/AI.md**.
+
+### Shipped
+* **Fixtures from a message or poster** (Admin → Matches → "Add from a message or
+  poster"). Pasted text is read by ordinary code; posters, screenshots and PDFs by
+  Gemini. Every row is matched to existing teams, checked for duplicates and
+  missing times, and saved only when the admin confirms, through `admin_create_match`.
+* **Squad paste**: warns when a name is already registered. Reading a list from a
+  photo is built but locked until `GEMINI_PAID=1` (personal details).
+* **Questions in Search** ("When do Galacticos play next?"). No AI: the answer
+  comes from the public records and links to the page it came from.
+* **One Gemini service** (`src/lib/ai/`) for the newsroom and the picture reader,
+  with shared limits. "AI use, last 30 days" is on Admin → Settings.
+
+### Not tested
+* A real Gemini reading of a poster (the key exists only on Render), a real save
+  by a signed-in admin, iPhone Safari, and the changed pgTAP file (no local database).
+
+### Waiting for the owner
+* Run `20261230100000_ai_usage_actions.sql` (optional: names the new kinds of request
+  in the usage card; until then they count as news drafts).
+* Decide on Google billing, which would unlock squad photos.
+
+### Next
+1. Social captions, video descriptions and Announcement Card text inside the
+   existing news editor and Media screens.
+2. Player spotlight as an article type.
+3. Upload of Excel files, if copying the cells and pasting proves not enough.
+
 ## Phase 5 — Performance, UI refinement & stability (25 Dec 2026) ✅
 
 ### Found

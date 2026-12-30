@@ -251,6 +251,30 @@ export async function importSquadList(_: ActionState, fd: FormData): Promise<Act
   });
 }
 
+/**
+ * Which of these names are already registered, and with which teams, so the
+ * admin can spot a player about to be added twice. Names and teams only.
+ */
+export async function findRegisteredNames(names: string[]): Promise<Record<string, string[]>> {
+  const out: Record<string, string[]> = {};
+  if (!Array.isArray(names)) return out;
+  const wanted = [...new Set(names.filter((n) => typeof n === "string").map((n) => n.trim().slice(0, 80)).filter((n) => n.length >= 2))].slice(0, SQUAD_PASTE_MAX);
+  await adminAction(async ({ db }) => {
+    for (let i = 0; i < wanted.length; i += 10) {
+      const part = wanted.slice(i, i + 10);
+      const found = await Promise.all(
+        part.map((n) => db.from("players").select("id, squad_players(active, squad:squad_id(team:team_id(short_name)))").ilike("display_name", n.replace(/[\\%_]/g, "\\$&")).limit(5)),
+      );
+      part.forEach((n, j) => {
+        const rows = (found[j].data ?? []) as unknown as { squad_players: { squad: { team: { short_name: string } | null } | null }[] }[];
+        if (rows.length) out[n.toLowerCase()] = [...new Set(rows.flatMap((r) => r.squad_players.map((s) => s.squad?.team?.short_name ?? "")).filter(Boolean))];
+      });
+    }
+    return ok("");
+  });
+  return out;
+}
+
 /** Show or hide a player's public profile page (consent / safeguarding). Squad lists are unchanged. */
 export async function setPlayerJerseyName(_: ActionState, fd: FormData): Promise<ActionState> {
   return adminAction(async ({ db }) => {

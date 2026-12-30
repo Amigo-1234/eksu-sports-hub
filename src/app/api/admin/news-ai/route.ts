@@ -12,7 +12,8 @@ import {
   TRANSFORM_SCHEMA,
   transformPrompt,
 } from "@/lib/news/ai/core";
-import { aiMode, AiFailure, callGemini, checkLimits, FAILURE_STATUS, loadCandidates, loadFacts, loadPhotos, logUsage, withInFlight } from "@/lib/news/ai/server";
+import { aiMode, AiFailure, callGemini, checkLimits, FAILURE_STATUS, logUsage, withInFlight } from "@/lib/ai/gemini";
+import { loadCandidates, loadFacts, loadPhotos } from "@/lib/news/ai/server";
 import { serviceClient } from "@/lib/registration/server";
 import { isSameOrigin } from "@/lib/same-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";

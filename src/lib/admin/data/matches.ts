@@ -1,6 +1,7 @@
 import "server-only";
 import type { AudienceSummary } from "@/lib/audience/types";
 import { dateKey } from "@/lib/format";
+import type { ExistingFixture } from "../fixture-import";
 import { watDayRange } from "../time";
 import type { LiveMatch, MatchFilters, MatchRow, MatchStatus } from "../types";
 import { adminDb, must, TEAM_REF } from "./db";
@@ -127,4 +128,14 @@ export async function getMatchAudience(id: string): Promise<AudienceSummary | nu
   } catch {
     return null;
   }
+}
+
+/** Fixtures from the last week onwards, to spot ones that are already on the site. */
+export async function listFixturesForImport(): Promise<ExistingFixture[]> {
+  const { db } = await adminDb();
+  const from = new Date(Date.now() - 7 * 864e5).toISOString();
+  return must(
+    await db.from("matches").select("id, competition_id, home_team_id, away_team_id, scheduled_at, status").gte("scheduled_at", from).order("scheduled_at").limit(1000),
+    "fixtures",
+  ) as ExistingFixture[];
 }

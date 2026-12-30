@@ -8,6 +8,7 @@ import { btn, Card, Empty, Field, PageTitle, selectCls } from "@/components/admi
 import { createSquad } from "@/lib/admin/actions/teams";
 import { getSquad } from "@/lib/admin/data/players";
 import { listSeasons } from "@/lib/admin/data/reference";
+import { personalDataAllowed } from "@/lib/ai/gemini";
 import { listTeamRefs } from "@/lib/admin/data/teams";
 
 export const metadata: Metadata = { title: "Squads" };
@@ -70,7 +71,7 @@ export default async function SquadsPage({ searchParams }: PageProps<"/admin/squ
           }
         >
           <div className="mb-4">
-            <SquadPaste squadId={data.squad.id} teamId={team.id} seasonId={season.id} takenShirts={data.members.filter((m) => m.active).map((m) => m.shirt_number)} />
+            <SquadPaste photos={personalDataAllowed()} squadId={data.squad.id} teamId={team.id} seasonId={season.id} takenShirts={data.members.filter((m) => m.active).map((m) => m.shirt_number)} />
           </div>
           <SquadEditor squadId={data.squad.id} members={data.members} candidates={data.candidates} scopeLabel={scope} />
         </Card>

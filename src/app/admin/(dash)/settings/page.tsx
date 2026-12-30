@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, btn, Card, PageTitle } from "@/components/admin/ui";
 import { staffAccountsConfigured } from "@/lib/admin/authAdmin";
+import { aiUsageSummary } from "@/lib/admin/data/ai-usage";
 import { listSeasons } from "@/lib/admin/data/reference";
 import { requireAdmin } from "@/lib/admin/permissions";
 import { formatDateOnly } from "@/lib/admin/time";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Settings" };
 
 /** Only settings that exist in the system — no placeholder toggles. */
 export default async function SettingsPage() {
-  const [admin, seasons] = await Promise.all([requireAdmin(), listSeasons()]);
+  const [admin, seasons, ai] = await Promise.all([requireAdmin(), listSeasons(), aiUsageSummary()]);
   const current = seasons.find((s) => s.is_current);
   const op = operatorBackendConfig();
   const supabaseHost = (() => {
@@ -55,6 +56,36 @@ export default async function SettingsPage() {
               </div>
             ))}
           </dl>
+        </Card>
+        <Card title="AI use, last 30 days" className="lg:col-span-2">
+          {ai.mode === "off" ? (
+            <p className="text-sm text-ink-muted">Gemini is not set up. Everything still works by hand.</p>
+          ) : (
+            <>
+              <p className="text-sm">
+                {ai.model}. Today: <b>{ai.today}</b> of {ai.dailyLimit} requests allowed for the site.
+              </p>
+              {ai.lines.length === 0 ? (
+                <p className="mt-2 text-sm text-ink-muted">No requests yet.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-line text-sm">
+                  {ai.lines.map((l) => (
+                    <li key={l.action} className="flex flex-wrap justify-between gap-x-4 py-2">
+                      <span className="font-semibold">{l.label}</span>
+                      <span className="text-ink-muted tabular-nums">
+                        {l.requests} request{l.requests === 1 ? "" : "s"}
+                        {l.failed > 0 && `, ${l.failed} failed`} · about ${l.usd.toFixed(2)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-3 text-xs text-ink-muted">
+                Estimated total ${ai.usd.toFixed(2)} at Google&rsquo;s paid prices{ai.unpriced > 0 && `, not counting ${ai.unpriced} without a known price`}.{" "}
+                {ai.paid ? "This server is set as paid: Google bills you, and its own figure is the one that counts." : "On Google's free plan nothing is charged."}
+              </p>
+            </>
+          )}
         </Card>
       </div>
     </>
