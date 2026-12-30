@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { MediaSection } from "@/components/media/MediaSection";
 import { notFound } from "next/navigation";
 import { MatchCardList, MatchesByDate } from "@/components/match/MatchList";
+import { RecordNote } from "@/components/standings/RecordNote";
+import { missingFromTable, tableNote } from "@/lib/missing-results";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { TopScorersCard } from "@/components/standings/TopScorersCard";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -146,6 +148,7 @@ export default async function CompetitionOverview({ params, searchParams }: Page
               <section key={key} aria-labelledby={`g-${key}`} className="space-y-3">
                 <SectionHeader id={`g-${key}`} title={g.name ?? "Table"} href={`${base}/table`} linkLabel="Full table" />
                 {!hideEmptyTables && <StandingsTable rows={g.rows} caption={`${competition.name} ${g.name ?? ""} standings`} compact />}
+                {!hideEmptyTables && <RecordNote text={tableNote(missingFromTable(g.rows, results, now))} />}
                 {brand?.tableNote && <p className="px-1 text-xs text-ink-faint">{brand.tableNote}</p>}
                 {matches.length > 0 && (
                   <div>
@@ -223,6 +226,7 @@ export default async function CompetitionOverview({ params, searchParams }: Page
                 compact
                 promotionSpots={promotionFor(competition)?.spots}
               />
+              <RecordNote text={tableNote(missingFromTable(standings, results, now))} href={`${base}/results`} />
             </div>
           )}
           <TopScorersCard rows={scorers} competitionId={id} competitionName={competition.name} />

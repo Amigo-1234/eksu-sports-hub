@@ -490,6 +490,21 @@ export async function topAssists(competitionId: string): Promise<{ rank: number;
   }));
 }
 
+/** Goals and penalties in finished matches that have no scorer. */
+export async function unnamedGoals(competitionId: string): Promise<number> {
+  if (!UUID.test(competitionId)) return 0;
+  const res = await client(LIST_TTL)
+    .from("match_events")
+    .select("id, match:matches!inner(status, competition_id)")
+    .eq("match.competition_id", competitionId)
+    .eq("match.status", "FT")
+    .is("player_id", null)
+    .in("type", ["GOAL", "PENALTY_GOAL"])
+    .is("voided_at", null)
+    .limit(1000);
+  return res.data?.length ?? 0;
+}
+
 import { isMissingFunction as missingFunction } from "../../player-gate";
 
 /**

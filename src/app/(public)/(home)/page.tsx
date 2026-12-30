@@ -5,6 +5,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { organizationLd, webApplicationLd, websiteLd } from "@/lib/seo";
 import { MatchesByCompetition, MatchesByDate } from "@/components/match/MatchList";
 import { LiveDot } from "@/components/match/MatchStatusLabel";
+import { RecordNote } from "@/components/standings/RecordNote";
+import { missingFromTable, tableNote } from "@/lib/missing-results";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { CompetitionLinkList } from "@/components/competition/CompetitionLinkList";
 import { DateStrip } from "@/components/competition/DateStrip";
@@ -75,7 +77,9 @@ export default async function HomePage() {
   const leagues = relevant.filter((c) => c.format === "league");
   const played = new Set(results.filter((m) => m.status === "FULL_TIME").map((m) => m.competitionId));
   const featured = leagues.find((c) => played.has(c.id)) ?? leagues[0] ?? competitions.find((c) => c.format === "league");
-  const table = featured ? (await getStandings(featured.id)).slice(0, PREVIEW_LIMIT) : [];
+  const standings = featured ? await getStandings(featured.id) : [];
+  const table = standings.slice(0, PREVIEW_LIMIT);
+  const tableGaps = featured ? tableNote(missingFromTable(standings, results.filter((m) => m.competitionId === featured.id), now)) : null;
 
   const allMatches = [...live, ...upcoming, ...results];
   const featuredCfg = resolveFeatured(featuredSetting);
@@ -185,6 +189,7 @@ export default async function HomePage() {
                   title={featured.name}
                   compact
                 />
+                <RecordNote text={tableGaps} href={`/competitions/${featured.id}/results`} />
               </section>
             )}
             <Link

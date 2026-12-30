@@ -5,7 +5,7 @@ import { TeamCrest } from "@/components/team/TeamCrest";
 import { AlertIcon, ChartIcon, ShirtIcon, WhistleIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatLongDate, formatTime } from "@/lib/format";
-import { isDisrupted, statusLongLabel } from "@/lib/status";
+import { isDisrupted, isNoResult, statusLongLabel } from "@/lib/status";
 import type { FormResult, MatchDetail, MatchSummary, StandingRow, Team, TeamMatchStats } from "@/lib/types";
 import { MatchCardList } from "./MatchList";
 import { EventTimeline } from "./EventTimeline";
@@ -32,13 +32,13 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function MatchInfo({ match }: { match: MatchDetail }) {
+export function MatchInfo({ match, noResult = false }: { match: MatchDetail; noResult?: boolean }) {
   const rows: [string, string][] = [
     ["Competition", match.competition.name],
     ["Round", match.round],
     ["Kick-off", `${formatLongDate(match.kickoffAt)}, ${formatTime(match.kickoffAt)} WAT`],
     ["Venue", match.venue.name],
-    ["Status", statusLongLabel(match.status)],
+    ["Status", noResult ? "Result not recorded yet" : statusLongLabel(match.status)],
     // Disrupted matches show their note in the notice above instead.
     ...(match.statusNote && !isDisrupted(match.status) ? ([["Note", match.statusNote]] as [string, string][]) : []),
   ];
@@ -95,11 +95,14 @@ function ordinal(n: number) {
 export function SummaryPanel({
   match,
   preMatch,
+  serverNow,
 }: {
   match: MatchDetail;
+  serverNow: number;
   preMatch: { home: PreMatchTeam; away: PreMatchTeam };
 }) {
   const started = match.score !== null;
+  const noResult = isNoResult(match, serverNow);
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-4">
@@ -119,8 +122,12 @@ export function SummaryPanel({
               <EmptyState
                 compact
                 icon={<WhistleIcon size={22} />}
-                title="Match not started"
-                description={`Kick-off at ${formatTime(match.kickoffAt)} WAT. Key events will appear here once play begins.`}
+                title={noResult ? "Result not recorded yet" : "Match not started"}
+                description={
+                  noResult
+                    ? `This match was due on ${formatLongDate(match.kickoffAt)}. The score will appear here when the organisers confirm it.`
+                    : `Kick-off at ${formatTime(match.kickoffAt)} WAT. Key events will appear here once play begins.`
+                }
               />
             )}
             <PreMatch {...preMatch} />
@@ -129,7 +136,7 @@ export function SummaryPanel({
       </div>
       <div className="min-w-0 space-y-4">
         {started && <PreMatch {...preMatch} />}
-        <MatchInfo match={match} />
+        <MatchInfo match={match} noResult={noResult} />
       </div>
     </div>
   );

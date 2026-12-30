@@ -44,7 +44,8 @@ export function StandingsTable({
   title?: string;
 }) {
   const cols = compact ? COLS.filter((c) => c.key === "played" || c.key === "goalDifference") : COLS;
-  const width = (k: string) => (k === "goalDifference" ? "w-11" : k === "goals" ? "w-14" : "w-9");
+  // Phones: narrow number columns, so the team name has room for two lines.
+  const width = (k: string) => (k === "goalDifference" ? "w-10 sm:w-11" : k === "goals" ? "w-14" : k === "played" ? "w-8 sm:w-9" : "w-6 sm:w-9");
   const isLiveTable = rows.some((r) => r.live);
 
   return (
@@ -69,7 +70,7 @@ export function StandingsTable({
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <colgroup>
-          <col className="w-10" />
+          <col className="w-9 sm:w-10" />
           <col />
           {cols.map((c) => (
             <col key={c.key} className={`${width(c.key)} ${c.colCls}`} />
@@ -119,7 +120,7 @@ export function StandingsTable({
                     className="flex min-w-0 items-center gap-2 rounded py-1 hover:text-brand-fg"
                   >
                     <TeamCrest team={r.team} size="sm" />
-                    <span className={`truncate ${highlighted ? "font-bold" : "font-semibold"}`}>
+                    <span className={`line-clamp-2 min-w-0 text-[13px] leading-tight break-words sm:text-sm ${highlighted ? "font-bold" : "font-semibold"}`}>
                       {compact ? r.team.shortName : (
                         <>
                           <span className="md:hidden">{r.team.shortName}</span>

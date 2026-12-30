@@ -19,7 +19,7 @@ import Link from "next/link";
 import { DATA_SOURCE_KIND, getHeadToHead, getJerseyNames, getMatch, getMatches, getPastMatch, getNow, getPlayerLinks, getStandings } from "@/lib/data";
 import { playerHref } from "@/lib/players";
 import { outcomeFor } from "@/lib/match";
-import { isLive, showsScore } from "@/lib/status";
+import { isLive, isNoResult, showsScore } from "@/lib/status";
 import type { FormResult, MatchDetail, PublicLineup, StandingRow, Team } from "@/lib/types";
 import { predictFrom } from "@/lib/predicted-lineup";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -180,7 +180,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
   // Stories written about this match (reports, previews), newest first.
   const related = await storyItems((await allStories().catch(() => [])).filter((s) => s.matchId === match.id));
   const confirmed = new Set((match.lineups ?? []).map((l) => l.teamId));
-  const wantPredicted = match.status === "SCHEDULED" && !match.isDemo;
+  // Hours after kick-off with no result: nothing on the page may read as "coming up".
+  const ahead = match.status === "SCHEDULED" && !isNoResult(match, now);
+  const wantPredicted = ahead && !match.isDemo;
   const [meetings, homeForm, awayForm, standings, predHome, predAway, jerseyMap] = await Promise.all([
     getHeadToHead(match.homeTeamId, match.awayTeamId, { excludeMatchId: match.id, limit: 10 }),
     recentForm(match.homeTeamId),
@@ -237,7 +239,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
           away={{ id: match.awayTeam.id, name: match.awayTeam.name, shortName: match.awayTeam.shortName }}
         />
       </div>
-      {prize && match.status === "SCHEDULED" && (
+      {prize && ahead && (
         <div className="mt-3">
           <PredictionPrizeBanner prize={prize} compact />
         </div>
@@ -258,7 +260,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
               id: "summary",
               label: "Summary",
               content: (
-                <LiveSummaryPanel preMatch={{ home: pre(match.homeTeam, homeForm), away: pre(match.awayTeam, awayForm) }} />
+                <LiveSummaryPanel preMatch={{ home: pre(match.homeTeam, homeForm), away: pre(match.awayTeam, awayForm) }} serverNow={now} />
               ),
             },
             {
@@ -275,7 +277,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ma
                   kind="match"
                   id={match.id}
                   teams={{ home: match.homeTeam, away: match.awayTeam }}
-                  voteOpen={match.status === "SCHEDULED"}
+                  voteOpen={ahead}
                   live={isLive(match.status)}
                 />
                 </>

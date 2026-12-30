@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { LeagueTable } from "@/components/standings/LeagueTable";
+import { RecordNote } from "@/components/standings/RecordNote";
+import { missingFromTable, tableNote } from "@/lib/missing-results";
 import { groupStandings, nextFixtures, splitTable } from "@/lib/standings-views";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { TopScorersCard } from "@/components/standings/TopScorersCard";
@@ -8,7 +10,7 @@ import { FilterChips } from "@/components/ui/FilterChips";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TableIcon } from "@/components/ui/icons";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
-import { getCompetitions, getMatches, getStandings, getTopScorers } from "@/lib/data";
+import { getCompetitions, getMatches, getNow, getStandings, getTopScorers } from "@/lib/data";
 import { param } from "@/lib/filters";
 import { promotionFor } from "@/lib/competition";
 
@@ -39,6 +41,7 @@ export default async function TablePage({ searchParams }: PageProps<"/table">) {
     getMatches({ scope: "results", competitionId: selected.id }).catch(() => []),
     getMatches({ scope: "upcoming", competitionId: selected.id }).catch(() => []),
   ]);
+  const now = await getNow();
   const promotion = promotionFor(selected);
 
   return (
@@ -69,6 +72,7 @@ export default async function TablePage({ searchParams }: PageProps<"/table">) {
                   promotionSpots={promotion?.spots}
                   promotionLabel={promotion?.label}
                 />
+                <RecordNote text={tableNote(missingFromTable(g.rows, results, now))} href={`/competitions/${selected.id}/results`} />
               </section>
             ))}
           </div>

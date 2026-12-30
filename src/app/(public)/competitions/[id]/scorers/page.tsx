@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { RecordNote } from "@/components/standings/RecordNote";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BallIcon } from "@/components/ui/icons";
 import Link from "next/link";
-import { getCompetition, getMatches, getPlayerLinks, getTopAssists, getTopScorers } from "@/lib/data";
+import { getCompetition, getMatches, getNow, getPlayerLinks, getTopAssists, getTopScorers, getUnnamedGoals } from "@/lib/data";
+import { missingResults, scorersNote } from "@/lib/missing-results";
 import { playerHref } from "@/lib/players";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/scorers">): Promise<Metadata> {
@@ -22,11 +24,14 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
   const { id } = await params;
   const competition = await getCompetition(id);
   if (!competition) notFound();
-  const [rows, assists, players, live] = await Promise.all([
+  const [rows, assists, players, live, results, unnamed, now] = await Promise.all([
     getTopScorers(id),
     getTopAssists(id),
     getPlayerLinks(),
     getMatches({ scope: "live", competitionId: id }).catch(() => []),
+    getMatches({ scope: "results", competitionId: id }).catch(() => []),
+    getUnnamedGoals(id),
+    getNow(),
   ]);
   const leaders = rows.filter((r) => r.rank === 1);
 
@@ -83,6 +88,7 @@ export default async function CompetitionScorers({ params }: PageProps<"/competi
           </table>
         </div>
       )}
+      <RecordNote text={scorersNote(missingResults(results, now), unnamed)} href={`/competitions/${id}/results`} />
       <p className="mt-3 px-1 text-xs text-ink-faint">
         Goals and penalties by named players in live and completed matches. Own goals are not counted. Updates about every 30 seconds.
       </p>

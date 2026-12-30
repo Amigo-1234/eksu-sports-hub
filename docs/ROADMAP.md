@@ -3,6 +3,35 @@
 Living document. Newest phase first. Production: Render (free plan, 512 MB),
 Supabase. Deploys go out by pushing to `main`.
 
+## Phase 13 — Honest tables and match pages (30 Dec 2026)
+
+### Shipped
+* **Tables say when results are missing** (home, league, team and table pages): the
+  number of matches that were due and have no result, with a link to them.
+* **Top scorers say what is missing**: goals without a named scorer, and matches
+  without a result.
+* **Overdue match pages** say "Result not recorded yet", not "Match not started".
+  The predicted line-up, prize banner and match vote are closed for them.
+* **Moved fixtures**: an overdue fixture whose teams finished a later match in the
+  same competition gets an "Already played?" warning on *Enter missing results*. It is
+  left out of the organisers' message, pasted results and the public counts.
+* **Team names** in tables use two lines on phones, so "DARUL …" teams can be told apart.
+* **Dashboard**: "See all" for missing results and scorers opens the bulk screens.
+
+### Rules to keep
+* `src/lib/missing-results.ts` counts gaps. It never estimates a score or position.
+* Knockout matches and matches between groups never count in a group table's note.
+* The notes disappear by themselves when the results are entered.
+
+### For the owner to check
+* The MSSN League says "10 teams, 45 matches", but the record has 11 teams and 47
+  matches. UGMU has one match (DARUL SAADAH v UGMU). If that was a friendly, it
+  should not count in the table. Nothing was changed.
+* Two overdue MSSN fixtures of 28 Nov look moved and already played: Iworoko Humah v
+  Darul Hudah (played 12 Dec) and Darul Sunah v Satellite Humah (played 11 Dec).
+  Cancel the old ones if so.
+* Darul Hudah v Shonibare has no fixture in the league.
+
 ## Phase 12 — Ask and collect missing records (30 Dec 2026)
 
 ### Shipped

@@ -20,8 +20,11 @@ const about = (rows: { competition: string }[]) => {
   return names.length === 1 ? ` (${names[0]})` : "";
 };
 
+/** A fixture that was probably moved and played later is not asked for: a second answer would count twice. */
+export const toAsk = (rows: PendingResult[]) => rows.filter((r) => !r.played);
+
 export function resultsRequest(all: PendingResult[]): string {
-  const rows = all.slice(0, ASK_MAX).sort((a, b) => a.at.localeCompare(b.at));
+  const rows = toAsk(all).slice(0, ASK_MAX).sort((a, b) => a.at.localeCompare(b.at));
   const days = [...new Set(rows.map((r) => day(r.at)))];
   return [
     `Hello. EKSU Sports Hub is missing these results${about(rows)}. Please replace each ? with the goals and send this message back. If a match was not played, write “not played” after it. Leave the ? if you are not sure.`,

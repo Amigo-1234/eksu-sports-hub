@@ -121,8 +121,8 @@ export function LiveMatchHero({ serverNow }: { serverNow: number }) {
   return <MatchHero match={useLiveMatch()} serverNow={serverNow} />;
 }
 
-export function LiveSummaryPanel({ preMatch }: { preMatch: { home: PreMatchTeam; away: PreMatchTeam } }) {
-  return <SummaryPanel match={useLiveMatch()} preMatch={preMatch} />;
+export function LiveSummaryPanel({ preMatch, serverNow }: { preMatch: { home: PreMatchTeam; away: PreMatchTeam }; serverNow: number }) {
+  return <SummaryPanel match={useLiveMatch()} preMatch={preMatch} serverNow={serverNow} />;
 }
 
 /** Line-ups tab: updates with the same realtime resync as the score (substitutions, dismissals, publication). */

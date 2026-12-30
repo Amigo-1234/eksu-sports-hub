@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ASK_MAX, readScorers, resultsRequest, scorersRequest } from "../src/lib/admin/ask-text.ts";
-import { readResults, type PendingResult } from "../src/lib/admin/results-text.ts";
+import { laterResult, readResults, type PendingResult } from "../src/lib/admin/results-text.ts";
 import type { OpenGoal, OpenMatch } from "../src/lib/admin/scorers.ts";
 
 const t = (id: string, name: string) => ({ id, name, short_name: name.toUpperCase(), code: id });
@@ -26,6 +26,20 @@ test("walkovers, matches not played and other dates are left to the admin", () =
   assert.deepEqual(r.scores, {});
   assert.deepEqual(r.unread.map((u) => /ordinary/.test(u.why)), [true, true, false]);
   assert.match(r.unread[2].why, /another date/);
+});
+
+test("a fixture already played on a later date is not asked for or filled in", () => {
+  const done = [{ competition: "c", at: "2026-12-12T09:00:00Z", home: { id: "SHO", short_name: "SHONIBARE" }, away: { id: "SUN", short_name: "DARUL SUNAH" }, score: "3–1" }];
+  const played = laterResult({ competition: "c", at: "2026-11-28T11:00:00Z", home: "SUN", away: "SHO" }, done);
+  assert.equal(played?.score, "3–1");
+  assert.equal(laterResult({ competition: "c", at: "2026-12-26T11:00:00Z", home: "SUN", away: "SHO" }, done), null, "an earlier result is another match");
+  assert.equal(laterResult({ competition: "other", at: "2026-11-28T11:00:00Z", home: "SUN", away: "SHO" }, done), null);
+  const moved = { ...rows[2], played };
+  assert.doesNotMatch(resultsRequest([moved, rows[1]]), /Shonibare/);
+  const r = readResults("Darul Sunah 1-3 Shonibare", [moved]);
+  assert.deepEqual(r.scores, {});
+  assert.match(r.unread[0].why, /already have a later result/);
+  assert.deepEqual(readResults("Darul Sunah 1-3 Shonibare", [moved, rows[0]]).scores, { late: { home: 1, away: 3 } });
 });
 
 test("a long list is cut to the newest matches", () => {

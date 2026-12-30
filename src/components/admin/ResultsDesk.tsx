@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { recordResult } from "@/lib/admin/actions/matches";
-import { ASK_MAX, resultsRequest } from "@/lib/admin/ask-text";
+import { ASK_MAX, resultsRequest, toAsk } from "@/lib/admin/ask-text";
 import { readResults, RESULTS_TEXT_MAX, type PendingResult, type ReadResults } from "@/lib/admin/results-text";
 import { formatWatDateTime } from "@/lib/admin/time";
 import { AskOrganisers } from "./SendMessage";
@@ -126,7 +126,7 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
                 </select>
               </Field>
             )}
-            <AskOrganisers text={resultsRequest(shown)} count={shown.length} max={ASK_MAX} />
+            {toAsk(shown).length > 0 && <AskOrganisers text={resultsRequest(shown)} count={toAsk(shown).length} max={ASK_MAX} />}
             {!source.trim() && <p className="mt-3 text-sm font-semibold text-warn">Fill in the source above before saving.</p>}
             <ul className="mt-2 divide-y divide-line">
               {order.map((m) => {
@@ -156,6 +156,11 @@ export function ResultsDesk({ rows, quiet, now }: { rows: PendingResult[]; quiet
                       {box("away")}
                       <span className="font-bold break-words">{m.away.short_name}</span>
                     </div>
+                    {m.played && (
+                      <p className="mt-2 max-w-xl text-sm font-semibold text-warn">
+                        Already played? {m.played.home} {m.played.score} {m.played.away} was recorded for {formatWatDateTime(m.played.at)}. If this fixture was moved to that date, use “Not played?” to cancel it. Saving a score here counts a second match.
+                      </p>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                       <label className="flex min-h-11 items-center gap-2 text-sm">
                         <input type="checkbox" className="size-5 accent-brand-700" checked={e.walkover} onChange={(ev) => set(m.id, { walkover: ev.target.checked })} />

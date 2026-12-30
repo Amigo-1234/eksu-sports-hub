@@ -21,6 +21,21 @@ export interface PendingResult {
   round: string | null;
   home: PendingTeam;
   away: PendingTeam;
+  /** These teams finished a later match in the same competition: this fixture was probably moved to that date. */
+  played?: { at: string; home: string; away: string; score: string } | null;
+}
+
+export interface FinishedMatch {
+  competition: string;
+  at: string;
+  home: { id: string; short_name: string };
+  away: { id: string; short_name: string };
+  score: string;
+}
+/** The later result between the same teams in the same competition, if there is one. */
+export function laterResult(f: { competition: string; at: string; home: string; away: string }, finished: FinishedMatch[]): PendingResult["played"] {
+  const x = finished.find((m) => m.competition === f.competition && Date.parse(m.at) > Date.parse(f.at) && ((m.home.id === f.home && m.away.id === f.away) || (m.home.id === f.away && m.away.id === f.home)));
+  return x ? { at: x.at, home: x.home.short_name, away: x.away.short_name, score: x.score } : null;
 }
 export interface ReadResults {
   /** Scores by match id, in the fixture's own home/away order. */
@@ -63,7 +78,11 @@ export function readResults(text: string, pending: PendingResult[]): ReadResults
       continue;
     }
     const pair = pending.filter((x) => (x.home.id === a && x.away.id === b) || (x.home.id === b && x.away.id === a));
-    const found = day ? pair.filter((x) => dayOf(x.at) === day) : pair;
+    if (pair.length && pair.every((x) => x.played)) {
+      no("These teams already have a later result in this competition. Check below that this is a different match.");
+      continue;
+    }
+    const found = pair.filter((x) => !x.played && (!day || dayOf(x.at) === day));
     if (pair.length && !found.length) {
       no("These teams have a fixture waiting, but on another date. Check it below.");
       continue;

@@ -110,7 +110,7 @@ export default async function AdminDashboard() {
                     {g.items.length > SHOW && (
                       <li className="px-3 py-2 text-xs text-ink-muted">
                         +{g.items.length - SHOW} more.{" "}
-                        <Link href={g.key === "news" ? "/admin/news" : g.key === "no-result" ? "/admin/matches?status=scheduled" : "/admin/matchday"} className="font-semibold text-brand-700 underline">
+                        <Link href={g.key === "news" ? "/admin/news" : g.key === "no-result" ? "/admin/matches/results" : g.key === "verify" ? "/admin/matches/scorers" : "/admin/matchday"} className="font-semibold text-brand-700 underline">
                           See all
                         </Link>
                       </li>

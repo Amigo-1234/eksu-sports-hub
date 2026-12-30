@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueTable } from "@/components/standings/LeagueTable";
+import { RecordNote } from "@/components/standings/RecordNote";
+import { missingFromTable, tableNote } from "@/lib/missing-results";
 import { groupStandings, nextFixtures, splitTable } from "@/lib/standings-views";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { brandFor } from "@/lib/competition-brands";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TableIcon } from "@/components/ui/icons";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
-import { getCompetition, getMatches, getStandings } from "@/lib/data";
+import { getCompetition, getMatches, getNow, getStandings } from "@/lib/data";
 import { promotionFor } from "@/lib/competition";
 
 export async function generateMetadata({ params }: PageProps<"/competitions/[id]/table">): Promise<Metadata> {
@@ -44,6 +46,7 @@ export default async function CompetitionTable({ params }: PageProps<"/competiti
     getMatches({ scope: "results", competitionId: id }).catch(() => []),
     getMatches({ scope: "upcoming", competitionId: id }).catch(() => []),
   ]);
+  const now = await getNow();
   const promotion = promotionFor(competition);
   const brand = brandFor(id);
   return rows.length > 0 ? (
@@ -63,6 +66,7 @@ export default async function CompetitionTable({ params }: PageProps<"/competiti
               promotionSpots={promotion?.spots}
               promotionLabel={promotion?.label}
             />
+            <RecordNote text={tableNote(missingFromTable(g.rows, results, now))} href={`/competitions/${id}/results`} />
           </section>
         ))}
       </div>

@@ -5,6 +5,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { MatchCardList } from "@/components/match/MatchList";
 import { TeamFollowButton } from "@/components/notifications/TeamFollowButton";
 import { FollowTeamButton } from "@/components/team/FollowTeamButton";
+import { RecordNote } from "@/components/standings/RecordNote";
+import { missingFromTable, tableNote } from "@/lib/missing-results";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { ownGroup } from "@/lib/standings-views";
 import { FormGuide } from "@/components/team/FormGuide";
@@ -90,10 +92,11 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
   const hrefFor = (name: string) => playerHref(players, id, name);
   const teamCompetitions = competitions.filter((c) => c.teamIds.includes(id));
   const league = teamCompetitions.find((c) => c.format === "league");
-  const [standings, scorerLists] = await Promise.all([
+  const [standings, scorerLists, leagueResults] = await Promise.all([
     league ? getStandings(league.id).then((rows) => ownGroup(rows, id)) : Promise.resolve([]),
     // Scorers must never take the team page down either.
     Promise.all(teamCompetitions.map((c) => getTopScorers(c.id).catch(() => []))),
+    league ? getMatches({ scope: "results", competitionId: league.id }).catch(() => []) : [],
   ]);
   const scorers = teamCompetitions
     .map((c, i) => ({ competitionId: c.id, competitionName: c.shortName, rows: scorerLists[i].filter((r) => r.teamId === id) }))
@@ -281,6 +284,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/tea
           <aside aria-labelledby="t-table" className="min-w-0">
             <SectionHeader id="t-table" title={window[0]?.group ?? "Table"} href={`/competitions/${league.id}/table`} linkLabel="Full table" />
             <StandingsTable rows={window} caption={`${league.name} — around ${team.name}`} highlightTeamIds={[id]} compact />
+            <RecordNote text={tableNote(missingFromTable(standings, leagueResults, now))} href={`/competitions/${league.id}/results`} />
           </aside>
         )}
       </div>

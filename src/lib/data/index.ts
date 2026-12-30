@@ -7,7 +7,7 @@ import { applyLiveMatches } from "../live-standings";
 import { publicDataConfig } from "./config";
 import { mockDataSource } from "./mock";
 import type { SportsDataSource } from "./source";
-import { featuredMatchSetting, jerseyNames, matchRefs, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, type PlayerHit, type MatchRef, type PlayerProfileData } from "./supabase";
+import { featuredMatchSetting, jerseyNames, matchRefs, playerIndex, playerProfile, registeredTeamIds, searchPlayers as searchPlayersLive, sitemapMatches, supabaseDataSource, teamFollowerCount, topAssists, unnamedGoals, type PlayerHit, type MatchRef, type PlayerProfileData } from "./supabase";
 import { buildDirectory, type PlayerDirectory } from "../players";
 
 export type { MatchPage, MatchQuery, MatchScope, MatchStub, SportsDataSource } from "./source";
@@ -180,6 +180,12 @@ export async function getTeamFollowerCount(teamId: string): Promise<number | nul
 export async function getTopAssists(competitionId: string) {
   await connection();
   return config.kind === "supabase" ? topAssists(competitionId).catch(() => []) : [];
+}
+
+/** Goals in finished matches with no named scorer (own goals left out). 0 when it cannot be read. */
+export async function getUnnamedGoals(competitionId: string): Promise<number> {
+  await connection();
+  return config.kind === "supabase" ? unnamedGoals(competitionId).catch(() => 0) : 0;
 }
 
 /** The homepage countdown setting from the admin dashboard (see src/lib/featured-match.ts). */
